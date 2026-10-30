@@ -207,7 +207,7 @@ function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::constructe
 function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::constructed::testChildSourcedFromMatchSeesEveryArmsSlot():Boolean[1]
 {
   let actual = calculateSourceTree(#{MOut {rows {id, leg}}}#, matchArmMapping, meta::pure::extension::defaultExtensions());
-  // `id` repeats under each subType branch: mergePropertiesFromBaseSubTreeToSubTypedSubTree copies it there.
+  // `id` repeats under each subType branch: normaliseSourceTree copies it there.
   let expected = #{
     MSrc {
       items {
