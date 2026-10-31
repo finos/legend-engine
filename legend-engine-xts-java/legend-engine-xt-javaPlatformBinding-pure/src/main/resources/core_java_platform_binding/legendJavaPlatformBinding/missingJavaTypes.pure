@@ -58,7 +58,7 @@ function <<access.private>> meta::pure::executionPlan::platformBinding::legendJa
    if(($enriched->typeInfoSize() == $context.typeInfos->typeInfoSize()) || ($passesLeft <= 0),
       | pair($enriched, $generated),
       | let enrichedContext = ^$context(typeInfos = $enriched)->fillPlanInterfaceClasses();
-        $node->generateWithMissingJavaTypes($enrichedContext, $node->generateLegendJavaPlatformBindingCode('root', $enrichedContext, $extensions, $debug), $extensions, $debug, $passesLeft - 1);
+        $node->generateWithMissingJavaTypes($enrichedContext, $node->generateRootNodeWithBaseProject($enrichedContext, $extensions, $debug), $extensions, $debug, $passesLeft - 1);
    );
 }
 
