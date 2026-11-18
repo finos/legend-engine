@@ -65,6 +65,12 @@ model size. Query shapes vary one dimension each:
 | `caseK` | K select-list columns, each a conditional over three OR-ed comparisons |
 | `andK` / `orandK` / `inK` | one filter of K conjuncts / K OR-ed pairs of conjuncts / membership of a list of K values, over `--width` columns |
 | `trimW` | a limited subselect of W columns of which the outer select keeps one: the optimizer drops the wrapper and W-1 columns |
+| `projnavW` | projection width with every column reached through one or two navigations |
+| `filterK` | number of `&&`-ed predicates in one filter, half of them across a navigation |
+| `existsK` | nesting depth of `exists` over the navigation chain |
+| `letK` | number of chained `let` bindings feeding the filter |
+| `fnK` | depth of a chain of user functions inlined into the filter |
+| `ifK` | number of projected columns computed with `if` |
 
 Mapping shape flags: `--nextmult 1|0..1` (chain multiplicity), `--union K` (Operation union over K
 set implementations), `--includes K` (K-deep mapping include chain), `--milestoning`
@@ -127,6 +133,21 @@ time per span name and the number of calls in one plan; suite results carry them
 Routing recurses, so a span can contain another of the same name; only the outermost one adds to
 that name's time. Spans of different names nest, so they do not sum to `planPure`.
 
+## Router sweeps
+
+`--suite router` runs sweeps that each vary one size: projection width (`proj`, `projnav`), join
+depth on `[0..1]` and `[1]` chains, graph-fetch depth, filter width, `exists` nesting, `let` and
+inlined-function chains, `if` columns, mapping include depth, model size and Operation unions. It is
+not part of the baseline check; it is for finding where a phase grows faster than its input:
+
+```bash
+java ... org.finos.legend.engine.perf.PipelineBench --suite router --allext --out router.json
+scripts/sweep_slopes.py router.json
+```
+
+`sweep_slopes.py` prints every sweep's phase and span medians and the growth slope between its two
+largest sizes (about 1 linear, about 2 quadratic).
+
 ## Full extension set
 
 Build and resolve the classpath with the `all-extensions` profile, then pass `--allext`:
@@ -182,7 +203,7 @@ deviation for ratios), `--min-delta-ms 25` (absolute deltas smaller than this ar
 whole suite three times in one JVM and take each phase's median over the rounds; use it when recording a
 baseline and in CI, since a single round on a shared machine moves some canaries by 30-60%), `--only <text>` (run only
 the workloads whose id contains the text, to try one shape; the checks then see the rest as missing),
-`--allext`, `--dumpplans <dir>` (write every workload's plan there) and `--compareplans <dir>` (fail if any
+`--allext`, `--sqlopt` (run every workload with that optimizer setting), `--dumpplans <dir>` (write every workload's plan there) and `--compareplans <dir>` (fail if any
 workload's plan differs from the one in that directory).
 
 The results file records the environment, every workload's cold and warm phase timings, and the
