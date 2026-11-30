@@ -1,0 +1,71 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class demo::m2m::mapToHelper::Src { code: String[1]; }
+Class demo::m2m::mapToHelper::Out
+{
+  venueFromNewMap: String[0..1];
+  venueFromHelper: String[0..1];
+}
+
+function demo::m2m::mapToHelper::lookup(overrides: Map<String, String>[1], key: String[1]): String[0..1]
+{
+  $overrides->get($key)
+}
+
+function demo::m2m::mapToHelper::overrides(): Map<String, String>[1]
+{
+  [pair('A', 'BoltWeb'), pair('B', 'Bloomberg')]->newMap()
+}
+
+function demo::m2m::mapToHelper::venueFromNewMap(code: String[1]): String[0..1]
+{
+  demo::m2m::mapToHelper::lookup([pair('A', 'BoltWeb'), pair('B', 'Bloomberg')]->newMap(), $code)
+}
+
+function demo::m2m::mapToHelper::venueFromHelper(code: String[1]): String[0..1]
+{
+  demo::m2m::mapToHelper::lookup(demo::m2m::mapToHelper::overrides(), $code)
+}
+
+###Mapping
+Mapping demo::m2m::mapToHelper::m
+(
+  demo::m2m::mapToHelper::Out: Pure
+  {
+    ~src demo::m2m::mapToHelper::Src
+    venueFromNewMap: demo::m2m::mapToHelper::venueFromNewMap($src.code),
+    venueFromHelper: demo::m2m::mapToHelper::venueFromHelper($src.code)
+  }
+)
+
+###Runtime
+Runtime demo::m2m::mapToHelper::rt
+{
+  mappings: [ demo::m2m::mapToHelper::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::mapToHelper::Src; url: 'data:application/json,%7B%22code%22%3A%22A%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::mapToHelper::svc
+{
+  pattern: '/mapToHelper'; owners: [ 'test' ]; documentation: 'A typed Map passed to a helper parameter'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::mapToHelper::Out.all()->graphFetch(#{demo::m2m::mapToHelper::Out{venueFromNewMap, venueFromHelper}}#)->serialize(#{demo::m2m::mapToHelper::Out{venueFromNewMap, venueFromHelper}}#)->from(demo::m2m::mapToHelper::m, demo::m2m::mapToHelper::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"venueFromNewMap":"BoltWeb","venueFromHelper":"BoltWeb"}'; }#; }# ] } ] } ]
+}

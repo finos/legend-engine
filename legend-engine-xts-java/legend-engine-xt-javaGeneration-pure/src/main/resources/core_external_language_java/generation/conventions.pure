@@ -641,7 +641,7 @@ function meta::external::language::java::transform::defaultFunctionSignatureFact
       let funcType   = $cfd->functionType();
       assert($funcType.typeParameters->isEmpty(), 'Generics not supported (function: '+$cfd->elementToPath()+')');
 
-      let funcReturn = $conventions->pureTypeToJavaType($funcType.returnType.rawType->toOne(), $funcType.returnMultiplicity);
+      let funcReturn = $conventions->pureTypeToJavaType($funcType.returnType, $funcType.returnMultiplicity);
       let funcParams = $funcType.parameters->map(p| javaParam($conventions->pureTypeToJavaType($p.genericType, $p.multiplicity), $conventions->identifier($p.name->toOne())));
 
       ^FunctionSignature(
@@ -895,7 +895,7 @@ Class meta::external::language::java::transform::FuncCoderContext
    {
       let g = $this.fe.genericType;
       let rawType = if($g.rawType->isEmpty(), |Any, |$g.rawType->toOne());
-      let typeArgs = if($rawType->in([meta::pure::functions::collection::Pair, meta::pure::functions::collection::List]) && $g.typeArguments->isNotEmpty(),
+      let typeArgs = if($rawType->in([meta::pure::functions::collection::Pair, meta::pure::functions::collection::List, meta::pure::functions::collection::Map]) && $g.typeArguments->isNotEmpty(),
                        {|
                           let multArgs = if($g.multiplicityArguments->isEmpty(),
                                            |ZeroOne->repeat($g.typeArguments->size()),
