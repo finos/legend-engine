@@ -1,0 +1,61 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class demo::m2m::unaryMinus::Src { values: Integer[*]; }
+Class demo::m2m::unaryMinus::Out
+{
+  negated: Integer[*];
+  folded: Integer[0..1];
+}
+
+function demo::m2m::unaryMinus::negateAll(xs: Integer[*]): Integer[*]
+{
+  $xs->map(p | -$p)
+}
+
+function demo::m2m::unaryMinus::foldWithSignFlip(xs: Integer[*]): Integer[1]
+{
+  $xs->fold({c, p | if($c > 0, | -$p, | $p + 1)}, 1)
+}
+
+###Mapping
+Mapping demo::m2m::unaryMinus::m
+(
+  demo::m2m::unaryMinus::Out: Pure
+  {
+    ~src demo::m2m::unaryMinus::Src
+    negated: demo::m2m::unaryMinus::negateAll($src.values),
+    folded: demo::m2m::unaryMinus::foldWithSignFlip($src.values)
+  }
+)
+
+###Runtime
+Runtime demo::m2m::unaryMinus::rt
+{
+  mappings: [ demo::m2m::unaryMinus::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::unaryMinus::Src; url: 'data:application/json,%7B%22values%22%3A%5B1%2C2%5D%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::unaryMinus::svc
+{
+  pattern: '/unaryMinus'; owners: [ 'test' ]; documentation: 'Unary minus on Integer lambda parameters'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::unaryMinus::Out.all()->graphFetch(#{demo::m2m::unaryMinus::Out{negated, folded}}#)->serialize(#{demo::m2m::unaryMinus::Out{negated, folded}}#)->from(demo::m2m::unaryMinus::m, demo::m2m::unaryMinus::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"negated":[-1,-2],"folded":1}'; }#; }# ] } ] } ]
+}
