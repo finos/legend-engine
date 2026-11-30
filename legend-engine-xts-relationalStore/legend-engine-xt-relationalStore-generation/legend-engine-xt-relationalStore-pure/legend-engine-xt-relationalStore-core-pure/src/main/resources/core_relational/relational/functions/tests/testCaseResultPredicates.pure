@@ -1,0 +1,36 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::relational::tests::query::function::isempty::*;
+import meta::relational::functions::asserts::*;
+import meta::relational::functions::sqlstring::*;
+import meta::relational::runtime::*;
+
+function <<test.Test>> meta::relational::tests::query::function::caseresultpredicates::testProjectedIfWithConditionBranches_H2():Boolean[1]
+{
+  assertSameSQL('select case when "root".value = \'a\' then "root".value is not null else "root".value is null end as "col" from testTable as "root"',
+    toSQLString(|TestClass.all()->project(t | if($t.myValue == 'a', | $t.myValue->isNotEmpty(), | $t.myValue->isEmpty()), 'col'), TestMapping, DatabaseType.H2, meta::relational::extension::relationalExtensions()));
+}
+
+function <<test.Test>> meta::relational::tests::query::function::caseresultpredicates::testFilteredIfWithConditionBranches_H2():Boolean[1]
+{
+  assertSameSQL('select "root".id as "pk_0", "root".value as "myValue" from testTable as "root" where case when "root".value = \'a\' then "root".value is not null else "root".value is null end',
+    toSQLString(|TestClass.all()->filter(t | if($t.myValue == 'a', | $t.myValue->isNotEmpty(), | $t.myValue->isEmpty())), TestMapping, DatabaseType.H2, meta::relational::extension::relationalExtensions()));
+}
+
+function <<test.Test>> meta::relational::tests::query::function::caseresultpredicates::testProjectedNestedIfWithConditionBranches_H2():Boolean[1]
+{
+  assertSameSQL('select case when "root".value = \'a\' then "root".value is not null when "root".value = \'b\' then "root".value is null else "root".value is not null end as "col" from testTable as "root"',
+    toSQLString(|TestClass.all()->project(t | if($t.myValue == 'a', | $t.myValue->isNotEmpty(), | if($t.myValue == 'b', | $t.myValue->isEmpty(), | $t.myValue->isNotEmpty())), 'col'), TestMapping, DatabaseType.H2, meta::relational::extension::relationalExtensions()));
+}

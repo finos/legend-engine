@@ -26,6 +26,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::sybas
       nullOrderingSupport = nativeOnlySupport(),
       setOperationSupport = unionOnlySetOperationSupport(),
       isBooleanLiteralSupported = false,
+      isPredicateAllowedAsCaseResult = false,
       collectionThresholdLimit = 250000,
       aliasLimit = 255,
       isDbReservedIdentifier = {str:String[1]| $str->in($reservedWords)},
