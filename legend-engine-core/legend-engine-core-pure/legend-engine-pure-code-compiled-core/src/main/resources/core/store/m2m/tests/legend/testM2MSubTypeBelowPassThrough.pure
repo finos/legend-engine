@@ -1,0 +1,101 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::json::*;
+import meta::pure::executionPlan::profiles::*;
+
+function <<meta::pure::profiles::access.private>> meta::pure::mapping::modelToModel::test::alloy::simple::subTypeBelowPassThrough::execute(tree: String[1]) : String[1]
+{
+  let grammar = '###Pure\n'+
+    'Class test::model::Inner { label: String[1]; }\n'+
+    'Class test::model::SubInner extends test::model::Inner { code: String[1]; }\n'+
+    'Class test::model::Top { inner: test::model::Inner[1]; }\n'+
+    'Class test::model::Wrap { top: test::model::Top[1]; }\n'+
+    'Class test::model::Src { top: test::model::Top[1]; wrap: test::model::Wrap[1]; }\n'+
+    'Class test::model::Out { top: test::model::Top[1]; wrap: test::model::Wrap[1]; }\n'+
+    '\n'+
+    'function test::query::get(): String[1]\n'+
+    '{\n'+
+    '  test::model::Out.all()->graphFetch(#{test::model::Out{' + $tree + '}}#)->serialize(#{test::model::Out{' + $tree + '}}#)->from(test::mapping::M2MSubTypeBelowPassThrough, test::runtime::testRuntime)\n'+
+    '}\n'+
+    '\n'+
+    '###Mapping\n'+
+    'Mapping test::mapping::M2MSubTypeBelowPassThrough\n'+
+    '(\n'+
+    '  *test::model::Out: Pure\n'+
+    '  {\n'+
+    '    ~src test::model::Src\n'+
+    '    top: $src.top,\n'+
+    '    wrap: $src.wrap\n'+
+    '  }\n'+
+    '  *test::model::Wrap: Pure\n'+
+    '  {\n'+
+    '    ~src test::model::Wrap\n'+
+    '    top: $src.top\n'+
+    '  }\n'+
+    '  *test::model::SubInner: Pure\n'+
+    '  {\n'+
+    '    ~src test::model::SubInner\n'+
+    '    label: $src.label,\n'+
+    '    code: $src.code\n'+
+    '  }\n'+
+    ')\n'+
+    '\n'+
+    '###Connection\n'+
+    'JsonModelConnection test::connection::testConnection\n'+
+    '{\n'+
+    '  class: test::model::Src;\n'+
+    '  url: \'data:application/json,%7B%22top%22%3A%7B%22inner%22%3A%7B%22%40type%22%3A%22test%3A%3Amodel%3A%3ASubInner%22%2C%22label%22%3A%22x%22%2C%22code%22%3A%22c%22%7D%7D%2C%22wrap%22%3A%7B%22top%22%3A%7B%22inner%22%3A%7B%22%40type%22%3A%22test%3A%3Amodel%3A%3ASubInner%22%2C%22label%22%3A%22x%22%2C%22code%22%3A%22c%22%7D%7D%7D%7D\';\n'+
+    '}\n'+
+    '\n'+
+    '###Runtime\n'+
+    'Runtime test::runtime::testRuntime\n'+
+    '{\n'+
+    '  mappings:\n'+
+    '  [\n'+
+    '    test::mapping::M2MSubTypeBelowPassThrough\n'+
+    '  ];\n'+
+    '  connections:\n'+
+    '  [\n'+
+    '    ModelStore:\n'+
+    '    [\n'+
+    '      connection_1: test::connection::testConnection\n'+
+    '    ]\n'+
+    '  ];\n'+
+    '}';
+
+  let elements = meta::legend::compileLegendGrammar($grammar);
+  let function = $elements->filter(e|$e->instanceOf(FunctionDefinition) && $e->cast(@PackageableElement)->elementToPath() == 'test::query::get__String_1_')->at(0)->cast(@FunctionDefinition<{->String[1]}>);
+  meta::legend::executeLegendQuery($function, [], meta::pure::extension::defaultExtensions())->toOne();
+}
+
+function <<meta::pure::profiles::test.Test, meta::pure::profiles::test.AlloyOnly, meta::pure::executionPlan::engine::java::roadmap::feature.M2MBasics>>
+{  serverVersion.start='v1_20_0',
+   doc.doc='subType node on a property of an object passed through unchanged, the subtype having a class mapping'
+}
+meta::pure::mapping::modelToModel::test::alloy::simple::subTypeBelowPassThrough::m2mSubTypeBelowPassedThroughObject() : Boolean[1]
+{
+  let result = meta::pure::mapping::modelToModel::test::alloy::simple::subTypeBelowPassThrough::execute('top{inner->subType(@test::model::SubInner){code}}');
+  assert(jsonEquivalent('{"builder":{"_type":"json"},"values":{"top":{"inner":{"code":"c"}}}}'->parseJSON(), $result->parseJSON()));
+}
+
+function <<meta::pure::profiles::test.Test, meta::pure::profiles::test.AlloyOnly, meta::pure::executionPlan::engine::java::roadmap::feature.M2MBasics>>
+{  serverVersion.start='v1_20_0',
+   doc.doc='subType node below an object passed through unchanged inside a class built by a class mapping'
+}
+meta::pure::mapping::modelToModel::test::alloy::simple::subTypeBelowPassThrough::m2mSubTypeBelowPassedThroughObjectInMappedClass() : Boolean[1]
+{
+  let result = meta::pure::mapping::modelToModel::test::alloy::simple::subTypeBelowPassThrough::execute('wrap{top{inner->subType(@test::model::SubInner){code}}}');
+  assert(jsonEquivalent('{"builder":{"_type":"json"},"values":{"wrap":{"top":{"inner":{"code":"c"}}}}}'->parseJSON(), $result->parseJSON()));
+}

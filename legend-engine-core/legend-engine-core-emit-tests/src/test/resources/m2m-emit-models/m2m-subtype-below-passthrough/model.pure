@@ -1,0 +1,79 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::subTypeBelowPassThrough::Inner { label: String[1]; }
+Class demo::m2m::subTypeBelowPassThrough::SubInner extends demo::m2m::subTypeBelowPassThrough::Inner { code: String[1]; }
+Class demo::m2m::subTypeBelowPassThrough::Top { inner: demo::m2m::subTypeBelowPassThrough::Inner[1]; }
+Class demo::m2m::subTypeBelowPassThrough::Wrap { top: demo::m2m::subTypeBelowPassThrough::Top[1]; }
+Class demo::m2m::subTypeBelowPassThrough::Src { top: demo::m2m::subTypeBelowPassThrough::Top[1]; wrap: demo::m2m::subTypeBelowPassThrough::Wrap[1]; }
+Class demo::m2m::subTypeBelowPassThrough::Out { top: demo::m2m::subTypeBelowPassThrough::Top[1]; wrap: demo::m2m::subTypeBelowPassThrough::Wrap[1]; }
+
+
+// Top has no class mapping, so top is passed through unchanged; SubInner has one
+###Mapping
+Mapping demo::m2m::subTypeBelowPassThrough::m
+(
+  demo::m2m::subTypeBelowPassThrough::Out: Pure
+  {
+    ~src demo::m2m::subTypeBelowPassThrough::Src
+    top: $src.top,
+    wrap: $src.wrap
+  }
+  demo::m2m::subTypeBelowPassThrough::Wrap: Pure
+  {
+    ~src demo::m2m::subTypeBelowPassThrough::Wrap
+    top: $src.top
+  }
+  demo::m2m::subTypeBelowPassThrough::SubInner: Pure
+  {
+    ~src demo::m2m::subTypeBelowPassThrough::SubInner
+    label: $src.label,
+    code: $src.code
+  }
+)
+
+// Control: the same mapping without the SubInner class mapping.
+
+###Runtime
+Runtime demo::m2m::subTypeBelowPassThrough::rt
+{
+  mappings: [ demo::m2m::subTypeBelowPassThrough::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::subTypeBelowPassThrough::Src; url: 'data:application/json,%7B%22top%22%3A%7B%22inner%22%3A%7B%22%40type%22%3A%22demo%3A%3Am2m%3A%3AsubTypeBelowPassThrough%3A%3ASubInner%22%2C%22label%22%3A%22x%22%2C%22code%22%3A%22c%22%7D%7D%2C%22wrap%22%3A%7B%22top%22%3A%7B%22inner%22%3A%7B%22%40type%22%3A%22demo%3A%3Am2m%3A%3AsubTypeBelowPassThrough%3A%3ASubInner%22%2C%22label%22%3A%22x%22%2C%22code%22%3A%22c%22%7D%7D%7D%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::subTypeBelowPassThrough::svc
+{
+  pattern: '/svc'; owners: [ 'test' ]; documentation: 'subType node on a property of a passed-through object'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::subTypeBelowPassThrough::Out.all()->graphFetch(#{demo::m2m::subTypeBelowPassThrough::Out{top{inner->subType(@demo::m2m::subTypeBelowPassThrough::SubInner){code}}}}#)->serialize(#{demo::m2m::subTypeBelowPassThrough::Out{top{inner->subType(@demo::m2m::subTypeBelowPassThrough::SubInner){code}}}}#)->from(demo::m2m::subTypeBelowPassThrough::m, demo::m2m::subTypeBelowPassThrough::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"top":{"inner":{"code":"c"}}}'; }#; }# ] } ] } ]
+}
+
+###Service
+Service demo::m2m::subTypeBelowPassThrough::svcDeeper
+{
+  pattern: '/svcDeeper'; owners: [ 'test' ]; documentation: 'The same one level deeper, below a mapped Wrap'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::subTypeBelowPassThrough::Out.all()->graphFetch(#{demo::m2m::subTypeBelowPassThrough::Out{wrap{top{inner->subType(@demo::m2m::subTypeBelowPassThrough::SubInner){code}}}}}#)->serialize(#{demo::m2m::subTypeBelowPassThrough::Out{wrap{top{inner->subType(@demo::m2m::subTypeBelowPassThrough::SubInner){code}}}}}#)->from(demo::m2m::subTypeBelowPassThrough::m, demo::m2m::subTypeBelowPassThrough::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"wrap":{"top":{"inner":{"code":"c"}}}}'; }#; }# ] } ] } ]
+}
