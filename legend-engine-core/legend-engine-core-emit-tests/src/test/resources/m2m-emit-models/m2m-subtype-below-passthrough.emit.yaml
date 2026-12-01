@@ -1,0 +1,15 @@
+name: m2m-subtype-below-passthrough
+title: "graphFetch subType node below an object passed through unchanged"
+description: |
+  A mapping line copies an object unchanged (top: $src.top, Top has no class mapping) and the graphFetch tree has a subType node on a property of that object whose subtype has a class mapping. Plan generation must copy the data instead of failing with "SimpleFunctionExpression cannot be cast to StoreMappingRoutedValueSpecification".
+modelSources:
+  model:
+    root: m2m-subtype-below-passthrough
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
