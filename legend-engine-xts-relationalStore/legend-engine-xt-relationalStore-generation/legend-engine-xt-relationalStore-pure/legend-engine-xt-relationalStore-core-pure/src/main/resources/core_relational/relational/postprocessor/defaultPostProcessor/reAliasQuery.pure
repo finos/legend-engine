@@ -56,6 +56,10 @@ function <<access.private>> meta::relational::postProcessor::reAlias::ownStructu
                                                      if($childPairs->isNotEmpty(),
                                                         |pair($childPairs->first()->toOne().first, $alias.name)->concatenate($childPairs),
                                                         |$childPairs);,
+                          u:Unpivot[1]              | let childPairs = [$u.sourceRelation]->traverse();
+                                                      if($childPairs->isNotEmpty(),
+                                                         |pair($childPairs->first()->toOne().first, $alias.name)->concatenate($childPairs),
+                                                         |$childPairs);,
                           ss: SemiStructuredArrayFlatten[1] | pair('ss_flatten', $alias.name)->concatenate($ss.navigation->traverse());,
                           ss: SemiStructuredArrayFlattenRelation[1] | pair('ss_flatten', $alias.name)->concatenate($ss.navigation->traverse());,
                           g: GenerateSeriesRelation[1] | pair('generate_series', $alias.name);,
@@ -88,6 +92,10 @@ function <<access.private>> meta::relational::postProcessor::reAlias::traverse(q
                                                                     c:CommonTableExpressionReference[1] | pair($c.name,$name);,
                                                                     u:SetOperationQuery[1]           | pair('unionAlias', $name)->concatenate($u->traverse());,
                                                                     s:SelectSQLQuery[1]         | let children = $s->traverse();
+                                                                                                  if($children->isNotEmpty(),
+                                                                                                     | pair($children->first()->toOne().first,$name)->concatenate($children),
+                                                                                                     | $children);,
+                                                                    u:Unpivot[1]                | let children = [$u.sourceRelation]->traverse();
                                                                                                   if($children->isNotEmpty(),
                                                                                                      | pair($children->first()->toOne().first,$name)->concatenate($children),
                                                                                                      | $children);,
@@ -272,6 +280,10 @@ function <<access.private>> meta::relational::postProcessor::reAlias::transformA
 
                 l: RelationalLambda[1] | ^$l(body = $l.body->transformAliasName($m), parameters = $l.parameters->map(p | $p->transformAliasName($m))->cast(@RelationalLambdaParameter)),
                 lp: RelationalLambdaParameter[1] | ^$lp(value = $lp.value->transformAliasName($m)),
+
+                u: Unpivot[1] | ^$u(sourceRelation = $u.sourceRelation->transformAliasName($m)->cast(@TableAlias),
+                                    measureColumns = $u.measureColumns->map(c | $c->transformAliasName($m)),
+                                    passThroughColumns = $u.passThroughColumns->map(c | $c->transformAliasName($m))),
 
                 rel: RelationalOperationElement[1] | $rel;
               ])

@@ -7721,6 +7721,97 @@ function <<access.private>> meta::relational::functions::pureToSqlQuery::newAggr
   ^meta::relational::functions::pureToSqlQuery::metamodel::AggregateDynaFunction(name = $name, parameters = $params->unwrapAlias())
 }
 
+function meta::relational::functions::pureToSqlQuery::processUnpivot(expression:FunctionExpression[1], currentPropertyMapping:PropertyMapping[*], operation:SelectWithCursor[1], vars:Map<VariableExpression, ValueSpecification>[1], state:State[1], joinType:JoinType[1], nodeId:String[1], aggFromMap:List<ColumnGroup>[1], context:DebugContext[1], extensions:Extension[*]):RelationalOperationElement[1]
+{
+  let baseQuery = processValueSpecification($expression.parametersValues->at(0), [], $operation, $vars, $state, JoinType.LEFT_OUTER, $nodeId, $aggFromMap, $context, $extensions)->toOne()->cast(@SelectWithCursor);
+  let inputQuery = isolateTdsSelect($baseQuery, $extensions);
+  let inputSelect = $inputQuery.select->cast(@TdsSelectSqlQuery);
+  let inputQueryAlias = 'unpivotInput_' + $nodeId;
+  let inputTableAlias = ^TableAlias(name = $inputQueryAlias, relationalElement = $inputSelect);
+
+  let allInputColumns = $inputSelect.columns->map(c | let alias = $inputTableAlias->switchAliasForColumns($c)->toOne();
+                                                        let tac = $alias.relationalElement->cast(@TableAliasColumn);
+                                                        let column = $tac.column;
+                                                        ^$tac(column = ^$column(name = $alias.name));
+  );
+
+  let measureNames = $expression->instanceValuesAtParameter(1, $vars, $state.inScopeVars)->match([
+      x:meta::pure::metamodel::relation::ColSpecArray<Any>[1] | $x.names,
+      v:meta::pure::metamodel::relation::ColSpec<Any>[1]      | [$v.name]
+    ]);
+  let valueAliasName = $expression->instanceValuesAtParameter(2, $vars, $state.inScopeVars)->toOne()->cast(@meta::pure::metamodel::relation::ColSpec<Any>).name->toOne();
+  let nameAliasName  = $expression->instanceValuesAtParameter(3, $vars, $state.inScopeVars)->toOne()->cast(@meta::pure::metamodel::relation::ColSpec<Any>).name->toOne();
+  let includeNulls   = if($expression.parametersValues->size() > 4,
+                          | $expression->instanceValuesAtParameter(4, $vars, $state.inScopeVars)->toOne()->cast(@Boolean),
+                          | false
+                       );
+
+  let measureColumns = $measureNames->map(n | $allInputColumns->filter(c | $c.column.name->quoteSafeEqual($n))->toOne('Could not find the unpivot measure column: ' + $n));
+  let passThroughColumns = $allInputColumns->removeAll($measureColumns);
+
+  let unpivot = ^Unpivot(
+      sourceRelation     = $inputTableAlias,
+      passThroughColumns = $passThroughColumns,
+      measureColumns     = $measureColumns,
+      measureNames       = $measureNames,
+      valueAlias         = $valueAliasName,
+      nameAlias          = $nameAliasName,
+      includeNulls       = $includeNulls
+    );
+  let unpivotTableAlias = ^TableAlias(name = 'unpivot_' + $nodeId, relationalElement = $unpivot);
+  let unpivotData = ^RootJoinTreeNode(alias = $unpivotTableAlias);
+
+  // A literal #TDS# source (the common case in PCT tests, and for any relation that isn't itself
+  // backed by a mapped class/property) never populates $inputSelect.paths at all -- unlike mapped
+  // columns, there is no PropertyMapping-derived PathInformation to carry forward for it. Every
+  // other consumer of .paths in this file tolerates that silently (a plain ->filter(), never
+  // ->toOne()), falling back to a hardcoded Integer or simply dropping the entry; unpivot is the
+  // first to *require* one via ->toOne(), which surfaces as a hard failure for exactly the literal
+  // TDS data every <<PCT.test>> in unpivot.pure and composition.pure's new unpivot tests use.
+  // Deriving directly from each column's own already-known relational type (same precedent as
+  // dataTypeToCompatiblePureType's other call site in this file) is strictly more robust than
+  // depending on upstream .paths coverage, and preserves any real path info when it does exist.
+  let existingPaths = $inputSelect.paths;
+  let passThroughPaths = $passThroughColumns->cast(@TableAliasColumn)->map(c |
+      let existing = $existingPaths->filter(p | $p.first->quoteSafeEqual($c.column.name));
+      pair($c.column.name,
+           if($existing->isNotEmpty(),
+              | $existing->toOne().second,
+              | ^PathInformation(type = $c.column.type->meta::relational::metamodel::datatype::dataTypeToCompatiblePureType(), relationalType = $c.column.type)
+           )
+      );
+  );
+  // The physical "value" column is sourced from a different measure in each UnionAll arm, so its
+  // declared type must be the same unified type the compiler already computed across ALL measures
+  // (UnpivotReturnInference's MostCommonType.mostCommon) -- not just the first measure's own type
+  // (measurePathInfos->at(0)), which would mislabel every row contributed by a later, differently
+  // (but unifiably) typed measure. Pulling it from $expression's own resolved return type reuses that
+  // compile-time computation directly instead of re-deriving a widening rule here.
+  let resolvedValueColumnType = $expression.genericType.typeArguments->at(0).rawType->cast(@meta::pure::metamodel::relation::RelationType<Any>).columns
+      ->filter(c | $c.name->toOne() == $valueAliasName)->toOne().classifierGenericType.typeArguments->at(1);
+  let valuePath = pair($valueAliasName, ^PathInformation(
+      type = $resolvedValueColumnType.rawType->toOne()->cast(@Type),
+      relationalType = meta::relational::transform::fromPure::pureTypeToDataType($resolvedValueColumnType)->toOne()
+  ));
+  let namePath = pair($nameAliasName, ^PathInformation(type = String, relationalType = ^meta::relational::metamodel::datatype::Varchar(size=1024)));
+  let pathInfos = $passThroughPaths->concatenate([$valuePath, $namePath]);
+
+  // valueAliasName/nameAliasName must be quoted here exactly as buildUnpivotDecomposition quotes
+  // them when constructing the inner per-measure Aliases -- this outer TdsSelectSqlQuery references
+  // that same physical (exact-case, now-quoted) column by name, and an unquoted reference here would
+  // be looked up case-insensitively by the dialect, breaking the casing guarantee all over again one
+  // layer up even though the inner UnionAll/SelectSQLQuery already preserves it correctly.
+  let outputColumns = $passThroughColumns->map(c | ^ColumnName(name = $c.column.name))
+                        ->concatenate(^ColumnName(name = $valueAliasName->addQuotesIfNecessary()))
+                        ->concatenate(^ColumnName(name = $nameAliasName->addQuotesIfNecessary()));
+
+  ^TdsSelectSqlQuery(
+    columns = $outputColumns,
+    data = $unpivotData,
+    paths = $pathInfos
+  )->isolateNonTerminalGroupByQueryWithEmptyGroupingColumns(^$inputQuery(currentTreeNode = $unpivotData), $state, $extensions);
+}
+
 function <<access.private>> meta::relational::functions::pureToSqlQuery::isAggFn(f:FunctionExpression[1]):Boolean[1]
 {
   $f.func->cast(@ElementWithStereotypes)->hasStereotype('ReducerFunction',meta::pure::profiles::functionType) || $f.func == size_Any_MANY__Integer_1_;
@@ -12745,6 +12836,10 @@ function meta::relational::functions::pureToSqlQuery::getSupportedFunctions():Ma
         ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processPivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
         ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__AggColSpecArray_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processPivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
         ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__Any_$1_MANY$__AggColSpec_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processPivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
+        ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processUnpivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
+        ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processUnpivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
+        ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processUnpivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
+        ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_, second=meta::relational::functions::pureToSqlQuery::processUnpivot_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
         ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::lateral_Relation_1__Function_1__Relation_1_, second = meta::relational::functions::pureToSqlQuery::processLateral_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
         ^PureFunctionToRelationalFunctionPair(first=meta::pure::functions::relation::recurse_Relation_1__Function_1__Relation_1_, second = meta::relational::functions::pureToSqlQuery::processRecurse_FunctionExpression_1__PropertyMapping_MANY__SelectWithCursor_1__Map_1__State_1__JoinType_1__String_1__List_1__DebugContext_1__Extension_MANY__RelationalOperationElement_1_),
 

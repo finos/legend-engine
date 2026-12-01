@@ -259,7 +259,8 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
     exceptProcessor_distinctOnly(),
     intersectProcessor_distinctOnly(),
     tableSubqueryProcessor_default(),
-    tablePlaceholderProcessor_default()
+    tablePlaceholderProcessor_default(),
+    unpivotedRelationProcessor_default()
   ]
 }
 

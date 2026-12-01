@@ -221,6 +221,35 @@ Output: Relation<(name:String, value:Integer, doubled:Integer)>
 
 The inference logic lives in [`Handlers.ExtendReturnInference(...)`](https://github.com/finos/legend-engine/blob/master/legend-engine-core/legend-engine-core-base/legend-engine-core-language-pure/legend-engine-language-pure-compiler/src/main/java/org/finos/legend/engine/language/pure/compiler/toPureGraph/handlers/Handlers.java) (around line 443) and is wired into all eight `extend_Relation_…` handler registrations in the same file (search for `extend_Relation`). When adding a new relation function whose return type depends on its column-spec arguments, model your inference function after `ExtendReturnInference` and register it the same way.
 
+`extend` is the easy case: `Relation<T+R>` is a formula over its own type parameters, so both
+compilers resolve it the same way and nothing downstream ever needs a cast. Not every relation
+function gets off that easy. `pivot`, for instance, can't express its result as a formula at
+all — the output columns depend on pivoted *values*, not on any type parameter — so its native
+declaration returns the unhelpfully generic `Relation<Any>`, and the real column types exist only
+inside a custom `Handlers.java` inference function. That has two consequences worth knowing before
+you assume your own function is a simple `extend`-style case:
+
+- **The interpreted native has to reconstruct its own return type at runtime.**
+  `Shared.getReturnGenericType(...)` only resolves generic parameters the signature actually
+  declares — nothing to substitute for a bare `Relation<Any>`. Pass it straight into
+  `TDSCoreInstance` and compilation looks fine, `TestCompilationFromGrammar` passes, and every PCT
+  test then fails at its first `->cast(...)` with `Relation<Any> cannot be cast to Relation<(...)>`.
+  Fix: rebuild the real `RelationType` from the `TestTDS` your native actually produced and mutate
+  it onto the result, via `_RelationType.build(...)` — see `Pivot.java` for the pattern. Compiled
+  mode doesn't have this problem; `TDSContainer` derives its type from the produced TDS's own
+  columns, not from the function's declared generic type.
+- **If the native is declared to return `Relation<Any>`, your PCT tests need `->cast(...)` too, even
+  once `Handlers.java` is fixed.** The custom inference only runs in the Alloy compiler — the `.pure`
+  test corpus itself is built by legend-pure's own compiler, which never calls `Handlers.java` and
+  only sees the declared return type. Declare a structural return type instead (as `unpivot` does,
+  `Relation<T-Z+V+N>`) and legend-pure infers the columns itself, so downstream `filter`, `groupBy`
+  and `sort` in a test need no cast. See [Alloy Compiler § 13](../engineering/architecture/alloy-compiler.md)
+  for the general split.
+- **`ColSpecArray<Z=(?:K)⊆T>` needs legend-pure 5.111.0 or later to widen `K` across its columns.**
+  Earlier versions bind `K` to the first listed column's type, so a mixed-type measure array such as
+  `unpivot`'s must list the most general type first. See `testUnpivot_MixedButUnifiableMeasureTypes`
+  in `unpivot.pure`.
+
 ---
 
 ## Troubleshooting Common Errors
@@ -234,6 +263,7 @@ The inference logic lives in [`Handlers.ExtendReturnInference(...)`](https://git
 | SQL works on Postgres but fails on SQL Server | Database-specific syntax differences | Add override in the database-specific extension file (e.g., `sqlServerExtension.pure`) |
 | Handler registered but never called | Canonical name in `Handlers.java` doesn't match Pure signature | Double-check the naming pattern: `functionName_ParamType1_Mult1__ParamType2_Mult2__ReturnType_Mult_` |
 | `"Couldn't find DynaFunction to Postgres model translation for xxx()"` | Function missing from SQL dialect translation | Add entry to `getDynaFunctionConverterMap()` in `toPostgresModel.pure` (see [Wiring How-To](wiring-howto.md#sql-dialect-translation-topostgresmodelpure)) |
+| PCT failure reports only `"NullPointer exception"`, no further detail | legend-pure's `PCTTools.getMessageFromError` flattens every NPE to that one string | Temporarily add `e.printStackTrace()` to legend-pure's `CompiledSupport.executePCTTest` catch block, rebuild that one module, rerun, then revert |
 
 ---
 

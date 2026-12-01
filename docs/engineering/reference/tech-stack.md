@@ -74,6 +74,20 @@ The `legend-pure` library provides:
 Legend Engine bundles its own `.pure` source files as classpath resources and contributes them
 to the Pure runtime as additional `CodeRepository` instances.
 
+**Developer documentation for the pinned version** is published alongside the runtime jars as
+`org.finos.legend.pure:legend-pure-docs:${legend.pure.version}:zip:docs` — architecture,
+language/grammar reference (including the Pure type system and ColSpec/relation grammars),
+coding standards, and ADRs, mirroring this repo's own `docs/engineering/` layout. Fetch it
+directly rather than linking `legend-pure`'s GitHub `main` branch (which can drift from the
+version actually pinned here):
+
+```bash
+mvn dependency:get -Dartifact=org.finos.legend.pure:legend-pure-docs:${legend.pure.version}:zip:docs
+```
+
+The resolved zip lands in the local repository under
+`org/finos/legend/pure/legend-pure-docs/<version>/`.
+
 ### 3.1 Versioning policy and upgrade procedure
 
 `legend.pure.version` is declared in the root `pom.xml` and inherited by every module.

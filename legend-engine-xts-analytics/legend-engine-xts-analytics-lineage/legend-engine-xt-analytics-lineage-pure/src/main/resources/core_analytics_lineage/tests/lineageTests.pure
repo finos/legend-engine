@@ -1050,6 +1050,19 @@ function <<test.Test,meta::pure::profiles::test.AlloyOnly>> meta::analytics::lin
 
 }
 
+function <<test.Test,meta::pure::profiles::test.AlloyOnly>> meta::analytics::lineage::tests::relation::unpivot():Boolean[1]
+{
+  let fn = meta::analytics::lineage::tests::relation::getFunction('unpivot__Relation_1_');
+
+  let lineage = meta::analytics::lineage::computeLineage($fn, [], [], [],propertyLineageConfig());
+
+  meta::analytics::lineage::assertLineage(['Lambda', 'db_db', 'tb_dbdefaultpersonTable'],
+                                          [],
+                                          '[FIRSTNAME: [RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.FIRSTNAME], amount: [RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.amount->[RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.AGE,RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.ADDRESSID]], quarter: [RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.quarter->[RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.AGE,RelationalPropertyOwner_meta::analytics::lineage::tests::db.default.personTable.ADDRESSID]]]',
+                                          $lineage);
+
+}
+
 function <<test.Test,meta::pure::profiles::test.AlloyOnly>> meta::analytics::lineage::tests::relation::extendOlapWithWindow():Boolean[1]
 {
   let fn = meta::analytics::lineage::tests::relation::getFunction('olapWindow__Relation_1_');

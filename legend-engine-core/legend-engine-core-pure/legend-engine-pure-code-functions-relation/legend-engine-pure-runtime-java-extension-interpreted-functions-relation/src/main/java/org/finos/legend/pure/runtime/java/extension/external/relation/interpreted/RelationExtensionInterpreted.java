@@ -65,6 +65,7 @@ import org.finos.legend.pure.runtime.java.extension.external.relation.interprete
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.Sort;
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.Union;
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.UnionAll;
+import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.Unpivot;
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.WrapPrimitiveInTDS;
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.Write;
 import org.finos.legend.pure.runtime.java.extension.external.relation.interpreted.natives.shared.TDSWithCursorCoreInstance;
@@ -130,6 +131,10 @@ public class RelationExtensionInterpreted extends BaseInterpretedExtension
                 Tuples.pair("pivot_Relation_1__ColSpec_1__AggColSpecArray_1__Relation_1_", Pivot::new),
                 Tuples.pair("pivot_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_", Pivot::new),
                 Tuples.pair("pivot_Relation_1__ColSpec_1__Any_$1_MANY$__AggColSpec_1__Relation_1_", Pivot::new),
+                Tuples.pair("unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Relation_1_", Unpivot::new),
+                Tuples.pair("unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_", Unpivot::new),
+                Tuples.pair("unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Relation_1_", Unpivot::new),
+                Tuples.pair("unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_", Unpivot::new),
                 Tuples.pair("project_C_MANY__FuncColSpecArray_1__Relation_1_", Project::new),
                 Tuples.pair("project_Relation_1__FuncColSpecArray_1__Relation_1_", ProjectRelation::new),
                 Tuples.pair("columns_Relation_1__Column_MANY_", Columns::new),

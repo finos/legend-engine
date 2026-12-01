@@ -91,6 +91,26 @@ Class meta::relational::functions::pureToSqlQuery::metamodel::RelationFunction e
   owner: meta::pure::mapping::relation::RelationFunctionInstanceSetImplementation[1];
 }
 
+// Marker for a `unpivot()` call sitting in a FROM position (set as a TableAlias.relationalElement,
+// exactly where a derived-table subquery would go). Purely declarative -- rendering frameworks
+// (dbExtension.pure's extensionDefaults.pure, SDT's toPostgresModel.pure) decide how to turn this
+// into actual SQL; this class carries only the resolved semantics of the call.
+Class meta::relational::functions::pureToSqlQuery::metamodel::Unpivot extends Relation
+{
+  // The (already isolated, aliased) input relation to unpivot.
+  sourceRelation : TableAlias[1];
+  // Every column of sourceRelation except measureColumns, already aliased against sourceRelation.
+  passThroughColumns : RelationalOperationElement[*];
+  // The columns being rotated into rows, already aliased against sourceRelation -- same order as measureNames.
+  measureColumns : RelationalOperationElement[*];
+  // Each measure column's own Pure-declared ColSpec name, exact casing, same order as measureColumns --
+  // this (not measureColumns.column.name) is the authoritative source for the `name` column's values.
+  measureNames : String[*];
+  valueAlias : String[1];
+  nameAlias : String[1];
+  includeNulls : Boolean[1];
+}
+
 Class meta::relational::metamodel::TableAliasColumnName extends meta::relational::metamodel::RelationalOperationElement
 {
    alias : TableAlias[1];

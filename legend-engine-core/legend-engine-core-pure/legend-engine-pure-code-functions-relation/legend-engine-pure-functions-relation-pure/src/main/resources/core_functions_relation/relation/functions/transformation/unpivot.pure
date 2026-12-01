@@ -1,0 +1,229 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::pure::test::pct::*;
+import meta::pure::metamodel::relation::*;
+
+'''
+Rotates measure columns out of columns and into rows — the inverse of `pivot`. Each listed
+measure column contributes one row per source row: the pass-through columns (everything not
+listed as a measure) unchanged, the measure's value in `value`, and the measure's own column
+name in `name`.
+
+**Excludes nulls by default.** A measure cell that is null produces no row for that measure —
+use the `includeNulls:Boolean[1]` overload to keep them instead.
+
+**The result type is precise** — pass-through columns, then `value` (typed from the unified
+measure column type), then `name:String` — so no cast is needed, unlike `pivot`.
+
+**Parameters**
+- `r` — the relation to unpivot.
+- `measures` — the columns to rotate into rows. Must share a common type.
+- `value` — the name for the column holding each measure's value.
+- `name` — the name for the column holding each measure's own column name.
+
+**Returns** the pass-through columns plus `value` and `name:String`.
+
+**Examples**
+```pure
+#TDS
+  id, q1, q2
+  1, 10, 20
+  2, 30, 40
+#->unpivot(~[q1, q2], ~amount, ~quarter)
+// id, amount, quarter
+// 1,  10,     q1
+// 1,  20,     q2
+// 2,  30,     q1
+// 2,  40,     q2
+```
+
+**See also** `pivot(Relation<T>[1], ColSpecArray<Z⊆T>[1], AggColSpec<{T[1]->K[0..1]}, {K[*]->V[0..1]}, R>[1]):Relation<Any>[1]`
+'''
+native function <<PCT.function>>
+  meta::pure::functions::relation::unpivot<T,Z,K,V,N>(r:Relation<T>[1], measures:ColSpecArray<Z=(?:K)⊆T>[1], value:ColSpec<V=(?:K)>[1], name:ColSpec<N=(?:String)>[1]):Relation<T-Z+V+N>[1];
+
+'''
+As `unpivot(Relation<T>[1], ColSpecArray<Z=(?:K)⊆T>[1], ColSpec<V=(?:K)>[1], ColSpec<N=(?:String)>[1]):Relation<T-Z+V+N>[1]`,
+with explicit control over null handling: when `includeNulls` is `true`, a null measure cell still
+produces a row (with `value` null) instead of being dropped.
+'''
+native function <<PCT.function>>
+  meta::pure::functions::relation::unpivot<T,Z,K,V,N>(r:Relation<T>[1], measures:ColSpecArray<Z=(?:K)⊆T>[1], value:ColSpec<V=(?:K)>[1], name:ColSpec<N=(?:String)>[1], includeNulls:Boolean[1]):Relation<T-Z+V+N>[1];
+
+'''
+As `unpivot(Relation<T>[1], ColSpecArray<Z=(?:K)⊆T>[1], ColSpec<V=(?:K)>[1], ColSpec<N=(?:String)>[1]):Relation<T-Z+V+N>[1]`,
+unpivoting a single measure column written without the brackets: `$rel->unpivot(~q1, ~amount, ~quarter)`.
+
+Still native (not a composed/delegating function) — the Alloy compiler only resolves a `ColSpec`
+literal's type against a native function's own registered matcher; a non-native target leaves
+`~amount`/`~quarter` untyped and the call fails to match at all. `Handlers.java`'s existing
+`UnpivotReturnInference` already handles this shape generically (it reads `ColSpec`'s own
+generic type argument as a `RelationType` the same way it does for `ColSpecArray` — one column
+vs. several is not a distinction it needs to make), so no inference-logic change was needed,
+only this declaration.
+'''
+native function <<PCT.function>>
+  meta::pure::functions::relation::unpivot<T,Z,K,V,N>(r:Relation<T>[1], measure:ColSpec<Z=(?:K)⊆T>[1], value:ColSpec<V=(?:K)>[1], name:ColSpec<N=(?:String)>[1]):Relation<T-Z+V+N>[1];
+
+'''
+As `unpivot(Relation<T>[1], ColSpec<Z=(?:K)⊆T>[1], ColSpec<V=(?:K)>[1], ColSpec<N=(?:String)>[1]):Relation<T-Z+V+N>[1]`,
+with explicit control over null handling (see the `includeNulls` overload above).
+'''
+native function <<PCT.function>>
+  meta::pure::functions::relation::unpivot<T,Z,K,V,N>(r:Relation<T>[1], measure:ColSpec<Z=(?:K)⊆T>[1], value:ColSpec<V=(?:K)>[1], name:ColSpec<N=(?:String)>[1], includeNulls:Boolean[1]):Relation<T-Z+V+N>[1];
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_Basic<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            1,20,q2
+            2,30,q1
+            2,40,q2
+        #,
+        $res->sort([ascending(~id), ascending(~quarter)]),
+        0.00001
+    );
+}
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_SingleMeasure<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1
+                    1, 10
+                    2, 30
+                 #->unpivot(~q1, ~amount, ~quarter)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            2,30,q1
+        #,
+        $res->sort([ascending(~id)]),
+        0.00001
+    );
+}
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_ExcludesNullsByDefault<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, null
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            1,20,q2
+            2,30,q1
+        #,
+        $res->sort([ascending(~id), ascending(~quarter)]),
+        0.00001
+    );
+}
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_IncludeNulls<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, null
+                 #->unpivot(~[q1, q2], ~amount, ~quarter, true)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            1,20,q2
+            2,30,q1
+            2,null,q2
+        #,
+        $res->sort([ascending(~id), ascending(~quarter)]),
+        0.00001
+    );
+}
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_MixedButUnifiableMeasureTypes<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20.5
+                    2, 30, 40.5
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            1,20.5,q2
+            2,30,q1
+            2,40.5,q2
+        #,
+        $res->sort([ascending(~id), ascending(~quarter)]),
+        0.00001
+    );
+}
+
+function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpivot_NamePreservesPureDeclaredCasing<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, Q1_Sales, Q2_Sales
+                    1, 10, 20
+                 #->unpivot(~[Q1_Sales, Q2_Sales], ~amount, ~quarter)
+               };
+
+    let res = $f->eval($expr);
+
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,Q1_Sales
+            1,20,Q2_Sales
+        #,
+        $res->sort([ascending(~quarter)]),
+        0.00001
+    );
+}

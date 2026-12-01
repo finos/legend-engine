@@ -89,6 +89,7 @@ public class RelationExtensionCompiled implements CompiledExtension
                 new AggregateFuncArray(),
                 new Pivot(),
                 new PivotArray(),
+                new Unpivot(),
                 new Slice(),
                 new Distinct(),
                 new DistinctAll(),

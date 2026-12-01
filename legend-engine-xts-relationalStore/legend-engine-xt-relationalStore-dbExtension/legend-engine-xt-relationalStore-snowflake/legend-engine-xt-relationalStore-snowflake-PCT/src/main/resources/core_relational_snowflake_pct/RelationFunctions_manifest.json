@@ -75,5 +75,8 @@
   }, {
     "test" : "meta::pure::functions::relation::tests::reduce::testRows_UnboundedPreceding_UnboundedFollowing_WithSinglePartition_WithoutOrderBy_Function_1__Boolean_1_",
     "expectedError" : "Window frame requires an ORDER BY clause"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::unpivot::testUnpivot_MixedButUnifiableMeasureTypes_Function_1__Boolean_1_",
+    "expectedError" : "net.snowflake.client.api.exception.SnowflakeSQLException: SQL compilation error:\nThe type of column 'q2' conflicts with the type of other columns in the UNPIVOT list."
   } ]
 }

@@ -68,6 +68,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
       joinProcessor = processJoinForDatabricks_JoinTreeNode_1__DbConfig_1__Format_1__Extension_MANY__String_1_,
       joinStringsProcessor = processJoinStringsOperationForDatabricks_JoinStrings_1__SqlGenerationContext_1__String_1_,
       selectSQLQueryProcessor = processSelectSQLQueryForDatabricks_SelectSQLQuery_1__SqlGenerationContext_1__Boolean_1__String_1_,
+      unpivotProcessor = processUnpivotForDatabricks_Unpivot_1__SqlGenerationContext_1__String_1_,
       schemaNameToIdentifier = schemaNameToIdentifierForDatabricks_String_1__DbConfig_1__String_1_,
       columnNameToIdentifier = columnNameToIdentifierDefault_String_1__DbConfig_1__String_1_,
       identifierProcessor = processIdentifierWithBackTicks_String_1__DbConfig_1__String_1_,
@@ -885,6 +886,17 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
       ,
       | $frameType + ' ' + $frame.offsetFrom->processFrameValueForDatabricks($sgc) + ' AND ' + $frame.offsetTo->processFrameValueForDatabricks($sgc);
    );
+}
+
+// Databricks SQL's documented UNPIVOT grammar is the same ANSI form DuckDB/Snowflake support.
+// Defaulting supportsIncludeNulls to false (same conservative choice as Snowflake/SQL Server)
+// since its INCLUDE NULLS support isn't confirmed with the same confidence as Oracle's --
+// wrong-but-safe (falls back to the always-correct portable default) rather than wrong-and-broken
+// (emitting syntax the dialect doesn't actually accept). Not live-verified (no local Databricks
+// instance in this checkout); flagged for CI/reviewer attention same as Snowflake's.
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::processUnpivotForDatabricks(u:Unpivot[1], sgc:SqlGenerationContext[1]):String[1]
+{
+  processNativeAnsiUnpivot($u, $sgc, false, false, '`');
 }
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::processSelectSQLQueryForDatabricks(s:SelectSQLQuery[1], sgc:SqlGenerationContext[1], isSubSelect:Boolean[1]):String[1]

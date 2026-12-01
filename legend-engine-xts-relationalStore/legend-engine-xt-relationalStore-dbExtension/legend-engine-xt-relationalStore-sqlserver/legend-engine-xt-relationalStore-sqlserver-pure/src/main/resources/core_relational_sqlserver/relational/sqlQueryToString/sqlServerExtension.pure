@@ -15,6 +15,7 @@
 import meta::relational::functions::sqlQueryToString::sqlServer::*;
 import meta::relational::functions::sqlQueryToString::default::*;
 import meta::relational::functions::sqlQueryToString::*;
+import meta::relational::functions::pureToSqlQuery::metamodel::*;
 import meta::relational::metamodel::operation::*;
 import meta::relational::metamodel::relation::*;
 import meta::relational::metamodel::*;
@@ -59,6 +60,8 @@ function  meta::relational::functions::sqlQueryToString::sqlServer::processSelec
    $s->processSelectSQLQueryForSQLServer($sgc.dbConfig, $sgc.format, $sgc.config, $isSubSelect, $sgc.extensions);
 }
 
+// UNPIVOT has no native rendering here: T-SQL needs an alias on the operator and has no INCLUDE NULLS, so SQL Server
+// uses the portable UNION ALL default.
 // T-SQL rejects ORDER BY in a derived table or CTE unless TOP or OFFSET is also given.
 function <<access.private>>  meta::relational::functions::sqlQueryToString::sqlServer::processSelectSQLQueryForSQLServer(s:SelectSQLQuery[1], dbConfig : DbConfig[1], format:Format[1], config:Config[1], isSubSelect : Boolean[1], extensions:Extension[*]):String[1]
 {

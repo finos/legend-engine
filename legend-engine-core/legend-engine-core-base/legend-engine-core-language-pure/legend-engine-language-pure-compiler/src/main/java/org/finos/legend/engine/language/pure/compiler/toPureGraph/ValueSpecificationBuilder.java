@@ -30,6 +30,7 @@ import org.eclipse.collections.impl.utility.ListIterate;
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.handlers.Handlers;
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.handlers.inference.MostCommonType;
 import org.finos.legend.engine.protocol.pure.v1.model.context.EngineErrorType;
+import org.finos.legend.engine.protocol.pure.m3.SourceInformation;
 import org.finos.legend.engine.protocol.pure.m3.valuespecification.ValueSpecificationVisitor;
 import org.finos.legend.engine.protocol.pure.m3.valuespecification.Variable;
 import org.finos.legend.engine.protocol.pure.m3.valuespecification.AppliedFunction;
@@ -358,7 +359,7 @@ public class ValueSpecificationBuilder implements ValueSpecificationVisitor<Valu
             }
             case "colSpecArray":
             {
-                return processColSpecArray((ColSpecArray) iv.value);
+                return processColSpecArray((ColSpecArray) iv.value, iv.sourceInformation);
             }
             case "propertyGraphFetchTree":
             {
@@ -423,9 +424,14 @@ public class ValueSpecificationBuilder implements ValueSpecificationVisitor<Valu
         }
     }
 
-    private ValueSpecification processColSpecArray(ColSpecArray value)
+    private ValueSpecification processColSpecArray(ColSpecArray value, SourceInformation sourceInformation)
     {
         ProcessorSupport processorSupport = this.context.pureModel.getExecutionSupport().getProcessorSupport();
+
+        if (value.colSpecs.isEmpty())
+        {
+            throw new EngineException("A column specification list (~[...]) must contain at least one column", sourceInformation, EngineErrorType.COMPILATION);
+        }
 
         // Pre-compile shared lambda parameters once so that buildLambdaWithContext can reuse them
         // instead of recompiling the same parameter definition for every ColSpec in the array.
@@ -433,19 +439,16 @@ public class ValueSpecificationBuilder implements ValueSpecificationVisitor<Valu
         // incorrectly reusing same-named variables from outer scopes.
         MutableMap<String, VariableExpression> preCompiledLambdaParam = org.eclipse.collections.impl.map.mutable.UnifiedMap.newMap();
 
-        if (!value.colSpecs.isEmpty())
+        ColSpec firstWithFunction = ListIterate.detect(value.colSpecs, cs -> cs.function1 != null);
+
+        if (firstWithFunction != null && firstWithFunction.function1.parameters != null)
         {
-            ColSpec firstWithFunction = ListIterate.detect(value.colSpecs, cs -> cs.function1 != null);
 
-            if (firstWithFunction != null && firstWithFunction.function1.parameters != null)
+            for (Variable param : firstWithFunction.function1.parameters)
             {
-
-                for (Variable param : firstWithFunction.function1.parameters)
+                if (param.genericType != null && param.multiplicity != null)
                 {
-                    if (param.genericType != null && param.multiplicity != null)
-                    {
-                        preCompiledLambdaParam.put(param.name, (VariableExpression) param.accept(new ValueSpecificationBuilder(context, Lists.mutable.empty(), new ProcessingContext("ColSpecArrayParametersPreCompilation"))));
-                    }
+                    preCompiledLambdaParam.put(param.name, (VariableExpression) param.accept(new ValueSpecificationBuilder(context, Lists.mutable.empty(), new ProcessingContext("ColSpecArrayParametersPreCompilation"))));
                 }
             }
         }

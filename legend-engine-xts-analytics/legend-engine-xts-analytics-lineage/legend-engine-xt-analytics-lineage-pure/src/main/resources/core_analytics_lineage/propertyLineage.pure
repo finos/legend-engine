@@ -312,6 +312,24 @@ function meta::analytics::lineage::property::scanBuildPropertyLineage(vs: Any[1]
                                                          {| let incomingState = $fe.parametersValues->at(0)->evaluateAndDeactivate()->scanBuildPropertyLineage($state,$extension);
                                                            pivotLineageColumns($fe,$incomingState);
                                                         }),
+
+                                                pair('meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Relation_1_',
+                                                         {| let incomingState = $fe.parametersValues->at(0)->evaluateAndDeactivate()->scanBuildPropertyLineage($state,$extension);
+                                                           unpivotLineageColumns($fe,$incomingState);
+                                                        }),
+                                                pair('meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_',
+                                                         {| let incomingState = $fe.parametersValues->at(0)->evaluateAndDeactivate()->scanBuildPropertyLineage($state,$extension);
+                                                           unpivotLineageColumns($fe,$incomingState);
+                                                        }),
+                                                pair('meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Relation_1_',
+                                                         {| let incomingState = $fe.parametersValues->at(0)->evaluateAndDeactivate()->scanBuildPropertyLineage($state,$extension);
+                                                           unpivotLineageColumns($fe,$incomingState);
+                                                        }),
+                                                pair('meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_',
+                                                         {| let incomingState = $fe.parametersValues->at(0)->evaluateAndDeactivate()->scanBuildPropertyLineage($state,$extension);
+                                                           unpivotLineageColumns($fe,$incomingState);
+                                                        }),
+
                                                 pair('meta::pure::tds::project_T_MANY__ColumnSpecification_MANY__TabularDataSet_1_',
                                                            |
                                                          let classPath = $fe.parametersValues->at(0).genericType.rawType->toOne()->elementToPath()->toOne();

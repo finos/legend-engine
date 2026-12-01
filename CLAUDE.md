@@ -16,6 +16,22 @@ stale/generated-repository errors (for example, `The code repository ... already
 building over a prior target directory. Build only directly touched modules; do not use `-am` or
 rebuild dependents unless explicitly requested.
 
+**`-am` itself is not forbidden — it's the normal, correct way to resolve a missing dependency
+chain in a solo build.** The rule above is about *needless* rebuilding (don't drag in an
+already-current dependency tree during fast iteration) and, more importantly: **never run two
+`-am` builds concurrently in the same checkout.** `-am` pulls in and rebuilds the *entire* shared
+transitive closure, not just what changed — two such builds racing each other reliably corrupt
+both, with distinctive signatures in modules *neither* build touched: `cannot find symbol CoreGen`
+or similar errors in generated sources (one build's `clean` deleting a shared module's `target/`
+while the other's codegen is mid-write into it), `Failed to delete .../target` (clean racing a
+still-open file handle), `Cannot analyze dependencies: <jar>` (one build's `dependency-analyze`
+reading a jar the other is still writing). If you're coordinating multiple agents/people on one
+feature, either give each a separate git worktree, or — if sharing one checkout is unavoidable —
+serialize: one named module at a time, without `-am`, never two `-am` invocations overlapping in
+wall-clock time. `-Drevision`/`-Dmaven.repo.local` isolation (below) does **not** protect against
+this — it isolates where resolved artifacts are cached, not the in-tree `target/` directories a
+concurrent `clean` physically deletes.
+
 For a changed Pure/module source, use:
 
 ```bash
@@ -32,6 +48,14 @@ mvn -pl <module-path> org.apache.maven.plugins:maven-surefire-plugin:2.22.2:test
 
 The direct test-only command is valid only when the module was previously clean-installed and its
 compiled outputs are current. If sources/resources changed, clean-install first.
+
+Invoking Surefire this way, outside the module's own lifecycle binding, skips whatever POM-bound
+execution normally supplies the `argLine` property (JVM heap flags, etc.) — without also passing
+`-DargLine="-Xmx8g"` (or whatever the module's profile would have set), the forked test JVM
+launches with the literal, unexpanded string `${argLine}` and crashes immediately with "The forked
+VM terminated without properly saying goodbye." That message gives no hint the real cause is a
+missing property substitution, not a real test crash — pass `-DargLine` explicitly whenever you
+use this fast path.
 
 ### Isolate your build from the shared `~/.m2` cache
 
@@ -76,6 +100,52 @@ real diff and can be committed by accident. `-Drevision` achieves the same thing
 Symptoms of a collision, when you have skipped isolation altogether: tests failing in modules you
 never touched, a test count that changes between identical runs, or a failure that disappears after
 rebuilding an unrelated module. Suspect the cache before you suspect your change.
+
+**Isolation and speed are independent — pass both, not just one.** `-Drevision`/worktree isolation
+says nothing about how fast the build runs. Pair isolation flags with `-T 4` and, for a large
+multi-module chain, real heap headroom via `MAVEN_OPTS` (e.g. `export MAVEN_OPTS="-Xmx24G"` — a
+~20-module `-am` chain doing Pure PAR generation has OOM'd at `-Xmx8G` but not at `-Xmx24G` in
+practice) rather than editing the tracked `.mvn/jvm.config`. When piping build output through
+`| tail` for readability, capture the real exit code separately (`${PIPESTATUS[0]}`) — `tail`'s own
+exit status otherwise masks a genuine Maven failure.
+
+**Don't assume `~/.m2/repository` is the local repo path.** Some machines override
+`<localRepository>` in `settings.xml`. Check with `mvn help:evaluate
+-Dexpression=settings.localRepository` (or read `settings.xml` directly) before concluding an
+artifact "has never been built" from an empty-looking directory search.
+
+**A "missing artifact" error can point at the wrong module.** If a `-pl` build reports a missing
+artifact that's visibly present on disk in the right local repo, check whether an **ancestor POM**
+in the `<parent>` chain (an aggregator `pom`-packaged module, not the leaf module the error names)
+was never itself installed under the active `-Drevision`. Each ancestor needs its own one-off
+`mvn install -N` (non-recursive) before the leaf module's build will resolve.
+
+**A leaf module's build isn't always cheap.** A module's POM can declare `runtime`-scope
+dependencies on far more adapters/dialects than its own tests exercise (the REPL's relational
+module, for one, unconditionally depends on every dialect's `-PCT` module, cloud ones included) —
+forcing a full `-am` rebuild of modules completely unrelated to your change just to make the leaf
+module link. Check a leaf module's POM for `runtime`-scope breadth before assuming its build is
+cheap.
+
+**On a long-lived, multi-session feature branch, periodically force a true `clean` rebuild** of
+every module you've touched — not just the newly-changed ones. A module resolving an
+already-installed jar from an earlier session can silently hide a real, independently-reproducible
+compile bug in code nobody re-touched; only a bare (non-`-am`) `clean` recompile of that specific
+module surfaces it.
+
+The failure mode isn't limited to hiding a *bug* — it can just as easily hide a *fix*, which is
+harder to catch because nothing looks wrong. A Pure module's compiled bytecode and the `.pure`
+source resource packaged alongside it in the same jar can genuinely diverge after many builds
+under one reused `-Drevision`: the packaged source reflects your latest edit, but the compiled
+output doesn't, so a correct change silently behaves as if it were never made — with no error,
+just unchanged output. If a change that should visibly affect behavior appears to have no effect
+at all, suspect this before suspecting your own logic: compare the compiled artifact's timestamp
+against your edit, or grep the compiled output directly for text unique to your change, and
+rebuild under a fresh `-Drevision` if anything's off.
+
+See also `docs/engineering/guides/build-and-ci.md` for general Maven lifecycle, plugins, and CI
+pipeline mechanics (it does not currently cover `-Drevision`/`-am`/`-T`/`-Dmaven.repo.local` —
+that's this section).
 
 Run the server (main: `org.finos.legend.engine.server.Server`):
 ```
@@ -141,7 +211,18 @@ test runner) fails on bypasses. Assert result rows alongside the SQL wherever th
 
 ### PCT (Pure Compatibility Tests)
 
-PCT is how cross-store behavioural parity is enforced. Pure functions marked `<<PCT.test>>` run against every registered store. Default-profile stores (run on every PR): **H2, DuckDB, Java binding**. Cloud stores (`pct-cloud-test` profile, requires secrets; in CI the cloud suites run only on the daily scheduled build; release builds enable the profile at build time only, to generate those adapters' PCT reports): Postgres, Snowflake, BigQuery, Databricks, Spanner, MemSQL.
+PCT is how cross-store behavioural parity is enforced. Pure functions marked `<<PCT.test>>` run against every registered store, in one of three categories:
+
+- **Default-profile** (run on every PR, no setup needed): H2, DuckDB, Java binding.
+- **Cloud** (`pct-cloud-test` Maven profile, requires account secrets — genuinely unrunnable
+  locally; in CI the cloud suites run only on the daily scheduled build, and release builds enable
+  the profile at build time only, to generate those adapters' PCT reports): Postgres, Snowflake,
+  BigQuery, Databricks, Spanner, MemSQL.
+- **Testcontainers-based** (no special Maven profile, no cloud credentials — needs a working
+  Docker/Podman daemon, which may well be available locally even when it looks like a
+  credential-gated dialect at a glance): Oracle, SQL Server confirmed so far — check a
+  dialect's own `-PCT` module for a `*TestConnectionIntegration`/`*PCTContainer` class before
+  assuming it needs secrets you don't have.
 
 Run a single dialect's PCT suite:
 ```bash

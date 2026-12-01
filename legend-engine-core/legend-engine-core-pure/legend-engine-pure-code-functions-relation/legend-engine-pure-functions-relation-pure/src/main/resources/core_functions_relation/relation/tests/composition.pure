@@ -3106,3 +3106,132 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
                 '   2,y2\n'+
                 '#', $res->toString());
 }
+
+'''
+`unpivot` as a producer: a `filter` downstream may reference the `value`/`name` columns it
+introduced, not just the pass-through columns.
+'''
+function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::relation::tests::composition::test_Unpivot_Filter<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+                 ->filter(x|$x.amount > 15)
+               };
+
+    let res =  $f->eval($expr);
+
+    assertEquals( '#TDS\n'+
+                  '   id,amount,quarter\n'+
+                  '   1,20,q2\n' +
+                  '   2,30,q1\n' +
+                  '   2,40,q2\n' +
+                  '#', $res->sort([ascending(~id), ascending(~quarter)])->toString());
+}
+
+'''
+`unpivot` as a producer feeding `groupBy`: the rotated `quarter` values become the grouping key,
+and the rotated `amount` values are what gets aggregated.
+'''
+function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::composition::test_Unpivot_GroupBy<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+                 ->groupBy(~quarter, ~total:x|$x.amount:x|$x->plus())
+               };
+
+    let res =  $f->eval($expr);
+
+    assertEquals( '#TDS\n'+
+                  '   quarter,total\n'+
+                  '   q1,40\n' +
+                  '   q2,60\n' +
+                  '#', $res->sort(~quarter->ascending())->toString());
+}
+
+'''
+`unpivot` as a producer feeding `sort`: sorting applies to the rotated `value` column, not the
+original wide-form columns.
+'''
+function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::relation::tests::composition::test_Unpivot_Sort<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+                 ->sort(descending(~amount))
+               };
+
+    let res =  $f->eval($expr);
+
+    assertEquals( '#TDS\n'+
+                  '   id,amount,quarter\n'+
+                  '   2,40,q2\n' +
+                  '   2,30,q1\n' +
+                  '   1,20,q2\n' +
+                  '   1,10,q1\n' +
+                  '#', $res->toString());
+}
+
+'''
+`unpivot` as a consumer of `filter`'s output: the measures it rotates are read from the already-
+narrowed relation, not the original.
+'''
+function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::relation::tests::composition::test_Filter_Unpivot<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                    3, 50, 60
+                 #->filter(x|$x.id != 2)
+                 ->unpivot(~[q1, q2], ~amount, ~quarter)
+               };
+
+    let res =  $f->eval($expr)->cast(@Relation<(id:Integer,amount:Integer,quarter:String)>);
+
+    assertEquals( '#TDS\n'+
+                  '   id,amount,quarter\n'+
+                  '   1,10,q1\n' +
+                  '   1,20,q2\n' +
+                  '   3,50,q1\n' +
+                  '   3,60,q2\n' +
+                  '#', $res->sort([ascending(~id), ascending(~quarter)])->toString());
+}
+
+'''
+The round trip: `unpivot` followed by `pivot` back on the rotated `quarter`/`amount` columns
+reconstructs the original wide-form shape (up to `pivot`'s own `'<value>__|__<aggName>'` column
+naming convention, so the usual `->cast(...)` is still required on the way back out of `pivot`).
+'''
+function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::composition::test_Unpivot_Pivot_RoundTrip<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
+{
+    let expr = {
+                |#TDS
+                    id, q1, q2
+                    1, 10, 20
+                    2, 30, 40
+                 #->unpivot(~[q1, q2], ~amount, ~quarter)
+                 ->pivot(~[quarter], ~['amount':x|$x.amount:y|$y->plus()])
+                 ->cast(@Relation<(id:Integer,'\'q1__|__amount\'':Integer,'\'q2__|__amount\'':Integer)>)
+                 ->sort(ascending(~id))
+               };
+
+    let res =  $f->eval($expr);
+
+    assertEquals( '#TDS\n'+
+                  '   id,\'q1__|__amount\',\'q2__|__amount\'\n'+
+                  '   1,10,20\n' +
+                  '   2,30,40\n' +
+                  '#', $res->toString());
+}

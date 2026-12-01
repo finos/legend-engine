@@ -449,6 +449,62 @@ public class Handlers
         }
     }
 
+    public static TypeAndMultiplicity UnpivotReturnInference(List<ValueSpecification> ps, PureModel pureModel)
+    {
+        ProcessorSupport processorSupport = pureModel.getExecutionSupport().getProcessorSupport();
+        try
+        {
+            RelationType<?> sourceRelationType = (RelationType<?>) ps.get(0)._genericType()._typeArguments().getFirst()._rawType();
+            RelationType<?> measuresRelationType = (RelationType<?>) ps.get(1)._genericType()._typeArguments().getFirst()._rawType();
+            MutableList<Column<?, ?>> measureColumns = Lists.mutable.withAll((RichIterable<Column<?, ?>>) measuresRelationType._columns());
+            if (measureColumns.isEmpty())
+            {
+                throw new EngineException("unpivot() requires at least one measure column", EngineErrorType.COMPILATION);
+            }
+            MutableSet<String> measureColumnNames = measureColumns.collect(Column::_name, Sets.mutable.<String>empty());
+
+            String valueColumnName = ((org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.relation.ColSpec<?>) ((InstanceValue) ps.get(2))._values().getFirst())._name();
+            String nameColumnName = ((org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.relation.ColSpec<?>) ((InstanceValue) ps.get(3))._values().getFirst())._name();
+
+            MutableList<Column<?, ?>> passThroughColumns = Lists.mutable.withAll((RichIterable<Column<?, ?>>) sourceRelationType._columns()).reject(c -> measureColumnNames.contains(c._name()));
+
+            if (passThroughColumns.anySatisfy(c -> c._name().equals(valueColumnName)))
+            {
+                throw new EngineException("The unpivot() value column name '" + valueColumnName + "' collides with an existing pass-through column", EngineErrorType.COMPILATION);
+            }
+            if (passThroughColumns.anySatisfy(c -> c._name().equals(nameColumnName)))
+            {
+                throw new EngineException("The unpivot() name column name '" + nameColumnName + "' collides with an existing pass-through column", EngineErrorType.COMPILATION);
+            }
+
+            GenericType valueColumnType = MostCommonType.mostCommon(measureColumns.collect(c -> _Column.getColumnType(c)), pureModel);
+            boolean anyMeasureAlreadyAny = measureColumns.anySatisfy(c -> _Column.getColumnType(c)._rawType() == pureModel.getType(M3Paths.Any));
+            if (!anyMeasureAlreadyAny && valueColumnType._rawType() == pureModel.getType(M3Paths.Any))
+            {
+                throw new EngineException("The unpivot() measure columns must share a common type, found: " + measureColumns.collect(c -> c._name() + ":" + _Column.getColumnType(c)._rawType()._name()).makeString(", "), EngineErrorType.COMPILATION);
+            }
+
+            MutableList<CoreInstance> resultColumns = Lists.mutable.withAll(passThroughColumns)
+                    .collect(c -> (CoreInstance) _Column.getColumnInstance(c._name(), false, _Column.getColumnType(c), _Column.getColumnMultiplicity(c), c._stereotypes(), c._taggedValues(), null, processorSupport));
+            resultColumns.add((CoreInstance) _Column.getColumnInstance(valueColumnName, false, valueColumnType, (Multiplicity) org.finos.legend.pure.m3.navigation.multiplicity.Multiplicity.newMultiplicity(0, 1, processorSupport), null, null, null, processorSupport));
+            resultColumns.add((CoreInstance) _Column.getColumnInstance(nameColumnName, false, pureModel.getGenericType(M3Paths.String), (Multiplicity) org.finos.legend.pure.m3.navigation.multiplicity.Multiplicity.newMultiplicity(1, 1, processorSupport), null, null, null, processorSupport));
+
+            RelationType<?> relType = _RelationType.build(resultColumns, null, processorSupport);
+
+            return res(
+                    new Root_meta_pure_metamodel_type_generics_GenericType_Impl("", null, pureModel.getClass(M3Paths.GenericType))
+                            ._rawType(pureModel.getType(M3Paths.Relation))
+                            ._typeArguments(Lists.fixedSize.of(new Root_meta_pure_metamodel_type_generics_GenericType_Impl("", null, pureModel.getClass(M3Paths.GenericType))._rawType(relType))),
+                    "one",
+                    pureModel
+            );
+        }
+        catch (PureCompilationException e)
+        {
+            throw new EngineException(e.getInfo(), null, EngineErrorType.COMPILATION);
+        }
+    }
+
     public static TypeAndMultiplicity ProjectReturnInference(List<ValueSpecification> ps, PureModel pureModel)
     {
         return getTypeAndMultiplicity(Lists.mutable.with((RelationType<?>) ps.get(1)._genericType()._typeArguments().getLast()._rawType()), pureModel);
@@ -1102,6 +1158,27 @@ public class Handlers
         return result;
     };
 
+    // The measures parameter (ColSpec/ColSpecArray, index 1) must resolve against the source relation's
+    // own columns -- same as distinct()'s ColSpecArray -- but the value/name parameters (indices 2/3) and
+    // the optional includeNulls flag (index 4) name brand-new columns, so they are accepted as-is.
+    public static final ParametersInference UnpivotInference = (parameters, valueSpecificationBuilder) ->
+    {
+        ValueSpecification firstProcessedParameter = parameters.get(0).accept(valueSpecificationBuilder);
+        MutableList<ValueSpecification> result = Lists.mutable.with(firstProcessedParameter);
+        GenericType gt = firstProcessedParameter._genericType();
+
+        if (valueSpecificationBuilder.getContext().pureModel.taxonomyTypes("cov_relation_Relation").contains(gt._rawType().getName()))
+        {
+            processColumn(parameters.get(1), gt, valueSpecificationBuilder.getContext());
+        }
+        else
+        {
+            throw new EngineException("unpivot() requires a Relation as its first argument", parameters.get(0).sourceInformation, EngineErrorType.COMPILATION);
+        }
+        parameters.stream().skip(1).map(p -> p.accept(valueSpecificationBuilder)).forEach(result::add);
+        return result;
+    };
+
     public static TypeAndMultiplicity DistinctReturnInference(List<ValueSpecification> ps, PureModel pureModel)
     {
         ProcessorSupport processorSupport = pureModel.getExecutionSupport().getProcessorSupport();
@@ -1685,6 +1762,14 @@ public class Handlers
                         h("meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__AggColSpecArray_1__Relation_1_", "pivot", true, ps -> PivotReturnInference(ps, this.pureModel), ps -> true),
                         h("meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__AggColSpec_1__Relation_1_", "pivot", true, ps -> PivotReturnInference(ps, this.pureModel), ps -> true),
                         h("meta::pure::functions::relation::pivot_Relation_1__ColSpec_1__Any_$1_MANY$__AggColSpec_1__Relation_1_", "pivot", true, ps -> PivotReturnInference(ps, this.pureModel), ps -> true)
+                )
+        );
+
+        register(grp(UnpivotInference,
+                        h("meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Relation_1_", "unpivot", true, ps -> UnpivotReturnInference(ps, this.pureModel), ps -> true),
+                        h("meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_", "unpivot", true, ps -> UnpivotReturnInference(ps, this.pureModel), ps -> true),
+                        h("meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Relation_1_", "unpivot", true, ps -> UnpivotReturnInference(ps, this.pureModel), ps -> true),
+                        h("meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_", "unpivot", true, ps -> UnpivotReturnInference(ps, this.pureModel), ps -> true)
                 )
         );
 

@@ -243,8 +243,18 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
     intersectProcessor_distinctOnly(),
     queryWithScopeProcessor_default(),
     tableSubqueryProcessor_default(),
-    extendedQuerySpecificationProcessor_default()
+    extendedQuerySpecificationProcessor_default(),
+    unpivotedRelationProcessorForSnowflake()
   ]
+}
+
+// Snowflake has no INCLUDE NULLS, so an `includeNulls=true` request falls back to the portable default.
+function <<access.private>> meta::external::store::relational::sqlDialectTranslation::snowflake::unpivotedRelationProcessorForSnowflake(): NodeProcessor<UnpivotedRelation>[1]
+{
+  nodeProcessor(
+    UnpivotedRelation,
+    {sqlDialect, u, state, config | processNativeAnsiUnpivotedRelation($u, $sqlDialect, $state, $config, false, false); }
+  )
 }
 
 function <<access.private>> meta::external::store::relational::sqlDialectTranslation::snowflake::snowflakeDialectExpressionProcessors(): NodeProcessor<meta::external::query::sql::metamodel::Expression>[*]

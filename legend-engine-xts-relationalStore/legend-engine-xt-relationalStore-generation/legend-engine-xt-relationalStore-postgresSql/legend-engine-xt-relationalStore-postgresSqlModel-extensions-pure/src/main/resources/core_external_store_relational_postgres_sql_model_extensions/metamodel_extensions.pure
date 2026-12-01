@@ -89,6 +89,29 @@ Class meta::external::query::sql::metamodel::extension::PivotedRelation extends 
   aggColumns: meta::external::query::sql::metamodel::Expression[*];
 }
 
+// Unlike PivotedRelation (which has no NodeProcessor implemented for any dialect yet -- every
+// `pivot` PCT test is excluded on H2 via manifest), UnpivotedRelation carries a genuine, working
+// default NodeProcessor (unpivotedRelationProcessor_default in sqlDialectExtensionDefaults.pure,
+// registered by every dialect that builds a node-processor map) -- H2 passing is a hard requirement
+// for `unpivot`, not a deferrable gap. passThroughColumns/passThroughNames and measureColumns/
+// measureNames are parallel arrays rather than a single list of pairs so the default decomposition's
+// output column order (pass-through, then value, then name) falls out of straightforward
+// concatenation; measureNames is kept separate from any name derivable off measureColumns because it
+// must carry the exact Pure-declared ColSpec casing (see the mirror-image comment on
+// meta::relational::functions::pureToSqlQuery::metamodel::Unpivot.measureNames), independent of
+// whatever shape the converted Expression happens to have.
+Class meta::external::query::sql::metamodel::extension::UnpivotedRelation extends meta::external::query::sql::metamodel::Relation
+{
+  relation: meta::external::query::sql::metamodel::Relation[1];
+  passThroughColumns: meta::external::query::sql::metamodel::Expression[*];
+  passThroughNames: String[*];
+  measureColumns: meta::external::query::sql::metamodel::Expression[*];
+  measureNames: String[*];
+  valueAlias: String[1];
+  nameAlias: String[1];
+  includeNulls: Boolean[1];
+}
+
 Class meta::external::query::sql::metamodel::extension::SemiStructuredArrayFlatten extends meta::external::query::sql::metamodel::Relation
 {
   navigation: meta::external::query::sql::metamodel::Expression[1];

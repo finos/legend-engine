@@ -1256,3 +1256,4 @@ repeated requests for the same model version reuse the compiled graph rather tha
 | Handler validation fails with "Duplicate parameter size" | Two handlers for the same function name have the same parameter count without a discriminating dispatch guard |
 | Type not found in second pass | Element was registered in the wrong index during first pass (e.g. stored in `typesIndex` but looked up via `getStore`) |
 | Compiles or fails depending on element names or order, or only fails under parallel compilation; another element's body, execution or columns look empty | A third-pass read of an element that isn't declared in the prerequisite elements pass (§4.6, §4.8, §9.3) |
+| PCT/composition test fails at `->cast(...)` despite `TestCompilationFromGrammar` passing for the same function | `Handlers.java`'s `ReturnInference` runs only in this compiler — legend-pure's own corpus compiler, which builds PCT tests, never calls it (see §8) |

@@ -389,6 +389,100 @@ function meta::external::store::relational::sqlDialectTranslation::defaults::fre
   );
 }
 
+// Render-time mirror of
+// meta::relational::functions::sqlQueryToString::default::buildUnpivotDecomposition -- the legacy
+// framework's own default for the same `unpivot()` marker, one layer earlier, against the relational
+// metamodel rather than the Postgres model. Decomposes an UnpivotedRelation into one
+// QuerySpecification per measure column (pass-through columns unchanged, the measure's value under
+// valueAlias, the measure's own Pure-declared name under nameAlias as a string literal, filtered to
+// exclude nulls unless includeNulls), combined with UNION ALL when there is more than one measure.
+// A single measure deliberately returns the lone QuerySpecification unwrapped, not a one-child
+// Union, mirroring buildUnpivotDecomposition's identical precedent (a one-element SetOperation has no
+// `tail()` to fold, so `fold` over an empty tail already returns the seed unchanged here too).
+function <<access.private>> meta::external::store::relational::sqlDialectTranslation::defaults::buildUnpivotedRelationDecomposition(u:UnpivotedRelation[1]): meta::external::query::sql::metamodel::Relation[1]
+{
+  let passThroughSelectItems = $u.passThroughColumns->zip($u.passThroughNames)->map(p | ^SingleColumn(expression = $p.first, alias = $p.second));
+
+  // Quoted explicitly here, unlike passThroughNames (which arrive already quoted from upstream
+  // column resolution, exactly mirroring buildUnpivotDecomposition's own equivalent comment):
+  // valueAlias/nameAlias are plain strings taken straight from the ColSpec literal. Left unquoted, a
+  // dialect that case-folds bare identifiers (H2 included) would round-trip a declared name like
+  // "amount" as "AMOUNT" on the way back out, breaking the exact-Pure-declared-casing guarantee this
+  // feature promises.
+  let quotedValueAlias = '"' + $u.valueAlias + '"';
+  let quotedNameAlias = '"' + $u.nameAlias + '"';
+
+  let perMeasureQueries = $u.measureColumns->zip($u.measureNames)->map(measureAndName |
+    let measureColumn = $measureAndName.first;
+    let measureName   = $measureAndName.second;
+
+    ^QuerySpecification(
+      select = ^Select(selectItems = $passThroughSelectItems->concatenate([
+        ^SingleColumn(expression = $measureColumn, alias = $quotedValueAlias),
+        ^SingleColumn(expression = ^StringLiteral(value = $measureName), alias = $quotedNameAlias)
+      ])),
+      from = [$u.relation],
+      where = if($u.includeNulls, | [], | ^IsNotNullPredicate(value = $measureColumn))
+    );
+  );
+
+  let relations = $perMeasureQueries->cast(@meta::external::query::sql::metamodel::Relation);
+  $relations->tail()->fold({q, a | ^Union(left = $a, right = $q, distinct = false)->cast(@meta::external::query::sql::metamodel::Relation)}, $relations->first()->toOne());
+}
+
+// The only implemented default for an UnpivotedRelation today -- unlike PivotedRelation, which has no
+// NodeProcessor on any dialect yet, H2 passing is a hard requirement for `unpivot`, so this default
+// must be (and is) correct SQL rather than a guard. Registered once here and picked up by every
+// dialect that builds its own node-processor map (postgres/h2/duckdb/memsql/snowflake), the same
+// override-by-replacement mechanism every other `_default` processor in this file/module uses --
+// a future native-UNPIVOT dialect override simply registers its own NodeProcessor<UnpivotedRelation>
+// in its own dialect's map instead of this one.
+// Self-wraps in parentheses because, unlike an Expression, a Relation sitting in a FROM position is
+// never automatically parenthesised by executeNodeProcessor (that only applies to Expression
+// precedence) -- exactly like tableSubqueryProcessor_default has to do for the same reason.
+function meta::external::store::relational::sqlDialectTranslation::defaults::unpivotedRelationProcessor_default(): NodeProcessor<UnpivotedRelation>[1]
+{
+  nodeProcessor(
+    UnpivotedRelation,
+    {sqlDialect, u, state, config |
+      '(' + $sqlDialect->executeNodeProcessor($u->buildUnpivotedRelationDecomposition(), $state, $config) + ')';
+    }
+  )
+}
+
+// SDT-side counterpart to the legacy framework's own
+// meta::relational::functions::sqlQueryToString::default::processNativeAnsiUnpivot -- same verified
+// ANSI UNPIVOT grammar (`<source> UNPIVOT [INCLUDE NULLS] (<value> FOR <name> IN (<col> AS '<label>',
+// ...))`, see .local/guide-issues.md), rebuilt against this framework's own node types/helpers instead
+// of the relational metamodel's. `measureColumns` arrive as already-table-qualified
+// QualifiedNameReferences (mirroring TableAliasColumn on the legacy side) -- the IN(...) list rejects
+// qualified references the same way it does there, so only the last `parts` segment (the bare column
+// name) is used. `supportsIncludeNulls` exists for the same reason as the legacy counterpart: most
+// ANSI UNPIVOT dialects (Snowflake, SQL Server) have no INCLUDE NULLS equivalent -- DuckDB is the
+// exception among SDT-registered dialects (Oracle also supports it per its documentation, but has
+// no SDT registration at all) -- so an unsupported `includeNulls=true` request falls back to the
+// portable buildUnpivotedRelationDecomposition default rather than silently dropping rows.
+// `labelled` is true only where the IN(...) list takes `<col> AS '<label>'` (DuckDB); Snowflake takes bare columns
+// whose names become the labels, and needs `select * from` in front of the source, as on the legacy side.
+function meta::external::store::relational::sqlDialectTranslation::defaults::processNativeAnsiUnpivotedRelation(u:UnpivotedRelation[1], sqlDialect:SqlDialect[1], state:SqlDialectTranslationState[1], config:SqlDialectTranslationConfig[1], supportsIncludeNulls:Boolean[1], labelled:Boolean[1]):String[1]
+{
+  if($u.includeNulls && !$supportsIncludeNulls,
+     | '(' + $sqlDialect->executeNodeProcessor($u->buildUnpivotedRelationDecomposition(), $state, $config) + ')',
+     | let fromStr = $sqlDialect->executeNodeProcessor($u.relation, $state, $config);
+       let measureInList = $u.measureColumns->zip($u.measureNames)->map(p |
+          let bareName = $p.first->cast(@QualifiedNameReference).name.parts->last()->toOne();
+          if($labelled,
+             | $sqlDialect->executeIdentifierProcessor($bareName, $config.dbConfig.quoteIdentifiers, $state, $config) + ' as ' +
+               $sqlDialect->executeNodeProcessor(^StringLiteral(value = $p.second), $state, $config),
+             | $sqlDialect->executeIdentifierProcessor($bareName, true, $state, $config));
+       )->joinStrings(', ');
+       '(' + if($labelled, | '', | 'select * from ') + $fromStr + ' unpivot ' + if($u.includeNulls, | 'include nulls ', | '') +
+       '(' + $sqlDialect->executeIdentifierProcessor($u.valueAlias, true, $state, $config) + ' for ' + $sqlDialect->executeIdentifierProcessor($u.nameAlias, true, $state, $config) +
+       ' in (' + $measureInList + '))' +
+       ')';
+  );
+}
+
 function meta::external::store::relational::sqlDialectTranslation::defaults::mapToDBUnitType(unit:String[1], sqlDialect:SqlDialect[1]):String[1]
 {
   let unitWithoutQuotes = $unit->removeQuotes($sqlDialect);

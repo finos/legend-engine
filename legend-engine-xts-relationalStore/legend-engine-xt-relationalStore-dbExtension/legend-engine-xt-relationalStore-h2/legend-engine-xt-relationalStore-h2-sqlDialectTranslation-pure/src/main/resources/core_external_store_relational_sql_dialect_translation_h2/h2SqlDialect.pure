@@ -200,7 +200,8 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
     querySpecificationProcessorForH2(),
     queryWithScopeProcessor_default(),
     extendedQuerySpecificationProcessorForH2(),
-    semiStructuredArrayFlattenProcessorForH2()
+    semiStructuredArrayFlattenProcessorForH2(),
+    unpivotedRelationProcessor_default()
   ]
 }
 
