@@ -24,7 +24,8 @@ function meta::relational::functions::typeConversion::databricks::convert(generi
     if (
         [
             pair(|$path == 'Boolean', |^meta::relational::metamodel::datatype::Boolean()),
-            pair(|$path == 'Integer', |^meta::relational::metamodel::datatype::Decimal(precision=19, scale=0)),
+            // Pure Integer is 64-bit, so it maps to BIGINT; a 32-bit INT would overflow for larger values.
+            pair(|$path == 'Integer', |^meta::relational::metamodel::datatype::BigInt()),
             pair(|$path == 'Float', |^meta::relational::metamodel::datatype::Double()),
             pair(|$path == 'Byte', |^meta::relational::metamodel::datatype::Binary(size=10000)),
             pair(|$path == 'Decimal', |^meta::relational::metamodel::datatype::Decimal(precision=10, scale=10)),
@@ -32,19 +33,21 @@ function meta::relational::functions::typeConversion::databricks::convert(generi
             pair(|$path == 'DateTime', |^meta::relational::metamodel::datatype::Timestamp()),
             pair(|$path == 'Number', |^meta::relational::metamodel::datatype::Decimal(precision=10, scale=10)),
             pair(|$path == 'Date', |^meta::relational::metamodel::datatype::Timestamp()),
-            pair(|$path == 'BigInt', |^meta::relational::metamodel::datatype::Decimal(precision=19, scale=0)),
+            pair(|$path == 'BigInt', |^meta::relational::metamodel::datatype::BigInt()),
             pair(|$path == 'StrictDate', |^meta::relational::metamodel::datatype::Date()),
             pair(|$path == 'Numeric', |^meta::relational::metamodel::datatype::Decimal(precision=$variables->at(0)->cast(@InstanceValue)->evaluateAndDeactivate().values->toOne()->cast(@Integer), scale=$variables->at(1)->cast(@InstanceValue)->evaluateAndDeactivate().values->toOne()->cast(@Integer))),
             pair(|$path == 'Double', |^meta::relational::metamodel::datatype::Double()),
             pair(|$path == 'Float4', |^meta::relational::metamodel::datatype::Float()),
-            pair(|$path == 'Int', |^meta::relational::metamodel::datatype::Decimal(precision=10, scale=0)),
-            pair(|$path == 'SmallInt', |^meta::relational::metamodel::datatype::Decimal(precision=5, scale=0)),
+            pair(|$path == 'Int', |^meta::relational::metamodel::datatype::Integer()),
+            pair(|$path == 'SmallInt', |^meta::relational::metamodel::datatype::SmallInt()),
             pair(|$path == 'Timestamp', |^meta::relational::metamodel::datatype::Timestamp()),
-            pair(|$path == 'TinyInt', |^meta::relational::metamodel::datatype::Decimal(precision=3, scale=0)),
+            pair(|$path == 'TinyInt', |^meta::relational::metamodel::datatype::TinyInt()),
             pair(|$path == 'UBigInt', |^meta::relational::metamodel::datatype::Decimal(precision=20, scale=0)),
-            pair(|$path == 'UInt', |^meta::relational::metamodel::datatype::Decimal(precision=10, scale=0)),
-            pair(|$path == 'USmallInt', |^meta::relational::metamodel::datatype::Decimal(precision=5, scale=0)),
-            pair(|$path == 'UTinyInt', |^meta::relational::metamodel::datatype::Decimal(precision=3, scale=0)),
+            // Databricks has no unsigned integer types: UInt/USmallInt/UTinyInt widen to the next signed type that
+            // holds their full range, and UBigInt (beyond BIGINT) stays DECIMAL(20, 0).
+            pair(|$path == 'UInt', |^meta::relational::metamodel::datatype::BigInt()),
+            pair(|$path == 'USmallInt', |^meta::relational::metamodel::datatype::Integer()),
+            pair(|$path == 'UTinyInt', |^meta::relational::metamodel::datatype::SmallInt()),
             pair(|$path == 'Varchar', |^meta::relational::metamodel::datatype::Varchar(size=$variables->cast(@InstanceValue)->evaluateAndDeactivate().values->toOne()->cast(@Integer))),
             pair(|$path == 'Variant', |^meta::relational::metamodel::datatype::SemiStructured())
         ],
