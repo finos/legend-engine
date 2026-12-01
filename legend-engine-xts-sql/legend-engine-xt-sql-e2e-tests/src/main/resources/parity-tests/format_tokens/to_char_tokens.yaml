@@ -108,21 +108,21 @@ tests:
 - id: to_char_token__YYY
   sql: "SELECT to_char(TIMESTAMP '2024-06-15 13:45:22', 'YYY') AS result FROM dates WHERE id = 1"
   format_token: "to_char:YYY"
-  expected_tds_status: FAIL
+  expected_tds_status: PASS
   expected_rel_status: PASS
   expected_grammar_status: PASS
 
 - id: to_char_token__YY
   sql: "SELECT to_char(TIMESTAMP '2024-06-15 13:45:22', 'YY') AS result FROM dates WHERE id = 1"
   format_token: "to_char:YY"
-  expected_tds_status: ERROR
+  expected_tds_status: PASS
   expected_rel_status: PASS
   expected_grammar_status: PASS
 
 - id: to_char_token__Y
   sql: "SELECT to_char(TIMESTAMP '2024-06-15 13:45:22', 'Y') AS result FROM dates WHERE id = 1"
   format_token: "to_char:Y"
-  expected_tds_status: ERROR
+  expected_tds_status: PASS
   expected_rel_status: PASS
   expected_grammar_status: PASS
 
