@@ -8,8 +8,11 @@ Toolchain: **JDK 17** (Maven enforcer: `[17,18)`), **Maven 3.6.2+**. Full clean 
 
 ```bash
 mvn clean install -DskipTests -pl <module-path>    # directly touched module
-mvn checkstyle:check                               # Checkstyle (blocking in CI)
+mvn checkstyle:check@verify -pl <module-path>      # Checkstyle (blocking in CI)
 ```
+
+Name the `verify` execution: it carries the project's `checkstyle.xml`, and a bare `checkstyle:check` runs the
+plugin's default Sun rules instead, reporting hundreds of violations that mean nothing here.
 
 Always pass `clean` for lifecycle builds — several Pure Maven plugins are buggy and fail with
 stale/generated-repository errors (for example, `The code repository ... already exists`) when
@@ -152,6 +155,10 @@ When a PCT test fails on a target, decide: real bug → fix; legitimately unsupp
 
 Detailed PCT authoring guides: `docs/pct/` (`purefunction-howto.md`, `native-howto.md`, `wiring-howto.md`, `conventions.md`). PCT framework itself is defined in `legend-pure` upstream.
 
+### EMIT (Engine Model Integration Tests)
+
+EMIT runs models written in Legend grammar through parse, compile, generation, test execution, and plan generation (`docs/emit/emit.md`). A change that such a model can observe ships with an EMIT model, unless `docs/emit/emit-authoring.md` §1.1 says it needs none; the PR description says which. The `add-emit-tests` skill (`.claude/skills/`) covers deciding, placing, writing, and verifying one; reviewers check the same with `review-emit-tests`.
+
 ## Architecture
 
 Legend Engine is the execution backbone of the FINOS Legend platform: a Dropwizard HTTP server wrapping a Pure language runtime. Given a Pure query + Mapping + Runtime, it executes the five-stage pipeline:
@@ -231,3 +238,4 @@ Protocol classes are versioned (`v1_24_0`, `v1_25_0`, …). Breaking changes req
 - `docs/engineering/standards/coding-standards.md` — Checkstyle rules, naming, PR checklist.
 - `docs/engineering/testing/testing-strategy.md` — test pyramid, frameworks, PCT, CI matrix.
 - `docs/pct/` — PCT framework how-tos (Pure functions, native functions, wiring, expected failures, conventions, taxonomy).
+- `docs/emit/` — EMIT design (`emit.md`, including the feature taxonomy) and authoring guide (`emit-authoring.md`).

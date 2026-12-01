@@ -41,6 +41,42 @@ If your test needs are split — for example, a feature has a per-function
 component and an end-to-end component — write both: a PCT/unit test for the
 function, an EMIT test for the model-level surface.
 
+### 1.1 Does a Change Need an EMIT Test?
+
+A change needs one when it alters what a model written in Legend grammar can
+express, or how such a model behaves anywhere in the pipeline, and no existing
+EMIT model already covers the new or changed behavior:
+
+- **New model-level surface** — a grammar element or option, a mapping
+  capability, a store or connection type, an external format or binding, a
+  generation, a service or test shape, a persistence or activator feature. Add
+  a model that uses it the way a Studio user would, and that executes it
+  (§11.3).
+- **A fix whose reproduction is a model** — the bug shows when a model is
+  compiled, tested, or planned: plan code that does not compile, a mapping
+  that routes or joins wrongly, a test runner that mishandles a shape. Add the
+  smallest model that fails before the fix and passes after it, as recent M2M
+  plan-generation fixes have done in `m2m-emit-models/`.
+- **A new interaction** — a change that makes two features work together, or
+  that alters how they combine. Add a model that combines them.
+- **A query shape the router rewrites** — the exact SQL belongs in the store's
+  own SQL assertions (see `CLAUDE.md`), but if no model in the catalog has the
+  shape, add one tagged with its `query:*` feature: the `engine-review` plugin
+  can report SQL and plan changes only for shapes the corpus contains
+  (`emit.md` §5.5).
+
+A change does not need one when:
+
+- it is confined to one Pure function's behavior across stores (PCT), to the
+  exact SQL text a dialect emits (SQL assertions), or to a single grammar
+  production (a parser or compiler unit test, plus a round-trip test);
+- it has no effect any model could observe: a refactoring, logging, build, CI,
+  or documentation change;
+- EMIT cannot execute the behavior — record the gap instead of adding a
+  compile-only fixture (§11.3);
+- an existing model already covers the behavior. Update that model if the
+  change alters what it should assert, and name it in the PR.
+
 ---
 
 ## 2. Descriptor and Source Root
@@ -97,11 +133,16 @@ Apply the rule from `emit.md` §3.2:
 | Service shapes — multi-execution, test data shared between services, and the deprecated `test: Single` block on a Service (Phase 5's legacy service test runner) | `legend-engine-xts-service/legend-engine-xt-service-emit`, under `src/test/resources/emit-models/`, run by `ServiceEMITTests` |
 | A Service over an M2M mapping | `legend-engine-xts-service/legend-engine-xt-service-emit`, as above |
 | File / model generation | `legend-engine-xts-generation/legend-engine-xt-generation-emit` |
-| External format / binding | The format's `-emit` module under `legend-engine-core-external-format` or its `xts-*` peer (e.g. `legend-engine-xts-json/legend-engine-external-format-jsonSchema-emit`) |
+| External format / binding | The format's own `-emit` module. Only JSON Schema has one so far: `legend-engine-xts-json/legend-engine-external-format-jsonSchema-emit` |
 | Data space over its mappings, runtimes and services | `legend-engine-xts-data-space/legend-engine-xt-data-space-emit` |
 | Service store | `legend-engine-xts-serviceStore/legend-engine-xt-serviceStore-emit` |
-| Flat-data store | `legend-engine-xts-flatdata/legend-engine-xt-flatdata-emit` |
+| Flat-data store | No module yet. Create `legend-engine-xts-flatdata/legend-engine-xt-flatdata-emit` (§9) |
 | Persistence (service-output target, ingestion tests) | `legend-engine-xts-persistence/legend-engine-xt-persistence-emit` |
+
+The generation, JSON Schema, data space, and service store modules host only a
+harvested corpus (§8.1) so far: none of them has an `emit-models/` root or a
+runner class for models written for the module. The first such model adds
+both (§8).
 
 If the module you want doesn't exist yet, create it — see §9.
 
@@ -173,7 +214,9 @@ root directory name, and the descriptor's `name` field.
 
 ### Step 2 — Lay out the source root
 
-Under `src/test/resources/emit-models/`, create the source root directory.
+Under the suite's root — `src/test/resources/emit-models/`, or the module's
+own root from §3.1, such as `relational-emit-models/` — create the source root
+directory.
 EMIT imposes no directory structure — the descriptor's `files` list names
 each `.pure` file by its path under the root, so you can organize the source
 root however reads best for the test. One common layout groups files by kind:
@@ -235,8 +278,10 @@ modelSources:
       - mapping/mapping.pure
 
 features:
-  - mapping:mapping
+  - mapping:m2m-transform
   - scaffolding:class
+  - scaffolding:m2m-mapping
+stores: []
 complexity: basic
 tags:
   - <your-tag>
@@ -254,8 +299,11 @@ The fields are documented in `emit.md` §6.1. Notes from experience:
 - **`features`** must use `domain:capability` pairs from the controlled
   taxonomy in `emit.md` §6.2 (e.g., `grammar:association`,
   `mapping:relational-embedded`, `store:relational-filter`). Sort
-  alphabetically. If you need a new capability, add it to the taxonomy
-  in the same PR.
+  alphabetically. Tag the specific capabilities the model exercises:
+  `mapping:mapping` is a legacy tag, so a new or edited model names its
+  mapping capability (`mapping:m2m-transform`, `mapping:relational-embedded`,
+  …) and its scaffolding (`scaffolding:m2m-mapping`, …) instead. If you need
+  a new capability, add it to the taxonomy in the same PR.
 - **`stores`** is the empty list `[]` for store-less models. Omitting it is
   not the same — be explicit.
 - **`complexity`** is determined by domain-crossing depth: count the
@@ -270,12 +318,16 @@ The fields are documented in `emit.md` §6.1. Notes from experience:
 
 ### Step 5 — Run it
 
-EMIT tests show up as JUnit dynamic tests under the module's
-`*EMITTests` class. Run them with:
+EMIT tests show up as JUnit dynamic tests under the `*EMITTests` class that
+runs your root (§3.1 names it, e.g. `RelationalEMITTests`). Run them, and check
+the `.pure` files' copyright headers, with:
 
 ```bash
-mvn test -pl <your-module-path> -Dtest=<ModuleName>EMITTests
+mvn test checkstyle:check@verify -pl <your-module-path> -Dtest=<SuiteClass>
 ```
+
+Name the `verify` execution: it carries the project's `checkstyle.xml`, and a
+bare `checkstyle:check` runs the plugin's default rules instead.
 
 With the default `testContainers(...)` wiring (see §8), the IDE shows a tree
 per model: a `my-feature-name` container holding a `Load Model Descriptor`
@@ -354,14 +406,14 @@ ignoring (see `m2m-with-dep.emit.yaml`).
   **different** files at the same virtual path, INITIALIZATION fails with
   a clash. See the `diamond/` fixtures.
 
-### 5.4 Shared models in other modules
+### 5.4 Shared models stay in the consumer's module
 
-A test's dependency can live in a different module — the descriptor is
-located by classpath, so as long as the target module declares a test-scoped
-dependency on the module owning the shared YAML, the reference resolves.
-Be conservative with this: cross-module shared deps add classpath coupling.
-Prefer to keep a shared model in the same module as its consumers; promote
-it to a more central module only when several modules want it.
+A dependency's `source:` and `root:` are file-system paths, resolved relative
+to the directory of the descriptor that names them, not looked up on the
+classpath. Discovery and loading both work only on descriptors in a directory
+(`file:` URLs); a descriptor inside a jar is rejected. A shared model must
+therefore live in the same module as its consumers, normally beside them
+under the same root. To share one between modules, copy it.
 
 ---
 
@@ -399,6 +451,9 @@ Some practical patterns:
 - **Cover an artifact-generation extension**: add an element that your
   extension's `canGenerate` matches. No spec is needed — Phase 4b iterates
   every registered extension over every element.
+- **Cover a standalone function**: give the function a test block. EMIT runs
+  it through the function test runner, which every EMIT module has, as a suite
+  named `default`; tag it `execution:function-test`.
 
 ---
 
@@ -711,9 +766,11 @@ A relational connection does two unrelated jobs in an EMIT model, and a fixture'
 `EMITTasks` calls `ServicePlanGenerator.generateServiceExecutionPlan` directly on the
 compiled `Service`, with no connection substitution — whatever `type:` the model
 declares (`H2`, `DuckDB`, `Snowflake`, `Postgres`, `Databricks`, `BigQuery`, ...) is the
-dialect the generated `ExecutionPlan`'s SQL is actually rendered in. This is how you
-prove a feature generates correct dialect-specific SQL for a given store: declare that
-store's real type and assert on the plan's SQL text.
+dialect the generated `ExecutionPlan`'s SQL is actually rendered in. Declaring a store's
+real type is how a fixture proves that a feature plans for that dialect. EMIT checks
+only that plan generation succeeds; nothing in it asserts the SQL text. The snapshot
+records that text (`emit.md` §5.5), so `engine-review` reports when it changes, and the
+exact SQL belongs in the dialect's own SQL assertions.
 
 **Test Execution (Phase 5) ignores the declared type and picks purely off the query's
 return type.** `ServiceTestRunner`/`MappingTestRunner` check
@@ -733,7 +790,7 @@ than H2").
 
 - **A fixture that only exercises Plan Generation** (no test data for that store) can
   freely declare any real dialect — `Snowflake`, `Postgres`, `Databricks`, `BigQuery`,
-  etc. — to prove that dialect's SQL rendering. Tag it with that dialect alone; Phase 5
+  etc. — to prove that the feature plans for that dialect. Tag it with that dialect alone; Phase 5
   never runs, so there is nothing else to tag. `legend-engine-xts-snowflake`'s
   `snowflakeAppTestModels.pure` shows the proven, credential-free grammar for a
   compile-only Snowflake connection:
@@ -769,12 +826,12 @@ than H2").
   DuckDB` (it used to be declared `H2`, named `FirmH2Connection`, while already correctly
   tagged `duckdb` — the declaration was the thing that was wrong, not the tag; fixed
   alongside this guidance).
-- **A fixture that wants both** — asserting a cloud dialect's Plan Generation SQL *and*
+- **A fixture that wants both** — planning a query for a cloud dialect *and*
   running real Phase 5 assertions against the same query — should declare the cloud
   dialect (for Plan Generation) and tag **both** that dialect and whichever of
   `h2`/`duckdb` Phase 5 actually exercises for that query's return type. These are two
-  independently true, independently verified claims about the same fixture, not a
-  contradiction: the plan's SQL text is genuinely `Snowflake`-dialect, and the Phase 5
+  independently true claims about the same fixture, not a
+  contradiction: the plan is genuinely generated for `Snowflake`, and the Phase 5
   result-value assertions genuinely only ever ran against DuckDB or H2 — never against
   real Snowflake. Say so in the fixture's `description` so a reviewer doesn't mistake a
   passing Phase 5 assertion for validated Snowflake behavior.
@@ -798,7 +855,8 @@ Phase 5 will actually execute against regardless of the declared type.
 **A new dialect's `###Connection` grammar needs its own grammar module on the EMIT
 module's test classpath**, separately from the execution/pure modules already needed
 for Phase 5's swap. Parsing `specification: DuckDB { ... }` is handled by a pluggable
-`PureGrammarParserExtension` (`DuckDBParserGrammar`, shipped in
+`IRelationalGrammarParserExtension` (`DuckDBGrammarParserExtension`, over the ANTLR
+grammar `DuckDBParserGrammar`, shipped in
 `legend-engine-xt-relationalStore-duckdb-grammar`) — it is not part of the core
 relational connection grammar. `legend-engine-xt-relationalStore-emit`'s `pom.xml`
 needed this dependency added before any fixture here could declare `type: DuckDB`
