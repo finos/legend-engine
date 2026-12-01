@@ -694,3 +694,47 @@ function <<test.Test>> meta::external::language::java::factory::tests::relationa
    let a = j_variable(javaInt(), 'a'); let b = j_variable(javaInt(), 'b'); let x = j_variable(javaInt(), 'x'); let y = j_variable(javaInt(), 'y');
    assertEquals('a < b ? x : y', j_conditional(j_lt($a, $b), $x, $y)->codeToString());
 }
+
+function <<test.Test>> meta::external::language::java::factory::tests::castNilVariableToNonListIsNull():Boolean[1]
+{
+   let n = j_variable(javaList(javaWildcard()), 'n');
+   assertCode('(String) null', javaString(), $n->j_cast(javaString()));
+}
+
+function <<test.Test>> meta::external::language::java::factory::tests::castNilConditionalToNonListIsNull():Boolean[1]
+{
+   let c   = j_variable(javaBoolean(), 'c');
+   let nil = j_emptyList(javaList(javaWildcard()));
+   assertCode('(String) null', javaString(), j_conditional($c, $nil, $nil)->j_cast(javaString()));
+}
+
+function <<test.Test>> meta::external::language::java::factory::tests::castListOfStringsToObjectIsNotNull():Boolean[1]
+{
+   let l = j_variable(javaList(javaString()), 'l');
+   assertFalse($l->j_cast(javaObject())->codeToString()->contains('null'));
+}
+
+function <<test.Test>> meta::external::language::java::factory::tests::nilTypeIsListOfWildcardOnly():Boolean[1]
+{
+   assert(javaList(javaWildcard())->isNilType());
+   assertFalse(javaList(javaString())->isNilType());
+   assertFalse(javaString()->isNilType());
+}
+
+function <<test.Test>> meta::external::language::java::factory::tests::nilValueIsEmptyListCallOrNilTypedCode():Boolean[1]
+{
+   assert(j_emptyList(javaList(javaString()))->isNilValue());
+   assert(j_variable(javaList(javaWildcard()), 'n')->isNilValue());
+   assertFalse(j_variable(javaList(javaString()), 'l')->isNilValue());
+   assertFalse(j_string('x')->isNilValue());
+}
+
+function <<test.Test>> meta::external::language::java::factory::tests::castSupplierOfNilConditionalToSupplierOfNonListGivesNull():Boolean[1]
+{
+   let c      = j_variable(javaBoolean(), 'c');
+   let nil    = j_emptyList(javaList(javaWildcard()));
+   let lambda = j_lambda([]->cast(@Code), j_conditional($c, $nil, $nil));
+   let code   = $lambda->j_cast(javaSupplier(javaString()))->codeToString();
+   assert($code->contains('null'));
+   assertFalse($code->contains('emptyList'));
+}

@@ -1497,7 +1497,7 @@ function meta::external::language::java::factory::j_cast(expression:Code[1], cas
    if($expression.type->toBoxed() == $castTo || $expression.type == $castTo->toBoxed(),
      | ^CastProxy(expression=$expression, proxy=$expression, type=$castTo),
      |
-   if($expression->isCollectionsEmptyList() && !$castTo->isJavaList(),
+   if($expression->isNilValue() && !$castTo->isJavaList(),
      | ^CastProxy(expression=$expression, proxy=j_null()->j_cast($castTo), type=$castTo),
      |
    if($expression.type->instanceOf(meta::external::language::java::metamodel::FunctionType) && $castTo->instanceOf(meta::external::language::java::metamodel::FunctionType),
@@ -1553,7 +1553,7 @@ function meta::external::language::java::factory::j_cast(expression:Code[1], cas
                   |
                if($funcResult->isJavaList() && !$castResult->isJavaList(),
                   {|
-                     assert($expression->isLambdaReturningCollectionsEmptyList(), |'Should only happen for empty list');
+                     assert($funcResult->isNilType() || $expression->isLambdaReturningCollectionsEmptyList(), |'Should only happen for empty list');
                      ^Cast(expression=j_lambda([]->cast(@Code), j_null()->j_return()), type=$castTo);
                   },
                   | ^Cast(expression=$expression, type=$castTo);
@@ -1581,6 +1581,16 @@ function meta::external::language::java::factory::j_cast(expression:Code[1], cas
      },
      |^Cast(expression=$expression, type=$castTo)
    )))))))))))))));
+}
+
+function meta::external::language::java::factory::isNilType(type:meta::external::language::java::metamodel::Type[1]):Boolean[1]
+{
+   $type == javaList(javaWildcard());
+}
+
+function meta::external::language::java::factory::isNilValue(c:Code[1]):Boolean[1]
+{
+   $c->isCollectionsEmptyList() || $c.type->isNilType();
 }
 
 function <<access.private>> meta::external::language::java::factory::isLambdaReturningCollectionsEmptyList(c:Code[1]):Boolean[1]
