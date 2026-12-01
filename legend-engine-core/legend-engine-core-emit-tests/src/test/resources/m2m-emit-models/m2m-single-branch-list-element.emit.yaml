@@ -1,0 +1,15 @@
+name: m2m-single-branch-list-element
+title: "M2M plan Java types a single-value branch widened to a list with the declared element type"
+description: |
+  A function returning Leg[*] has an if whose branch builds a single ^Leg(...) or ^SpecialLeg(...). The plan Java must build the one-element list as List<Leg>, not List<Leg_Impl> or List<SpecialLeg_Impl>, which does not compile.
+modelSources:
+  model:
+    root: m2m-single-branch-list-element
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m

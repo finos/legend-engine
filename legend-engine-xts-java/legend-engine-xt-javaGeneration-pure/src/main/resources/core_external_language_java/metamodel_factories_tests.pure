@@ -24,6 +24,16 @@ function <<test.Test>> meta::external::language::java::factory::tests::sameLiter
    assertFalse(j_string('l')->isSameLiteral(j_char('l')));  
 }
 
+function <<test.Test>> meta::external::language::java::factory::tests::singleValueSupplierCastToListOfSupertype():Boolean[1]
+{
+   let leg     = javaClass('org.finos.test.Leg');
+   let legImpl = javaClass('org.finos.test.LegImpl');
+   let code    = j_lambda([]->cast(@Code), j_variable($legImpl, 'x'))->j_cast(javaSupplier(javaList($leg)))->codeToString();
+
+   assert($code->contains('(Leg) _fResult') || $code->contains('(org.finos.test.Leg) _fResult'), | $code);
+   assertFalse($code->contains('LegImpl) _fResult'), | $code);
+}
+
 function <<test.Test>> meta::external::language::java::factory::tests::equalityOfSameTypes():Boolean[1]
 {
    let i = j_variable(javaIntBoxed(), 'i');
