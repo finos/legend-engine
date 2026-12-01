@@ -54,6 +54,9 @@ jobs:
         with:
           ref: ${{ steps.base.outputs.ref }}
           fetch-depth: 0
+          # github.token cannot be granted the `workflows` permission, so GitHub refuses
+          # its push whenever the base ref's .github/workflows differ from master's.
+          token: ${{ secrets.FINOS_GITHUB_TOKEN }}
 
       - name: Create and push release branch
         run: |
