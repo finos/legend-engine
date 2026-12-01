@@ -495,10 +495,9 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
 }
 
 // True when the operand's inferred relational type is Integer-like (Integer, BigInt, or a
-// zero-scale Decimal - a relational Integer-typed column renders as Databricks INT, Pure's
-// Integer primitive auto-converts to a zero-scale Decimal (DECIMAL(19,0)) for a genuine
-// stored/declared column, and both render as BIGINT in computed/array contexts - see the
-// comments on array_position above). The computed-array form (e.g. range(10)->map(x|x+1))
+// zero-scale Decimal - a relational Integer-typed column renders as Databricks INT, a
+// zero-scale Decimal (e.g. a stored DECIMAL(p,0) column) renders as DECIMAL(p, 0), and both
+// render as BIGINT in computed/array contexts - see the comments on array_position above). The computed-array form (e.g. range(10)->map(x|x+1))
 // renders the operand as a MapRelationalLambda wrapping the per-element mapping lambda; the
 // shared inferRelationalType has no case for the lambda's own bound-parameter node
 // (RelationalLambdaParameter) and throws ('Not supported yet') if asked to infer through it,
