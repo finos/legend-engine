@@ -1,0 +1,16 @@
+name: m2m-unary-minus-on-lambda-parameter
+title: "M2M plan Java negates an Integer lambda parameter with unary minus"
+description: |
+  Integer lambda parameters, held as a boxed Long in the plan Java, are negated with unary minus inside map and fold.
+  The plan Java must treat the negation as a primitive long and compile.
+modelSources:
+  model:
+    root: m2m-unary-minus-on-lambda-parameter
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
