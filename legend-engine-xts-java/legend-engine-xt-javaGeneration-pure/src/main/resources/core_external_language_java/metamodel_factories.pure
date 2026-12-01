@@ -1532,7 +1532,7 @@ function meta::external::language::java::factory::j_cast(expression:Code[1], cas
                      let fResult = j_variable($funcResult, '_fResult');
                      let makeList = j_lambda($inputParameter, j_block([
                         $fResult->j_declare($expression->j_cast(javaFunction($inputType, $funcResult))->j_invoke('apply', [$inputParameter], $funcResult)),
-                        $fResult->j_listOf(javaList($funcResult))->j_return()
+                        $fResult->j_listOf(singletonListType($funcResult, $castResult))->j_return()
                      ]));
                      ^Cast(expression=$makeList, type=$castTo);
                   },
@@ -1546,7 +1546,7 @@ function meta::external::language::java::factory::j_cast(expression:Code[1], cas
                      let fResult = j_variable($funcResult, '_fResult');
                      let makeList = j_lambda([]->cast(@Code), j_block([
                         $fResult->j_declare($expression->j_cast(javaSupplier($funcResult))->j_invoke('get', [], $funcResult)),
-                        $fResult->j_listOf(javaList($funcResult))->j_return()
+                        $fResult->j_listOf(singletonListType($funcResult, $castResult))->j_return()
                      ]));
                      ^Cast(expression=$makeList, type=$castTo);
                   },
@@ -2176,6 +2176,15 @@ function meta::external::language::java::factory::j_retypeListElements(of: Code[
                            javaStream($targetElementType))
         ->js_resolve($listType),
       | $stream->j_cast(javaStream($targetElementType))->js_resolve($listType)
+   );
+}
+
+function <<access.private>> meta::external::language::java::factory::singletonListType(elementType:meta::external::language::java::metamodel::Type[1], targetListType:meta::external::language::java::metamodel::Type[1]):meta::external::language::java::metamodel::Type[1]
+{
+   // a wildcard element cannot be cast to: (?) x is not valid Java
+   if($targetListType->elementType()->instanceOf(meta::external::language::java::metamodel::WildcardType),
+      | javaList($elementType),
+      | $targetListType
    );
 }
 
