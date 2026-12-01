@@ -138,10 +138,12 @@ carry it: `booland`, `boolor`, `sqlTrue` and `sqlFalse` all read as boolean but 
 
 Properties of the engines and of the current emission that bound what this layer can express.
 
-**Oracle and SqlServer accept no boolean as a value.** `processCase` emits predicates as CASE
-results (`case when c then (a = b) ... end`), which those two reject outright, so an
-`if(cond, |pred, |pred)` is invalid SQL there however the result is coerced. Expressing it would mean
-rewriting the CASE arms to values.
+**Oracle, SqlServer and Sybase IQ accept no boolean as a value.** `processCase` would
+emit predicates as CASE results (`case when c then (a = b) ... end`), which those engines reject
+outright. They set `isPredicateAllowedAsCaseResult = false` on their `DbExtension`, and an
+`if(cond, |pred, |pred)` is then emitted with its arms as `'true'`/`'false'` values and the whole
+CASE compared to true (`case when c then case when a = b then 'true' else 'false' end ... end = 'true'`).
+It is still a predicate, so the `= true` wrap applied by callers stays a no-op for it.
 
 **`isNumeric` is classified as a predicate but does not render as one everywhere.** SparkSQL,
 Sybase ASE and Sybase IQ emit `isnumeric(%s)`, which returns an integer rather than a condition. The
@@ -157,7 +159,9 @@ filter predicate (`filter(x | $x.flag)`). An untyped `#TDS` column is `[0..1]`, 
 not accept bare; declare the multiplicity in the header when the bare form is wanted.
 
 **Sybase ASE never case-wraps a projected boolean** — it passes `conditionalExprAllowed = true`,
-unlike the other six.
+unlike the other six. It keeps `isPredicateAllowedAsCaseResult` at its default: an `if` with predicate
+branches already projects as valid SQL there, but the same `if` used as a filter still emits bare
+conditions after THEN/ELSE.
 
 ---
 
