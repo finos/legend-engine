@@ -1,0 +1,16 @@
+name: m2m-map-passed-to-helper
+title: "M2M plan Java passes a typed Map to a helper's Map parameter"
+description: |
+  A Map<String, String> built with newMap, or returned by a helper declared Map<String, String>[1], is passed to a
+  helper whose parameter is typed Map<String, String>. The plan Java must keep the map's type arguments and compile.
+modelSources:
+  model:
+    root: m2m-map-passed-to-helper
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
