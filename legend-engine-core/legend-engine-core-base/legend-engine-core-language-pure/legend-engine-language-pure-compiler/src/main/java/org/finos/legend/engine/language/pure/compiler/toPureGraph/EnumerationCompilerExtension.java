@@ -76,7 +76,7 @@ public class EnumerationCompilerExtension implements CompilerExtension
         if (targetEnum._generalizations().isEmpty())
         {
             Generalization g = new Root_meta_pure_metamodel_relationship_Generalization_Impl("", null, context.pureModel.getClass("meta::pure::metamodel::relationship::Generalization"))
-                    ._general(context.pureModel.getGenericType("meta::pure::metamodel::type::Any"))
+                    ._general(context.pureModel.getGenericType("meta::pure::metamodel::type::Enum"))
                     ._specific(targetEnum);
             targetEnum._generalizationsAdd(g);
         }

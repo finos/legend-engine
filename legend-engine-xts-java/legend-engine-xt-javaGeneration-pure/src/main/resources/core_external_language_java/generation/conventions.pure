@@ -1136,7 +1136,8 @@ function meta::external::language::java::transform::newConventions(extensions : 
       providedVariables          = ^Map<String,Code>(),
       extensions = $extensions
    )
-      ->addProvidedType(Any, javaObject());
+      ->addProvidedType(Any, javaObject())
+      ->addProvidedType(Enum, javaObject());
 }
 
 function <<access.private>> meta::external::language::java::transform::buildIdentifierFactory():Function<{String[1]->String[1]}>[1]

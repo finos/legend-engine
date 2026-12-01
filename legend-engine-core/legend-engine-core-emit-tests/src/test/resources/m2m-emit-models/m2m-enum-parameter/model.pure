@@ -1,0 +1,79 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Enum demo::m2m::enumParam::Status { Open, Closed }
+Enum demo::m2m::enumParam::Kind { X, Y }
+Class demo::m2m::enumParam::Src { status: demo::m2m::enumParam::Status[0..1]; kind: demo::m2m::enumParam::Kind[0..1]; }
+Class demo::m2m::enumParam::Out { s: String[0..1]; }
+
+function demo::m2m::enumParam::nameOf(e: Enum[0..1]): String[0..1]
+{
+  $e->match([x: Enum[1] | $x->toString(), other: Enum[0] | []])
+}
+
+function demo::m2m::enumParam::namesOf(es: Enum[*]): String[*]
+{
+  $es->map(x | $x->toString())
+}
+
+###Mapping
+Mapping demo::m2m::enumParam::m_match
+(
+  demo::m2m::enumParam::Out: Pure { ~src demo::m2m::enumParam::Src  s: $src.status->demo::m2m::enumParam::nameOf() }
+)
+
+###Runtime
+Runtime demo::m2m::enumParam::rt_match
+{
+  mappings: [ demo::m2m::enumParam::m_match ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::enumParam::Src; url: 'data:application/json,%7B%22status%22%3A%22Open%22%2C%22kind%22%3A%22Y%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::enumParam::svc_match
+{
+  pattern: '/enumParam_match'; owners: [ 'test' ]; documentation: 'Enumeration values passed to a parameter typed Enum (match)'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::enumParam::Out.all()->graphFetch(#{demo::m2m::enumParam::Out{s}}#)->serialize(#{demo::m2m::enumParam::Out{s}}#)->from(demo::m2m::enumParam::m_match, demo::m2m::enumParam::rt_match)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"s":"Open"}'; }#; }# ] } ] } ]
+}
+
+###Mapping
+Mapping demo::m2m::enumParam::m_many
+(
+  demo::m2m::enumParam::Out: Pure { ~src demo::m2m::enumParam::Src  s: demo::m2m::enumParam::namesOf([$src.status->toOne(), $src.kind->toOne()])->joinStrings(',') }
+)
+
+###Runtime
+Runtime demo::m2m::enumParam::rt_many
+{
+  mappings: [ demo::m2m::enumParam::m_many ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::enumParam::Src; url: 'data:application/json,%7B%22status%22%3A%22Open%22%2C%22kind%22%3A%22Y%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::enumParam::svc_many
+{
+  pattern: '/enumParam_many'; owners: [ 'test' ]; documentation: 'Enumeration values passed to a parameter typed Enum (many)'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::enumParam::Out.all()->graphFetch(#{demo::m2m::enumParam::Out{s}}#)->serialize(#{demo::m2m::enumParam::Out{s}}#)->from(demo::m2m::enumParam::m_many, demo::m2m::enumParam::rt_many)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"s":"Open,Y"}'; }#; }# ] } ] } ]
+}
