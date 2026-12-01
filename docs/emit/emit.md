@@ -938,7 +938,7 @@ infrastructure rather than the feature under test:
 | `mapping:m2m-target-instantiation` | Target class constructed with the `new` operator (`^Target(...)`) inside an M2M transform |
 | `mapping:m2m-to-many-property-mapping` | Model-to-model property mapping whose target property is to-many, so one transform contributes a collection rather than a single value |
 | `mapping:m2m-transform` | Model-to-model transform expression |
-| `mapping:mapping` | Generic mapping (legacy tag) |
+| `mapping:mapping` | Generic mapping (legacy tag: a new or edited model tags its specific mapping capability instead) |
 | `mapping:mapping-include` | Mapping include composition |
 | `mapping:mapping-include-store-substitution` | Mapping include that substitutes one store for another, so the included set implementations are re-pointed at a different physical store without being redeclared |
 | `mapping:operation-mapping` | Operation mapping (inheritance dispatch) |
@@ -1329,12 +1329,14 @@ methods:
   already knows which directory to scan.
 - **Classpath** — `findEmitYamls(String)` /
   `findEmitYamls(ClassLoader, String)` enumerate every yaml under the
-  given classpath root across all loaded jars; `findEmitYaml(String,
-  String)` / `findEmitYaml(ClassLoader, String, String)` resolve a single
-  yaml by name. Used by `EMITTestSuiteBuilder` so that the JUnit
-  `@TestFactory` picks up models from a module's own
-  `src/test/resources/emit-models/` and from any test-scoped jar that
-  contains the same layout.
+  given classpath root, in every classpath directory that has it;
+  `findEmitYaml(String, String)` / `findEmitYaml(ClassLoader, String,
+  String)` resolve a single yaml by name. Used by `EMITTestSuiteBuilder`
+  so that the JUnit `@TestFactory` picks up models from a module's own
+  `src/test/resources/emit-models/`. Only directory (`file:`) roots are
+  supported: a jar on the classpath that carries the same root makes
+  discovery throw, and the loader resolves a descriptor's sources relative
+  to its directory on disk.
 
 A dedicated catalog index — querying models by feature, store, complexity,
 and free-text search over titles/descriptions/tags — is **not yet
@@ -1369,8 +1371,8 @@ features:
   - execution:service
   - execution:service-test
   - grammar:derived-property
-  - mapping:mapping
   - scaffolding:class
+  - scaffolding:m2m-mapping
 complexity: basic
 tags:
   - m2m
