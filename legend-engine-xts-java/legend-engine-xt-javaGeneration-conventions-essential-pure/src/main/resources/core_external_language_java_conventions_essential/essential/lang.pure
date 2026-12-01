@@ -75,7 +75,7 @@ function <<access.private>> meta::external::language::java::generation::essentia
   let statements = $clause->cast(@Lambda).expression->cast(@Block).statements;
   if ( $statements->size() == 1 && ($returnType->isSimpleIfType() || ($returnType->isJavaList() && $returnType->cast(@ParameterizedType).typeArguments->at(0)->isSimpleIfType())) ,
                     |  let expression = $statements->at(0)->cast(@Return).expression->toOne();
-                        if($expression->isCollectionsEmptyList(),
+                        if($expression->isNilValue(),
                            | if($returnType->isJavaList(),
                                 |   j_emptyList($returnType);,
                                 | j_null()

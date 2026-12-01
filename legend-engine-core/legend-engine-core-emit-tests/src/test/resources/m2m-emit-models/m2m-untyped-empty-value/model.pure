@@ -1,0 +1,64 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Enum demo::m2m::untypedEmpty::Kind { A, B }
+Class demo::m2m::untypedEmpty::Src { code: String[1]; }
+Class demo::m2m::untypedEmpty::Out { name: String[0..1]; kind: demo::m2m::untypedEmpty::Kind[0..1]; action: String[0..1]; }
+Class demo::m2m::untypedEmpty::Res { first: String[1]; second: String[1]; }
+
+// `let name = [];` used as a single value
+function demo::m2m::untypedEmpty::build(src: demo::m2m::untypedEmpty::Src[1]): demo::m2m::untypedEmpty::Out[1]
+{
+  let name = [];
+  ^demo::m2m::untypedEmpty::Out(name = $name);
+}
+
+// a class-returning if whose else branch is an if with two empty branches
+function demo::m2m::untypedEmpty::classNested(code: String[1]): demo::m2m::untypedEmpty::Res[0..1]
+{
+  if($code == 'A', | ^demo::m2m::untypedEmpty::Res(first = 'New', second = 'Trade'), | if($code == 'B', | [], | []));
+}
+
+###Mapping
+Mapping demo::m2m::untypedEmpty::m
+(
+  demo::m2m::untypedEmpty::Out: Pure
+  {
+    ~src demo::m2m::untypedEmpty::Src
+    name: demo::m2m::untypedEmpty::build($src).name,
+    kind: if($src.code == 'A', | demo::m2m::untypedEmpty::Kind.A, | if($src.code == 'B', | [], | [])),
+    action: demo::m2m::untypedEmpty::classNested($src.code)->toOne().second
+  }
+)
+
+###Runtime
+Runtime demo::m2m::untypedEmpty::rt
+{
+  mappings: [ demo::m2m::untypedEmpty::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::untypedEmpty::Src; url: 'data:application/json,%7B%22code%22%3A%22A%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::untypedEmpty::svc
+{
+  pattern: '/untypedEmpty'; owners: [ 'test' ]; documentation: 'Untyped empty values used as single values: let variable, nested if with empty branches'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::untypedEmpty::Out.all()->graphFetch(#{demo::m2m::untypedEmpty::Out{name,kind,action}}#)->serialize(#{demo::m2m::untypedEmpty::Out{name,kind,action}}#)->from(demo::m2m::untypedEmpty::m, demo::m2m::untypedEmpty::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"name":null,"kind":"A","action":"Trade"}'; }#; }# ] } ] } ]
+}
