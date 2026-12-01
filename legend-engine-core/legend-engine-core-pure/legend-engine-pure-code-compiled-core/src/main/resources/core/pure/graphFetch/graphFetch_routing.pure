@@ -59,6 +59,13 @@ function meta::pure::graphFetch::routing::routedSetById(id:String[1], strategy:S
    );
 }
 
+function <<meta::pure::profiles::access.private>> meta::pure::graphFetch::routing::ownerStepIsRouted(prop: PropertyGraphFetchTree[1], routedProperty: ValueSpecification[1]):Boolean[1]
+{
+   let fe           = $routedProperty->byPassRouterInfo()->cast(@FunctionExpression);
+   let propertyStep = if($prop.subType->isEmpty(), | $fe, | $fe.parametersValues->evaluateAndDeactivate()->at(0)->byPassRouterInfo()->cast(@FunctionExpression));
+   $propertyStep.parametersValues->evaluateAndDeactivate()->at(0)->instanceOf(StoreMappingRoutedValueSpecification);
+}
+
 function meta::pure::graphFetch::routing::propertyMappingInfo(prop: PropertyGraphFetchTree[1], routedProperty : ValueSpecification[1], mapping:Mapping[1], extensions:meta::pure::extension::Extension[*]):PropertyMappingInfo[1]
 {
    let func = $routedProperty->byPassRouterInfo()->cast(@FunctionExpression).func;
@@ -75,10 +82,13 @@ function meta::pure::graphFetch::routing::propertyMappingInfo(prop: PropertyGrap
                                                                                                                                 $routedProperty->byPassRouterInfo()->cast(@FunctionExpression).parametersValues->at(0)->byPassRouterInfo()->cast(@FunctionExpression).parametersValues->at(1)->byPassRouterInfo()->cast(@InstanceValue).values->at(0)->cast(@FunctionDefinition<Any>).expressionSequence->filter(x| $x->instanceOf(StoreMappingRoutedValueSpecification))->cast(@StoreMappingRoutedValueSpecification).propertyMapping->filter(x | $x.targetSetImplementationId->in($subTypeSetIDs));)
                                                                                                                         , |[]);
                                                                                                 let strategy = $routedProperty->storeMappingRoutingStrategy();
-                                                                                                let sets = if($propertyMappings->isNotEmpty(),
+                                                                                                // a subType node below an object passed through unchanged: only the subtype is routed, not the step that owns
+                                                                                                // the property, so treat it like a node whose subtype has no class mapping and copy the data
+                                                                                                let belowPassThrough = $property->instanceOf(Property) && $propertyMappings->isEmpty() && !$prop->ownerStepIsRouted($routedProperty);
+                                                                                                let sets = if($belowPassThrough, |[], |if($propertyMappings->isNotEmpty(),
                                                                                                               | $propertyMappings.targetSetImplementationId,
                                                                                                               | if($routedProperty->instanceOf(StoreMappingRoutedValueSpecification), |$routedProperty->cast(@StoreMappingRoutedValueSpecification).sets->resolveOperation($mapping).id, |[])
-                                                                                                           )->removeDuplicates()->map(id | $id->routedSetById($strategy, $mapping, $extensions));
+                                                                                                           ))->removeDuplicates()->map(id | $id->routedSetById($strategy, $mapping, $extensions));
                                                                                                 let resolvedPropertyMappings = if ($property->instanceOf(Property) && $sets->isNotEmpty() && $propertyMappings->isEmpty(),
                                                                                                                                    | // Property mapping could not be resolved correctly (union or special union)
                                                                                                                                      let targetSets = $routedProperty->cast(@StoreMappingRoutedValueSpecification).sets;
