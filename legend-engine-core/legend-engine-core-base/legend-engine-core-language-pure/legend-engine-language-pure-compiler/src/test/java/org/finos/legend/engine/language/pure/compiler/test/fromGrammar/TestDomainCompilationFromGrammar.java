@@ -37,6 +37,8 @@ import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecificat
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.InstanceValue;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.SimpleFunctionExpression;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.VariableExpression;
+import org.finos.legend.pure.m3.navigation.ProcessorSupport;
+import org.finos.legend.pure.m4.coreinstance.CoreInstance;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -2329,6 +2331,92 @@ public class TestDomainCompilationFromGrammar extends TestCompilationFromGrammar
                 "  c\n" +
                 "}\n" +
                 "\n");
+    }
+
+    @Test
+    public void testEnumerationValuePassedToParameterTypedEnum()
+    {
+        test("Enum test::Status\n" +
+                "{\n" +
+                "  Open,\n" +
+                "  Closed\n" +
+                "}\n" +
+                "function test::nameOf(e: Enum[0..1]): String[0..1]\n" +
+                "{\n" +
+                "  $e->map(x | $x->toString())\n" +
+                "}\n" +
+                "function test::useIt(): String[0..1]\n" +
+                "{\n" +
+                "  test::Status.Open->test::nameOf()\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testEnumerationValuesOfDifferentEnumerationsPassedToParameterTypedEnumMany()
+    {
+        test("Enum test::Status\n" +
+                "{\n" +
+                "  Open,\n" +
+                "  Closed\n" +
+                "}\n" +
+                "Enum test::Kind\n" +
+                "{\n" +
+                "  X,\n" +
+                "  Y\n" +
+                "}\n" +
+                "function test::namesOf(es: Enum[*]): String[*]\n" +
+                "{\n" +
+                "  $es->map(x | $x->toString())\n" +
+                "}\n" +
+                "function test::useIt(): String[*]\n" +
+                "{\n" +
+                "  test::namesOf([test::Status.Open, test::Kind.Y])\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testEnumerationValueReturnedAsEnum()
+    {
+        test("Enum test::Status\n" +
+                "{\n" +
+                "  Open,\n" +
+                "  Closed\n" +
+                "}\n" +
+                "function test::pick(): Enum[1]\n" +
+                "{\n" +
+                "  test::Status.Open\n" +
+                "}\n" +
+                "function test::useIt(): String[1]\n" +
+                "{\n" +
+                "  test::pick()->toString()\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testNonEnumerationValueNotAcceptedForParameterTypedEnum()
+    {
+        test("function test::nameOf(e: Enum[0..1]): String[0..1]\n" +
+                "{\n" +
+                "  $e->map(x | $x->toString())\n" +
+                "}\n" +
+                "function test::useIt(): String[0..1]\n" +
+                "{\n" +
+                "  'Open'->test::nameOf()\n" +
+                "}\n", "COMPILATION error at [7:11-22]: Can't find a match for function 'test::nameOf(String[1])'");
+    }
+
+    @Test
+    public void testEnumerationIsSubtypeOfEnumAndAny()
+    {
+        PureModel pureModel = test("Enum test::Status\n" +
+                "{\n" +
+                "  Open,\n" +
+                "  Closed\n" +
+                "}\n").getTwo();
+        ProcessorSupport processorSupport = pureModel.getExecutionSupport().getProcessorSupport();
+        CoreInstance status = pureModel.getType("test::Status");
+        Assert.assertTrue(org.finos.legend.pure.m3.navigation.type.Type.subTypeOf(status, pureModel.getType("meta::pure::metamodel::type::Enum"), processorSupport));
+        Assert.assertTrue(org.finos.legend.pure.m3.navigation.type.Type.subTypeOf(status, pureModel.getType("meta::pure::metamodel::type::Any"), processorSupport));
     }
 
     @Test
