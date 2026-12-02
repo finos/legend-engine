@@ -1,0 +1,15 @@
+name: m2m-list-in-single-value-position
+title: "M2M plan Java keeps a real list but not a Nil value in a single-value position"
+description: |
+  A fold whose start value is one value or empty and whose lambda returns many values keeps its list. Nil cast to Date in a function called from a mapping is still cast to null.
+modelSources:
+  model:
+    root: m2m-list-in-single-value-position
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m

@@ -207,8 +207,15 @@ function <<access.private>> meta::external::language::java::transform::processVa
 
 function meta::external::language::java::transform::processLambda(l:LambdaFunction<Any>[1], conventions: Conventions[1], debug: meta::pure::tools::DebugContext[1]):Code[1]
 {
-    let keyedParameters = $l.classifierGenericType.typeArguments.rawType->cast(@meta::pure::metamodel::type::FunctionType).parameters->map(p|
-       let baseParam  = $p->processVariableExpressionAsParameter($conventions, $debug->indent());
+    processLambda($l, [], $conventions, $debug);
+}
+
+function meta::external::language::java::transform::processLambda(l:LambdaFunction<Any>[1], parameterTypes:meta::external::language::java::metamodel::Type[*], conventions: Conventions[1], debug: meta::pure::tools::DebugContext[1]):Code[1]
+{
+    let pureParameters  = $l.classifierGenericType.typeArguments.rawType->cast(@meta::pure::metamodel::type::FunctionType).parameters;
+    let keyedParameters = range($pureParameters->size())->map(i|
+       let declared   = $pureParameters->at($i)->processVariableExpressionAsParameter($conventions, $debug->indent());
+       let baseParam  = if($parameterTypes->isEmpty() || ($i >= $parameterTypes->size()), |$declared, |j_parameter($parameterTypes->at($i), $declared->variableName()));
        let key        = $baseParam->variableName();
        let emitted    = if($key == 'this', |$key, |uniqueVariableName($key, $conventions.variablesInScope));
        let finalParam = if($emitted == $key, |$baseParam, |j_parameter($baseParam.type, $emitted));
@@ -275,7 +282,9 @@ function <<access.private>> meta::external::language::java::transform::processIn
       {c0:Code[0] | if($type->isJavaList(), |j_emptyList($type), |j_null($type))},
       {c :Code[1] |
          // TODO Simplify this once lambdas handled better above
-         if($c.type->instanceOf(meta::external::language::java::metamodel::FunctionType), |$c, |$c->j_cast($type));
+         // a list-typed value in a single-valued position comes from a lambda parameter typed wider than the Pure
+         // compiler inferred (legacy fold); Pure flattens [$list], so keep the list instead of casting it
+         if($c.type->instanceOf(meta::external::language::java::metamodel::FunctionType) || ($c.type->isJavaList() && !$type->isJavaList() && !$c->isNilValue()), |$c, |$c->j_cast($type));
       },
       {cs:Code[*] |
          // If the types in the list differ to $type that the list iS being cast to, then we need to explicitly type the asList() function
