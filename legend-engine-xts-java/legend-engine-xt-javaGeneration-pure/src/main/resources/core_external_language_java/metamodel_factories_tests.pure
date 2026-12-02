@@ -24,6 +24,17 @@ function <<test.Test>> meta::external::language::java::factory::tests::sameLiter
    assertFalse(j_string('l')->isSameLiteral(j_char('l')));  
 }
 
+function <<test.Test>> meta::external::language::java::factory::tests::unaryMinusOfBoxedIsPrimitive():Boolean[1]
+{
+   let l = j_variable(javaLongBoxed(), 'p');
+   let d = j_variable(javaDoubleBoxed(), 'd');
+
+   assertCode('-p',  javaLong(),   $l->j_minus());
+   assertCode('-p',  javaLong(),   $l->j_minus()->j_cast(javaLong()));
+   assertCode('-d',  javaDouble(), $d->j_minus());
+   assertCode('-5L', javaLong(),   j_long(5)->j_minus());
+}
+
 function <<test.Test>> meta::external::language::java::factory::tests::equalityOfSameTypes():Boolean[1]
 {
    let i = j_variable(javaIntBoxed(), 'i');

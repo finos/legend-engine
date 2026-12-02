@@ -1850,7 +1850,7 @@ function meta::external::language::java::factory::j_minus(left:Code[1], right:Co
 
 function meta::external::language::java::factory::j_minus(expression:Code[1]):Code[1]
 {
-   ^PrefixExpression(op='-', expression=$expression, type=$expression.type);
+   ^PrefixExpression(op='-', expression=$expression, type=$expression.type->toUnboxed());
 }
 
 function meta::external::language::java::factory::j_multiply(left:Code[1], right:Code[1]):Code[1]
