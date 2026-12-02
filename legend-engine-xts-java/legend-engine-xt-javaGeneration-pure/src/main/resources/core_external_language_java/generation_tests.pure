@@ -31,3 +31,13 @@ function <<test.Test>> meta::external::language::java::transform::lambdaParamete
 {
    assertFalse(generatedMethodBody(['u'])->contains('t_1'));
 }
+
+function <<test.Test>> meta::external::language::java::transform::enumIsWrittenAsJavaObject():Boolean[1]
+{
+   assertEquals('Object', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, PureOne)->typeToString());
+}
+
+function <<test.Test>> meta::external::language::java::transform::enumListIsWrittenAsListOfJavaObject():Boolean[1]
+{
+   assertEquals('java.util.List<Object>', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, ZeroMany)->typeToString());
+}

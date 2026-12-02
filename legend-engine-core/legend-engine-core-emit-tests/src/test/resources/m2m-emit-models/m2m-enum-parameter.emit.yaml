@@ -1,0 +1,15 @@
+name: m2m-enum-parameter
+title: "M2M plan Java accepts an enumeration value for a parameter typed Enum"
+description: |
+  A helper whose parameter is typed Enum is called with enumeration values: one value, and a list mixing two enumerations. The model must compile and the plan Java must compile, with Enum written as Object.
+modelSources:
+  model:
+    root: m2m-enum-parameter
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
