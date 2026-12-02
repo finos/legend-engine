@@ -1,0 +1,15 @@
+name: m2m-untyped-empty-value
+title: "M2M plan Java does not cast an untyped empty value to a single-value type"
+description: |
+  An empty value held in a variable or an if with two empty branches is mapped to a single-valued property. The plan Java must write null, not cast a List.
+modelSources:
+  model:
+    root: m2m-untyped-empty-value
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
