@@ -1,0 +1,99 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::nilCastDate::Src { pt: String[1]; }
+Class demo::m2m::nilCastDate::Out { pt: Date[1]; }
+
+function demo::m2m::nilCastDate::parseOptionalDate(in: String[0..1]): Date[1]
+{
+   if($in->isEmpty(), |Nil->cast(@Date), |$in->toOne()->replace(' ', 'T')->parseDate())
+}
+
+###Mapping
+Mapping demo::m2m::nilCastDate::m
+(
+  demo::m2m::nilCastDate::Out: Pure { ~src demo::m2m::nilCastDate::Src  pt: $src.pt->demo::m2m::nilCastDate::parseOptionalDate() }
+)
+
+###Runtime
+Runtime demo::m2m::nilCastDate::rt
+{
+  mappings: [ demo::m2m::nilCastDate::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::nilCastDate::Src; url: 'data:application/json,%7B%22pt%22%3A%222020-01-01%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::nilCastDate::svc
+{
+  pattern: '/nilCastDate'; owners: [ 'test' ]; documentation: 'Nil cast to Date in the empty branch of an if, called from a mapping'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::nilCastDate::Out.all()->graphFetch(#{demo::m2m::nilCastDate::Out{pt}}#)->serialize(#{demo::m2m::nilCastDate::Out{pt}}#)->from(demo::m2m::nilCastDate::m, demo::m2m::nilCastDate::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"pt":"2020-01-01"}'; }#; }# ] } ] } ]
+}
+
+
+###Pure
+Class demo::m2m::foldStart::Source { code: String[1]; }
+Class demo::m2m::foldStart::Target { fromOne: String[0..1]; fromEmpty: String[0..1]; fromOneWrapped: String[0..1]; }
+
+function demo::m2m::foldStart::collectFromOne(code: String[1]): String[*]
+{
+  $code->chunk(1)->fold({a, b | $b->concatenate($a)}, ['start'])
+}
+
+function demo::m2m::foldStart::collectFromEmpty(code: String[1]): String[*]
+{
+  $code->chunk(1)->fold({a, b | $b->concatenate($a)}, []->cast(@String))
+}
+
+function demo::m2m::foldStart::collectFromOneWrapped(code: String[1]): String[*]
+{
+  $code->chunk(1)->fold({a, b | concatenate([$b], [$a])}, ['start'])
+}
+
+###Mapping
+Mapping demo::m2m::foldStart::m
+(
+  *demo::m2m::foldStart::Target: Pure
+  {
+    ~src demo::m2m::foldStart::Source
+    fromOne: demo::m2m::foldStart::collectFromOne($src.code)->joinStrings(','),
+    fromEmpty: demo::m2m::foldStart::collectFromEmpty($src.code)->joinStrings(','),
+    fromOneWrapped: demo::m2m::foldStart::collectFromOneWrapped($src.code)->joinStrings(',')
+  }
+)
+
+###Runtime
+Runtime demo::m2m::foldStart::rt
+{
+  mappings: [ demo::m2m::foldStart::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::foldStart::Source; url: 'data:application/json,%7B%22code%22%3A%22AB%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::foldStart::svc
+{
+  pattern: '/foldStart'; owners: [ 'test' ]; documentation: 'fold whose start value is one value or empty while its lambda returns many values'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::foldStart::Target.all()->graphFetch(#{demo::m2m::foldStart::Target{fromOne,fromEmpty,fromOneWrapped}}#)->serialize(#{demo::m2m::foldStart::Target{fromOne,fromEmpty,fromOneWrapped}}#)->from(demo::m2m::foldStart::m, demo::m2m::foldStart::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"fromOne":"start,A,B","fromEmpty":"A,B","fromOneWrapped":"start,A,B"}'; }#; }# ] } ] } ]
+}
