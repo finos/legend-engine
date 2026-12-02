@@ -1,0 +1,200 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Enum pewter::salt::FlowDirection
+{
+  INTAKE,
+  DISCHARGE
+}
+
+Enum pewter::salt::IdKind
+{
+  INSPECTION,
+  FIELD_NOTE
+}
+
+Enum pewter::salt::ClassKind
+{
+  PRIMARY_GRADE,
+  BYPRODUCT
+}
+
+Class pewter::salt::Identifier
+{
+  identifier: String[1];
+  kind: pewter::salt::IdKind[1];
+  version: Integer[1];
+}
+
+Class pewter::salt::PanRef
+{
+  system: String[1];
+  panId: String[1];
+  idType: String[1];
+}
+
+Class pewter::salt::CrewRef
+{
+  system: String[1];
+  crewId: String[1];
+  acronym: String[1];
+}
+
+Class pewter::salt::Item
+{
+  itemId: String[1];
+  system: String[1];
+}
+
+Class <<typemodifiers.abstract>> pewter::salt::Movement
+{
+  amount: Decimal[1];
+  direction: pewter::salt::FlowDirection[1];
+  loggedOn: StrictDate[0..1];
+  settledOn: StrictDate[0..1];
+  item: pewter::salt::Item[1];
+}
+
+Class pewter::salt::BrineMovement extends pewter::salt::Movement
+{
+}
+
+Class pewter::salt::SaltMovement extends pewter::salt::Movement
+{
+}
+
+Class pewter::salt::Classification
+{
+  kind: pewter::salt::ClassKind[1];
+  value: String[1];
+}
+
+Class pewter::salt::InspectionReview
+{
+  reviewRule: String[1];
+  releaseBrine: Boolean[1];
+  releaseSalt: Boolean[1];
+  classification: pewter::salt::Classification[0..1];
+  reviewDate: StrictDate[1];
+  processedTime: DateTime[1];
+}
+
+Class pewter::salt::PanInspection
+{
+  inspectionId: pewter::salt::Identifier[1];
+  action: String[1];
+  stage: String[1];
+  pan: pewter::salt::PanRef[1];
+  crew: pewter::salt::CrewRef[1];
+  brineMovement: pewter::salt::BrineMovement[0..1];
+  saltMovement: pewter::salt::SaltMovement[0..1];
+  review: pewter::salt::InspectionReview[0..1];
+  fieldNote: pewter::salt::FieldNote[0..1];
+  notePosting: pewter::salt::NotePosting[0..1];
+}
+
+Class pewter::salt::FieldNote
+{
+  identifier: pewter::salt::Identifier[1];
+  message: pewter::salt::AbstractNote[1];
+}
+
+Class pewter::salt::NotePosting
+{
+  postingId: String[1];
+  posting: pewter::salt::AbstractNote[0..1];
+  extracted: pewter::salt::AbstractNote[0..1];
+}
+
+Class <<typemodifiers.abstract>> pewter::salt::AbstractNote
+{
+  '@type': String[1];
+}
+
+Class pewter::salt::LogSource extends pewter::salt::AbstractNote
+{
+  sentAt: String[1];
+  sentZone: String[1];
+  sourceId: String[1];
+}
+
+Class pewter::salt::LogNote extends pewter::salt::AbstractNote
+{
+  src: pewter::salt::LogSource[1];
+  legRef: String[1];
+}
+
+Class pewter::salt::GaugeNote extends pewter::salt::AbstractNote
+{
+  activityTime: String[1];
+  desc: String[1];
+  executedAt: String[0..1];
+  executedZone: String[0..1];
+  sourceSystem: String[1];
+}
+
+Class pewter::salt::LogComment extends pewter::salt::AbstractNote
+{
+  seq: Integer[1];
+  txt: String[1];
+}
+
+Class pewter::salt::LogRef extends pewter::salt::AbstractNote
+{
+  typ: String[1];
+  id: String[1];
+}
+
+Class pewter::salt::LogPostingBlock extends pewter::salt::AbstractNote
+{
+  cmt: pewter::salt::LogComment[*];
+  ref: pewter::salt::LogRef[1..*];
+}
+
+Class pewter::salt::GaugePostingBlock extends pewter::salt::AbstractNote
+{
+  postDesc: String[1];
+  postType: String[1];
+  postDate: StrictDate[1];
+}
+
+Class pewter::salt::ExtractedAttributes extends pewter::salt::AbstractNote
+{
+  referenceNumber: String[1];
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> pewter::salt::PanRecord
+{
+  panName: String[1];
+  basin: String[1];
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> pewter::salt::SaltItem
+{
+  label: String[1];
+  gradeFactor: Float[0..1];
+}
+
+Association pewter::salt::Inspection_Pan
+{
+  inspections: pewter::salt::PanInspection[*];
+  panRecord: pewter::salt::PanRecord[1];
+}
+
+Association pewter::salt::Inspection_Item
+{
+  inspections: pewter::salt::PanInspection[*];
+  saltItem: pewter::salt::SaltItem[1];
+}

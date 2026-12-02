@@ -1,0 +1,73 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Service
+Service pewter::service::PanBrineTotalsService
+{
+  pattern: '/api/pewter/panBrineTotals';
+  ownership: DID { identifier: '000000' };
+  documentation: 'Total brine volume per pan for the crews named in the request.';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: crews: String[*]|pewter::salt::PanInspection.all()->filter(x|$x.crew.crewId->in($crews))->groupBy(
+      [x|$x.pan.panId],
+      agg(x|$x.brineMovement.amount, x|$x->sum()),
+      ['Pan Id', 'Total Brine']
+    );
+    mapping: pewter::mapping::ConsumerMapping;
+    runtime: pewter::runtime::ConsumerH2Runtime;
+  }
+  testSuites:
+  [
+    brineTotalsSuite:
+    {
+      data:
+      [
+        connections:
+        [
+          h2:
+            Reference
+            #{
+              pewter::data::ConsumerData
+            }#
+        ]
+      ]
+      tests:
+      [
+        crewARakeTotals:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            crews = ['CR-A']
+          ]
+          asserts:
+          [
+            shouldMatch:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"Pan Id":"101","Total Brine":12.5},{"Pan Id":"102","Total Brine":8.0}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
