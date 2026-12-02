@@ -106,6 +106,9 @@
     "test" : "meta::pure::functions::relation::tests::composition::test_Static_Pivot_Filter_Function_1__Boolean_1_",
     "expectedError" : "\"pivot is not supported\""
   }, {
+    "test" : "meta::pure::functions::relation::tests::composition::test_Unpivot_Pivot_RoundTrip_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
+  }, {
     "test" : "meta::pure::functions::relation::tests::equalTo::testEqualTo_MoreThanOneRow_Function_1__Boolean_1_",
     "expectedError" : "Execution error message mismatch.\nThe actual message was \"Unexpected error executing function with params [Anonymous_Lambda]\"\nwhere the expected message was:\"a scalar subquery returned more than one row\""
   }, {
