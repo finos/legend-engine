@@ -1206,8 +1206,9 @@ function meta::relational::functions::pureToSqlQuery::processVariantJoinStrings(
                       | $arrayToStringDyna
                   );
 
-  let select = $operation.select;
-  let resultOp = ^$operation(select = $state.inFilter->if(|^$select(filteringOperation = $resultDyna), |^$select(columns = $resultDyna)));
+  let input = $inputResult->processedInputCursor($operation);
+  let select = $input.select;
+  let resultOp = ^$input(select = $state.inFilter->if(|^$select(filteringOperation = $resultDyna), |^$select(columns = $resultDyna)));
   ^OperationWithParentPropertyMapping(element = $resultOp, currentPropertyMapping = $semiStructuredPropertyMapping);
 }
 
