@@ -1,0 +1,49 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Data
+Data pewter::data::ConsumerData
+{
+  Relation
+  #{
+    SALT.PAN_INSPECTION:
+      INSPECTION_ID,INSPECTION_VERSION,PAN_SYSTEM,PAN_ID,PAN_ID_TYPE,STAGE,CREW_SYSTEM,CREW_ID,CREW_ACRONYM,ACTION,BRINE_VOLUME,BRINE_DIRECTION,BRINE_LOGGED_ON,BRINE_SETTLED_ON,SALT_WEIGHT,SALT_DIRECTION,SALT_LOGGED_ON,SALT_SETTLED_ON,SALT_ITEM_ID,SALT_ITEM_SYSTEM,FIELD_NOTE_ID,NOTE_POSTING_ID,"batch_in_id","batch_out_id","batch_digest","batch_in_z","batch_out_z"
+      INS-1,3,PANSYS,101,NUMERIC,EVAPORATION,CREWSYS,CR-A,RAKE,ADD,12.5,IN,2024-05-18,2024-05-20,4.25,OUT,2024-07-02,2024-06-12,501,SALTSYS,NOTE-1,POST-1,45,77,digest-1,2024-07-05 20:20:46,2024-05-27 11:22:07
+      INS-2,1,PANSYS,102,NUMERIC,CRYSTALLISING,CREWSYS,CR-A,RAKE,ADD,8.0,IN,2024-05-18,2024-05-20,2.5,OUT,2024-07-02,2024-06-12,502,SALTSYS,NOTE-2,POST-2,45,77,digest-2,2024-07-05 20:20:46,2024-05-27 11:22:07
+      INS-3,1,PANSYS,101,NUMERIC,HARVEST,CREWSYS,CR-B,SCOOP,ADD,3.0,IN,2024-05-18,2024-05-20,1.5,OUT,2024-07-02,2024-06-12,501,SALTSYS,NOTE-3,POST-3,45,77,digest-3,2024-07-05 20:20:46,2024-05-27 11:22:07;
+    SALT.INSPECTION_REVIEW:
+      INSPECTION_ID,REVIEW_RULE,RELEASE_BRINE,RELEASE_SALT,CLASS_KIND,CLASS_VALUE,REVIEW_DATE,PROCESSED_TIME,"batch_in_id","batch_out_id"
+      INS-1,RULE-A,true,false,PRIMARY,COARSE,2024-05-20,2024-06-26 15:35:06,21,46
+      INS-2,RULE-A,true,true,BYPRODUCT,BITTERN,2024-05-21,2024-06-26 15:35:06,21,46
+      INS-3,RULE-B,false,false,PRIMARY,FINE,2024-05-22,2024-06-26 15:35:06,21,46;
+    SALT.FIELD_NOTE:
+      FIELD_NOTE_ID,FIELD_NOTE_VERSION,MESSAGE
+      NOTE-1,1,"{""@type"":""LogNote"",""src"":{""sourceId"":""PCST"",""sentAt"":""20240518071700"",""sentZone"":""EST""},""legRef"":""LEG-1""}"
+      NOTE-2,1,"{""@type"":""GaugeNote"",""activityTime"":""20240518 00:00:00"",""desc"":""gauge ok"",""sourceSystem"":""GAUGE"",""executedAt"":""20240518010101"",""executedZone"":""UTC""}"
+      NOTE-3,1,"{""@type"":""LogNote"",""src"":{""sourceId"":""TPST"",""sentAt"":""20240520090000"",""sentZone"":""GMT-05:00""},""legRef"":""LEG-3""}";
+    SALT.NOTE_POSTING:
+      NOTE_POSTING_ID,NOTE_POSTING_VERSION,POSTING_BLOCK,EXTRACTED_ATTRIBUTES
+      POST-1,1,"{""cmt"":[{""seq"":1,""txt"":""salt crust thin""},{""seq"":2,""txt"":""rake twice""}],""ref"":[{""typ"":""WO"",""id"":""WO-1""}]}","{""@type"":""ExtractedAttributes"",""referenceNumber"":""REF-1""}"
+      POST-2,1,"{""postDesc"":""gauge reading"",""postType"":""RD"",""postDate"":""2024-05-19""}","{""@type"":""ExtractedAttributes"",""referenceNumber"":""REF-2""}"
+      POST-3,1,"{""cmt"":[{""seq"":1,""txt"":""harvest tally""}],""ref"":[{""typ"":""WO"",""id"":""WO-3""}]}","{""@type"":""ExtractedAttributes"",""referenceNumber"":""REF-3""}";
+    REGISTRY.PAN:
+      PAN_ID,PAN_NAME,BASIN,snapshotDate
+      101,North Pan,Basin One,2024-05-20
+      102,South Pan,Basin Two,2024-05-20;
+    REGISTRY.SALT_ITEM:
+      ITEM_ID,LABEL,GRADE_FACTOR,snapshotDate
+      501,Coarse Salt,1.5,2024-05-20
+      502,Fine Salt,2.0,2024-05-20;
+  }#
+}
