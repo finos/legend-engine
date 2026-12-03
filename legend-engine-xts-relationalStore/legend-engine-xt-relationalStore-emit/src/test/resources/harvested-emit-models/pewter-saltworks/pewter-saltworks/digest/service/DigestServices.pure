@@ -1,0 +1,136 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Service
+// The tabular-data-set form of the digest, the shape a TDS user writes. A TDS service is executed on
+// H2 by the harness, which cannot run the array lambdas this query needs, so it carries no test suite
+// and is covered by plan generation only: that is what exercises the joinStrings columns reached
+// through the note-posting join.
+Service pewter::service::InspectionDigestTdsService
+{
+  pattern: '/api/pewter/inspectionDigestTds';
+  ownership: DID { identifier: '000000' };
+  documentation: 'Inspection digest as a tabular data set. Plan generation only: see the comment above.';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |pewter::digest::InspectionDigest.all()->project(
+      [
+        x|$x.inspectionRef,
+        x|$x.panId,
+        x|$x.panName,
+        x|$x.stage,
+        x|$x.crew,
+        x|$x.brineVolume,
+        x|$x.saltWeight,
+        x|$x.saltItemKey,
+        x|$x.gradeFactor,
+        x|$x.reviewDate,
+        x|$x.classValue,
+        x|$x.addedAt,
+        x|$x.activityStamp,
+        x|$x.sourceSystem,
+        x|$x.description,
+        x|$x.postingDescription,
+        x|$x.postingDate,
+        x|$x.referenceNumber
+      ],
+      [
+        'Inspection Ref',
+        'Pan Id',
+        'Pan Name',
+        'Stage',
+        'Crew',
+        'Brine Volume',
+        'Salt Weight',
+        'Salt Item Key',
+        'Grade Factor',
+        'Review Date',
+        'Class Value',
+        'Added At',
+        'Activity Stamp',
+        'Source System',
+        'Description',
+        'Posting Description',
+        'Posting Date',
+        'Reference Number'
+      ]
+    );
+    mapping: pewter::mapping::DigestMapping;
+    runtime: pewter::runtime::DigestRuntime;
+  }
+}
+
+###Service
+Service pewter::service::InspectionDigestRelationService
+{
+  pattern: '/api/pewter/inspectionDigestRelation';
+  ownership: DID { identifier: '000000' };
+  documentation: 'Inspection digest as a relation, executed on DuckDB with the shared consumer data.';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |pewter::digest::InspectionDigest.all()->project(
+      ~[
+        inspectionRef: x|$x.inspectionRef,
+        panName: x|$x.panName,
+        gradeFactor: x|$x.gradeFactor,
+        activityStamp: x|$x.activityStamp,
+        sourceSystem: x|$x.sourceSystem,
+        description: x|$x.description,
+        postingDescription: x|$x.postingDescription,
+        referenceNumber: x|$x.referenceNumber
+      ]
+    );
+    mapping: pewter::mapping::DigestMapping;
+    runtime: pewter::runtime::DigestRuntime;
+  }
+  testSuites:
+  [
+    digestSuite:
+    {
+      data:
+      [
+        connections:
+        [
+          duckdb:
+            Reference
+            #{
+              pewter::data::ConsumerData
+            }#
+        ]
+      ]
+      tests:
+      [
+        digestRows:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          asserts:
+          [
+            shouldMatch:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"inspectionRef":"INS-1","panName":"North Pan","gradeFactor":1.5,"activityStamp":"20240518071700","sourceSystem":"PCST","description":"salt crust thin;rake twice","postingDescription":"salt crust thin;rake twice","referenceNumber":"REF-1"},{"inspectionRef":"INS-2","panName":"South Pan","gradeFactor":2.0,"activityStamp":"20240518 00:00:00","sourceSystem":"GAUGE","description":"gauge ok","postingDescription":"gauge reading","referenceNumber":"REF-2"},{"inspectionRef":"INS-3","panName":"North Pan","gradeFactor":1.5,"activityStamp":"20240520090000","sourceSystem":"TPST","description":"harvest tally","postingDescription":"harvest tally","referenceNumber":"REF-3"}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}

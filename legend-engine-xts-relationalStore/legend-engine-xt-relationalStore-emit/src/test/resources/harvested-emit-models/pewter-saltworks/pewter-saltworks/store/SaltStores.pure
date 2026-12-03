@@ -1,0 +1,115 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Relational
+Database pewter::store::InspectionDb
+(
+  Schema SALT
+  (
+    Table PAN_INSPECTION
+    (
+      INSPECTION_ID VARCHAR(64) PRIMARY KEY,
+      INSPECTION_VERSION INTEGER,
+      PAN_SYSTEM VARCHAR(32),
+      PAN_ID VARCHAR(32),
+      PAN_ID_TYPE VARCHAR(32),
+      STAGE VARCHAR(32),
+      CREW_SYSTEM VARCHAR(32),
+      CREW_ID VARCHAR(32),
+      CREW_ACRONYM VARCHAR(16),
+      ACTION VARCHAR(16),
+      BRINE_VOLUME DECIMAL(31, 8),
+      BRINE_DIRECTION VARCHAR(8),
+      BRINE_LOGGED_ON DATE,
+      BRINE_SETTLED_ON DATE,
+      SALT_WEIGHT DECIMAL(31, 8),
+      SALT_DIRECTION VARCHAR(8),
+      SALT_LOGGED_ON DATE,
+      SALT_SETTLED_ON DATE,
+      SALT_ITEM_ID INTEGER,
+      SALT_ITEM_SYSTEM VARCHAR(16),
+      FIELD_NOTE_ID VARCHAR(64),
+      NOTE_POSTING_ID VARCHAR(64),
+      "batch_in_id" INTEGER PRIMARY KEY,
+      "batch_out_id" INTEGER,
+      "batch_digest" VARCHAR(100),
+      "batch_in_z" TIMESTAMP,
+      "batch_out_z" TIMESTAMP
+    )
+    Table INSPECTION_REVIEW
+    (
+      INSPECTION_ID VARCHAR(64),
+      REVIEW_RULE VARCHAR(64),
+      RELEASE_BRINE BIT,
+      RELEASE_SALT BIT,
+      CLASS_KIND VARCHAR(32),
+      CLASS_VALUE VARCHAR(64),
+      REVIEW_DATE DATE,
+      PROCESSED_TIME TIMESTAMP,
+      "batch_in_id" INTEGER,
+      "batch_out_id" INTEGER
+    )
+    Table FIELD_NOTE
+    (
+      FIELD_NOTE_ID VARCHAR(64),
+      FIELD_NOTE_VERSION INTEGER,
+      MESSAGE VARCHAR(65536)
+    )
+    Table NOTE_POSTING
+    (
+      NOTE_POSTING_ID VARCHAR(64),
+      NOTE_POSTING_VERSION INTEGER,
+      POSTING_BLOCK VARCHAR(65536),
+      EXTRACTED_ATTRIBUTES VARCHAR(65536)
+    )
+  )
+
+  Join Inspection_Review(SALT.PAN_INSPECTION.INSPECTION_ID = SALT.INSPECTION_REVIEW.INSPECTION_ID)
+  Join Inspection_FieldNote(SALT.PAN_INSPECTION.FIELD_NOTE_ID = SALT.FIELD_NOTE.FIELD_NOTE_ID)
+  Join Inspection_NotePosting(SALT.PAN_INSPECTION.NOTE_POSTING_ID = SALT.NOTE_POSTING.NOTE_POSTING_ID)
+  Join BrineMovement_SelfJoin(SALT.PAN_INSPECTION.INSPECTION_ID = {target}.INSPECTION_ID)
+  Join SaltMovement_SelfJoin(SALT.PAN_INSPECTION.INSPECTION_ID = {target}.INSPECTION_ID)
+)
+
+Database pewter::store::PanRegistryDb
+(
+  Schema REGISTRY
+  (
+    Table PAN
+    (
+      milestoning(business(BUS_SNAPSHOT_DATE = snapshotDate))
+      PAN_ID INTEGER PRIMARY KEY,
+      PAN_NAME VARCHAR(64),
+      BASIN VARCHAR(32),
+      snapshotDate DATE PRIMARY KEY
+    )
+    Table SALT_ITEM
+    (
+      milestoning(business(BUS_SNAPSHOT_DATE = snapshotDate))
+      ITEM_ID INTEGER PRIMARY KEY,
+      LABEL VARCHAR(64),
+      GRADE_FACTOR FLOAT,
+      snapshotDate DATE PRIMARY KEY
+    )
+  )
+)
+
+Database pewter::store::ConsumerDb
+(
+  include pewter::store::InspectionDb
+  include pewter::store::PanRegistryDb
+
+  Join Inspection_Pan(parseInteger(SALT.PAN_INSPECTION.PAN_ID) = REGISTRY.PAN.PAN_ID)
+  Join Inspection_Item(SALT.PAN_INSPECTION.SALT_ITEM_ID = REGISTRY.SALT_ITEM.ITEM_ID)
+)
