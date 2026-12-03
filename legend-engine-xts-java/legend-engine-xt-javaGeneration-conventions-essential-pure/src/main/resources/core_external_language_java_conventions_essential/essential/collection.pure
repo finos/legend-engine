@@ -113,12 +113,26 @@ function meta::external::language::java::generation::essential::collection::java
 
    //Same goes for the second parameter of the acc function
    let accType = $acc.type->cast(@meta::external::language::java::metamodel::FunctionType);
-   let safeAcc = $acc->j_cast(javaFunctionType([$accType.parameterTypes->at(0), $rtn->toBoxed()], $rtn->toBoxed()));
+   // the compiler types the accumulator from the start value, so a [1] start value with a list result gives a
+   // single-value accumulator; regenerate the lambda with the accumulator typed as the result
+   let accLambda = $ctx.params->at(1)->foldLambda();
+   let typedAcc = if($rtn->isJavaList() && !$accType.parameterTypes->at(1)->isJavaList() && $accLambda->isNotEmpty(),
+                     | $accLambda->toOne()->processLambda([$accType.parameterTypes->at(0), $rtn], $ctx.conventions, $ctx.debug),
+                     | $acc);
+   let safeAcc = $typedAcc->j_cast(javaFunctionType([$accType.parameterTypes->at(0), $rtn->toBoxed()], $rtn->toBoxed()));
    print(if($ctx.debug.debug,|$ctx.debug.space+' safeAcc: ('+ $safeAcc.type->typeToString()+')  '+ $safeAcc->codeToString()+'\n', |''));
 
    let safeCol = $collection->j_listOf(javaList($accType.parameterTypes->at(0)));
 
    $library->j_invoke('fold', [$safeCol, $safeAcc, $safeIdentity], $ctx.returnType());
+}
+
+function <<access.private>> meta::external::language::java::generation::essential::collection::foldLambda(vs:ValueSpecification[1]): LambdaFunction<Any>[0..1]
+{
+   $vs->match([
+      i:InstanceValue[1] | if($i.values->size() == 1 && $i.values->at(0)->instanceOf(LambdaFunction), | $i.values->at(0)->cast(@LambdaFunction<Any>), | []),
+      a:Any[1]           | []
+   ]);
 }
 
 function <<access.private>> meta::external::language::java::generation::essential::collection::upcastIdentity(identity:Code[1], rtn:meta::external::language::java::metamodel::Type[1]): Code[1]
