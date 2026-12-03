@@ -47,7 +47,7 @@
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToBooleanFromBadString_Function_1__Boolean_1_",
-      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Invalid Pure Boolean: 'hello'\""
+      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Cannot convert JSON string \"hello\" to Boolean\""
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToBooleanFromString_Function_1__Boolean_1_",
@@ -91,11 +91,11 @@
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromFloat_Function_1__Boolean_1_",
-      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Integer is not managed yet!\""
+      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Cannot convert JSON number 1.25 to Integer\""
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromStringFloat_Function_1__Boolean_1_",
-      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"For input string: \"1.25\"\""
+      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Cannot convert JSON string \"1.25\" to Integer\""
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromString_Function_1__Boolean_1_",
@@ -107,7 +107,7 @@
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToListFromNonArrayVariant_Function_1__Boolean_1_",
-      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"List<Variant> is not managed yet!\""
+      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Cannot convert JSON string \"not an array\" to List<Variant>\""
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToListOfIntegers_Function_1__Boolean_1_",
@@ -119,7 +119,7 @@
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToMapFromNonObjectVariant_Function_1__Boolean_1_",
-      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Map<String, Variant> is not managed yet!\""
+      "expectedError" : "Execution error message mismatch.\nThe actual message was \"[unsupported-api] The function 'parseJson' (state: [Select, false]) is not supported yet\"\nwhere the expected message was:\"Cannot convert JSON string \"not an object\" to Map<String, Variant>\""
     },
     {
       "test" : "meta::pure::functions::variant::convert::tests::to::testToMapWithIntegerValue_Function_1__Boolean_1_",

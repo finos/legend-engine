@@ -32,7 +32,7 @@
     "expectedError" : "Exception calling user-defined function: \"legend_h2_extension_json_parse"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToBooleanFromBadString_Function_1__Boolean_1_",
-    "expectedError" : "Invalid Pure Boolean: 'hello'"
+    "expectedError" : "Cannot convert JSON string \"hello\" to Boolean"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToBooleanFromString_Function_1__Boolean_1_",
     "expectedError" : "Exception calling user-defined function: \"legend_h2_extension_json_parse"
@@ -65,10 +65,10 @@
     "expectedError" : "Failed to infer Postgres type while processing Cast expression to target type 'Double'."
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromFloat_Function_1__Boolean_1_",
-    "expectedError" : "Integer is not managed yet!"
+    "expectedError" : "Cannot convert JSON number 1.25 to Integer"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromStringFloat_Function_1__Boolean_1_",
-    "expectedError" : "For input string: \"1.25\""
+    "expectedError" : "Cannot convert JSON string \"1.25\" to Integer"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToIntegerFromString_Function_1__Boolean_1_",
     "expectedError" : "Exception calling user-defined function: \"legend_h2_extension_json_parse"
@@ -77,7 +77,7 @@
     "expectedError" : "Exception calling user-defined function: \"legend_h2_extension_json_parse"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToListFromNonArrayVariant_Function_1__Boolean_1_",
-    "expectedError" : "List<Variant> is not managed yet!"
+    "expectedError" : "Cannot convert JSON string \"not an array\" to List<Variant>"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToListOfIntegers_Function_1__Boolean_1_",
     "expectedError" : "Failed to infer Postgres type while processing Cast expression to target type 'Array'"
@@ -86,7 +86,7 @@
     "expectedError" : "Failed to infer Postgres type while processing Cast expression to target type 'Array'"
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToMapFromNonObjectVariant_Function_1__Boolean_1_",
-    "expectedError" : "Execution error message mismatch.\nThe actual message was \"Unexpected error executing function with params [Anonymous_Lambda]\"\nwhere the expected message was:\"Map<String, Variant> is not managed yet!\""
+    "expectedError" : "Execution error message mismatch.\nThe actual message was \"Unexpected error executing function with params [Anonymous_Lambda]\"\nwhere the expected message was:\"Cannot convert JSON string \"not an object\" to Map<String, Variant>\""
   }, {
     "test" : "meta::pure::functions::variant::convert::tests::to::testToNull_Function_1__Boolean_1_",
     "expectedError" : "Data conversion error converting \"null\""
