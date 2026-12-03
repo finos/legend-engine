@@ -1,0 +1,67 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::branchList::Src { code: String[1]; }
+Class demo::m2m::branchList::Out { base: String[0..1]; special: String[0..1]; }
+Class demo::m2m::branchList::Leg { name: String[1]; }
+Class demo::m2m::branchList::SpecialLeg extends demo::m2m::branchList::Leg { }
+
+function demo::m2m::branchList::otherLegs(code: String[1]): demo::m2m::branchList::Leg[*]
+{
+  []
+}
+
+// one branch builds a single Leg, the function returns Leg[*]
+function demo::m2m::branchList::legs(code: String[1]): demo::m2m::branchList::Leg[*]
+{
+  if($code == 'A', | ^demo::m2m::branchList::Leg(name = $code + '1'), | demo::m2m::branchList::otherLegs($code))
+}
+
+// same with a subclass instance
+function demo::m2m::branchList::subclassLegs(code: String[1]): demo::m2m::branchList::Leg[*]
+{
+  if($code == 'A', | ^demo::m2m::branchList::SpecialLeg(name = $code + '2'), | demo::m2m::branchList::otherLegs($code))
+}
+
+###Mapping
+Mapping demo::m2m::branchList::m
+(
+  demo::m2m::branchList::Out: Pure
+  {
+    ~src demo::m2m::branchList::Src
+    base: demo::m2m::branchList::legs($src.code).name->joinStrings(','),
+    special: demo::m2m::branchList::subclassLegs($src.code).name->joinStrings(',')
+  }
+)
+
+###Runtime
+Runtime demo::m2m::branchList::rt
+{
+  mappings: [ demo::m2m::branchList::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::branchList::Src; url: 'data:application/json,%7B%22code%22%3A%22A%22%7D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::branchList::svc
+{
+  pattern: '/branchList'; owners: [ 'test' ]; documentation: 'A single-value if branch widened to a list of the declared element type'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::branchList::Out.all()->graphFetch(#{demo::m2m::branchList::Out{base,special}}#)->serialize(#{demo::m2m::branchList::Out{base,special}}#)->from(demo::m2m::branchList::m, demo::m2m::branchList::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '{"base":"A1","special":"A2"}'; }#; }# ] } ] } ]
+}
