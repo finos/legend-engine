@@ -121,6 +121,7 @@ all backends. See [Testing Strategy — PCT](testing/testing-strategy.md#5-pct-p
 | [Getting Started Guide](guides/getting-started.md) | Prerequisites, clone → build → run, Pure IDE, REPL, config files, troubleshooting |
 | [Build & CI Guide](guides/build-and-ci.md) | Full build lifecycle, Maven plugins, profiles, GitHub Actions pipeline, Docker, releases |
 | [Contributor Workflow](guides/contributor-workflow.md) | How to add a grammar section, store extension, or function activator |
+| [Adding a Relational/SQL Feature](guides/adding-relational-sql-features.md) | End-to-end checklist for a new SQL-shaped feature (pivot, window, qualify, CTE): grammar/compiler, `pureToSqlQuery`, per-dialect `DbExtension` rollout, PCT — references the companion `legend-pure` guide for the prerequisite metamodel/native-function work |
 | [Exploration & Discovery](guides/exploration.md) | Systematic approach for new engineers exploring the codebase |
 | [Pure IDE Delta-Compiler Debugging](guides/pure-ide-delta-compiler-debugging.md) | Driving the Pure IDE over HTTP to delta-compile and run `.pure` code in seconds instead of a full Maven rebuild |
 | [SQL E2E Parity Suite](../../legend-engine-xts-sql/legend-engine-xt-sql-e2e-tests/README.md) | Running the SQL e2e parity corpus, compiled and interpreted; baseline statuses, the traps that waste time, known-unsupported areas, and how the interpreted dev loop is built. Lives with the suite. |

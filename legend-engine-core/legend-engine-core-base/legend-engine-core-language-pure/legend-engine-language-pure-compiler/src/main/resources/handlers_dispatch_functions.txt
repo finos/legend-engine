@@ -589,6 +589,10 @@ meta::pure::functions::relation::slice_Relation_1__Integer_1__Integer_1__Relatio
 meta::pure::functions::relation::sort_Relation_1__SortInfo_MANY__Relation_1_
 meta::pure::functions::relation::union_Relation_1__Relation_1__Relation_1_
 meta::pure::functions::relation::unionAll_Relation_1__Relation_1__Relation_1_
+meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Relation_1_
+meta::pure::functions::relation::unpivot_Relation_1__ColSpecArray_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_
+meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Relation_1_
+meta::pure::functions::relation::unpivot_Relation_1__ColSpec_1__ColSpec_1__ColSpec_1__Boolean_1__Relation_1_
 meta::pure::functions::runtime::currentUserId__String_1_
 meta::pure::functions::string::ascii_String_1__Integer_1_
 meta::pure::functions::string::char_Integer_1__String_1_

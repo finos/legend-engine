@@ -1,6 +1,7 @@
 import meta::relational::functions::sqlQueryToString::default::*;
 import meta::relational::functions::sqlQueryToString::*;
 import meta::relational::functions::pureToSqlQuery::metamodel::*;
+import meta::relational::functions::pureToSqlQuery::*;
 import meta::relational::metamodel::relation::*;
 import meta::relational::metamodel::operation::*;
 import meta::relational::metamodel::join::*;
@@ -560,6 +561,101 @@ function meta::relational::functions::sqlQueryToString::default::processJoinType
         )
     )
 }    
+
+// Decomposes an Unpivot marker into one SelectSQLQuery per measure column (pass-through columns
+// unchanged, the measure's value under valueAlias, the measure's own Pure-declared name under
+// nameAlias, filtered to exclude nulls unless includeNulls), combined with UnionAll when there is
+// more than one measure. This lives in the legacy (`sqlQueryToString::default`) package for now;
+// the SDT framework (toPostgresModel.pure) does not call it -- it must keep `Unpivot` an explicit,
+// named node in its own Postgres-model AST rather than unwinding it into this decomposition at
+// conversion time (see the dedicated Postgres-model node/NodeProcessor for that side instead).
+// Single-measure unpivot deliberately returns the lone SelectSQLQuery unwrapped, not a one-query
+// UnionAll: processOperation already has a plain-SelectSQLQuery arm, whereas a one-element UnionAll
+// going through processSetOperation's sibling on the SDT side assumes 2+ queries to fold -- not a
+// concern here, but kept unwrapped for symmetry with that constraint.
+function meta::relational::functions::sqlQueryToString::default::buildUnpivotDecomposition(u:meta::relational::functions::pureToSqlQuery::metamodel::Unpivot[1]):RelationalOperationElement[1]
+{
+  let passThroughAliases = $u.passThroughColumns->cast(@TableAliasColumn)->map(c | ^Alias(name = $c.column.name, relationalElement = $c));
+
+  let perMeasureQueries = $u.measureColumns->zip($u.measureNames)->map(measureAndName |
+     let measureColumn = $measureAndName.first->cast(@TableAliasColumn);
+     let measureName   = $measureAndName.second;
+
+     // Quoted explicitly: unlike passThroughAliases (whose names already arrived pre-quoted from
+     // upstream column resolution), valueAlias/nameAlias are plain strings taken straight from the
+     // ColSpec literal in processUnpivot. Left unquoted, H2 (and any dialect that case-folds bare
+     // identifiers) renders them as unquoted SQL identifiers and upper-cases them on the way back
+     // out of the JDBC ResultSet, breaking the exact-Pure-declared-casing guarantee (key decision #6)
+     // the moment the declared name isn't already all-uppercase.
+     let valueAlias = ^Alias(name = $u.valueAlias->addQuotesIfNecessary(), relationalElement = $measureColumn);
+     let nameAlias  = ^Alias(name = $u.nameAlias->addQuotesIfNecessary(), relationalElement = ^Literal(value = $measureName));
+
+     ^TdsSelectSqlQuery(
+        columns = $passThroughAliases->concatenate([$valueAlias, $nameAlias]),
+        data = ^RootJoinTreeNode(alias = $u.sourceRelation),
+        filteringOperation = if($u.includeNulls, | [], | ^DynaFunction(name = 'isNotNull', parameters = $measureColumn))
+     );
+  );
+
+  if($perMeasureQueries->size() == 1,
+     | $perMeasureQueries->toOne(),
+     | ^UnionAll(queries = $perMeasureQueries)
+  );
+}
+
+// The portable default for a `unpivot()` pushed down to this (non-H2) dialect: renders
+// buildUnpivotDecomposition's object graph back through the existing processOperation pipeline --
+// never hand-built SQL text -- so every dialect's identifier-quoting/literal-escaping rules still
+// apply automatically.
+// Unlike a plain SelectSQLQuery sitting directly on a TableAlias.relationalElement, an Unpivot
+// isn't itself detected by processOperation's own sqlOp/parens-wrapping check (it only special-cases
+// SelectSQLQuery/VarCrossSetPlaceHolder), so the parens around a derived-table subquery have to be
+// added here explicitly. UnionAll (2+ measures) already self-wraps via processSetOperation.
+function meta::relational::functions::sqlQueryToString::default::processUnpivotDefault(u:meta::relational::functions::pureToSqlQuery::metamodel::Unpivot[1], sgc:SqlGenerationContext[1]):String[1]
+{
+   $u->buildUnpivotDecomposition()->match([
+      un:meta::relational::metamodel::relation::UnionAll[1] | $un->processOperation($sgc.dbConfig, $sgc.format, $sgc.generationState, $sgc.config, $sgc.extensions),
+      s:SelectSQLQuery[1]                                   | '(' + $s->processSelectSQLQuery($sgc, true) + ')'
+   ]);
+}
+
+// Opt-in native rendering for dialects whose grammar supports the ANSI UNPIVOT form documented by
+// DuckDB/Snowflake/Oracle/SQL Server alike: `<source> UNPIVOT [INCLUDE NULLS] (<value> FOR <name> IN
+// (<col> AS '<label>', ...))`. Verified empirically against a live DuckDB instance (see
+// .local/guide-issues.md): the IN(...) list rejects table-qualified column references outright, and
+// once UNPIVOT applies, the source's own alias stops being referenceable in the surrounding query --
+// so measure columns are rendered as bare identifiers here, and pass-through columns are left for
+// UNPIVOT's own default behavior of carrying them through unqualified under their original names
+// (confirmed it does) rather than re-selected explicitly.
+// `supportsIncludeNulls` exists because most ANSI UNPIVOT dialects (Snowflake, SQL Server) have no
+// INCLUDE NULLS equivalent at all -- DuckDB and Oracle are the exceptions, not the rule -- so a
+// dialect that can't express an `includeNulls=true` request natively falls back to the portable
+// default rather than silently dropping rows.
+// `labelled` is true only where the IN(...) list takes `<col> AS '<label>'` (DuckDB, Oracle); Snowflake, SQL
+// Server and Databricks take bare columns whose names become the labels, and identifiers are then quoted with
+// `quoteChar` (backticks for Databricks, whose double quotes are string literals). The source is selected with
+// `select * from` because only DuckDB accepts the from-first form.
+function meta::relational::functions::sqlQueryToString::default::processNativeAnsiUnpivot(u:meta::relational::functions::pureToSqlQuery::metamodel::Unpivot[1], sgc:SqlGenerationContext[1], supportsIncludeNulls:Boolean[1], labelled:Boolean[1], quoteChar:String[1]):String[1]
+{
+   if($u.includeNulls && !$supportsIncludeNulls,
+      | processUnpivotDefault($u, $sgc),
+      | let fromStr = ^RootJoinTreeNode(alias = $u.sourceRelation)->processJoinTreeNode([], $sgc.dbConfig, $sgc.format, [], $sgc.extensions);
+        let quoted = {s:String[1] | $quoteChar + $s->replace('"', '')->replace($quoteChar, '') + $quoteChar};
+        let measureInList = $u.measureColumns->zip($u.measureNames)->map(p |
+           let measureColumn = $p.first->cast(@TableAliasColumn);
+           if($labelled,
+              | $measureColumn.column.name->processColumnName($sgc.dbConfig) + ' AS ' + processLiteralValue($p.second, $sgc.dbConfig),
+              | $quoted->eval($measureColumn.column.name));
+        )->joinStrings(', ');
+        let valueName = if($labelled, | $u.valueAlias->addQuotesIfNecessary(), | $quoted->eval($u.valueAlias));
+        let nameName = if($labelled, | $u.nameAlias->addQuotesIfNecessary(), | $quoted->eval($u.nameAlias));
+        '(' + $sgc.format.separator + 'select * from ' + $fromStr +
+        ' ' + $sgc.format.separator + 'unpivot ' + if($u.includeNulls, | 'include nulls ', | '') +
+        '(' + $valueName + ' for ' + $nameName +
+        ' in (' + $measureInList + '))' +
+        ')';
+   );
+}
 
 function meta::relational::functions::sqlQueryToString::default::processJoin(j:JoinTreeNode[1], dbConfig : DbConfig[1], format:Format[1], extensions:Extension[*]):String[1]
 {

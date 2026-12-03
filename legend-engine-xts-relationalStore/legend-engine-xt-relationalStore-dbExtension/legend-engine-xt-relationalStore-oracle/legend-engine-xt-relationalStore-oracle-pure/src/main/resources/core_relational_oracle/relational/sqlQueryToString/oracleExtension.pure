@@ -1,6 +1,7 @@
 import meta::relational::functions::sqlQueryToString::oracle::*;
 import meta::relational::functions::sqlQueryToString::default::*;
 import meta::relational::functions::sqlQueryToString::*;
+import meta::relational::functions::pureToSqlQuery::metamodel::*;
 import meta::relational::metamodel::operation::*;
 import meta::relational::metamodel::relation::*;
 import meta::relational::metamodel::*;
@@ -33,6 +34,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::oracl
       windowColumnProcessor = processWindowColumn_WindowColumn_1__SqlGenerationContext_1__String_1_,
       joinStringsProcessor = processJoinStringsOperationForOracle_JoinStrings_1__SqlGenerationContext_1__String_1_,
       selectSQLQueryProcessor = processSelectSQLQueryForOracle_SelectSQLQuery_1__SqlGenerationContext_1__Boolean_1__String_1_,
+      unpivotProcessor = processUnpivotForOracle_Unpivot_1__SqlGenerationContext_1__String_1_,
       columnNameToIdentifier = columnNameToIdentifierForOracle_String_1__DbConfig_1__String_1_,
       identifierProcessor = processIdentifierWithDoubleQuotes_String_1__DbConfig_1__String_1_,
       tableAliasProcessor = processTableAliasOracle_String_1__String_1__String_1_,
@@ -338,6 +340,16 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::oracl
 function <<access.private>> meta::relational::functions::sqlQueryToString::oracle::processSelectSQLQueryForOracle(s:SelectSQLQuery[1], sgc:SqlGenerationContext[1], isSubSelect:Boolean[1]):String[1]
 {
    $s->processSelectSQLQueryForOracle($sgc.dbConfig, $sgc.format, $sgc.config, $isSubSelect, $sgc.extensions);
+}
+
+// Oracle's documented UNPIVOT grammar is the same ANSI form DuckDB/Snowflake support, and --
+// unlike Snowflake -- Oracle's own documentation states it does support an
+// INCLUDE NULLS/EXCLUDE NULLS modifier directly on the clause. Not live-verified (no local
+// Oracle instance in this checkout); flagged for CI/reviewer attention same as Snowflake's
+// native unpivot rendering.
+function <<access.private>> meta::relational::functions::sqlQueryToString::oracle::processUnpivotForOracle(u:Unpivot[1], sgc:SqlGenerationContext[1]):String[1]
+{
+  processNativeAnsiUnpivot($u, $sgc, true, true, '"');
 }
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::oracle::processSelectSQLQueryForOracle(s:SelectSQLQuery[1], dbConfig : DbConfig[1], format:Format[1], config:Config[1], isSubSelect : Boolean[1], extensions:Extension[*]):String[1]

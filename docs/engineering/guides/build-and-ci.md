@@ -43,6 +43,10 @@ mvn install -DskipTests -e -X 2>&1 | head -200
 | `surefire.vm.params` | see root POM | JVM args for test forks: timezone, soft-ref LRU policy |
 | `dependencies.failOnWarning` | `true` | `maven-dependency-plugin:analyze` fails on unused declared deps |
 
+This table doesn't cover `-Drevision`, `-am`, `-T`, or `-Dmaven.repo.local`/`.tail` — see
+[`CLAUDE.md` § Isolate your build from the shared `~/.m2` cache](../../../CLAUDE.md) for those
+(build-isolation across checkouts, concurrent-build collision avoidance, and `-T`/heap sizing).
+
 ---
 
 ## 2. Key Maven Plugins

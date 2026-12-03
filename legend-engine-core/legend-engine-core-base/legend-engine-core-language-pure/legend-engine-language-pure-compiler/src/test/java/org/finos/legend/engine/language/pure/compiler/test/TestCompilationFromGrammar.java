@@ -1098,7 +1098,120 @@ public class TestCompilationFromGrammar
                         "}"
         );
     }
-    
+
+    @Test
+    public void testUnpivot()
+    {
+        // Unlike pivot, unpivot's return type is fully known from the call site, so referencing the
+        // resulting amount/quarter columns below (no ->cast(...)) is itself proof the real type was inferred.
+        Pair<PureModelContextData, PureModel> result = TestCompilationFromGrammarTestSuite.test(
+                "###Pure\n" +
+                        "Class test::Report{country : String[1]; q1: Integer[1]; q2: Integer[1];}" +
+                        "function test::unpivotMeasures():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1,\n" +
+                        "        q2: x|$x.q2\n" +
+                        "      ])->unpivot(~[q1, q2], ~amount, ~quarter)->filter(x|$x.amount > 0)\n" +
+                        "}\n" +
+                        "function test::unpivotSingleMeasure():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1\n" +
+                        "      ])->unpivot(~q1, ~amount, ~quarter)->filter(x|$x.amount > 0)\n" +
+                        "}"
+        );
+
+        assertUnpivotResultType(result, "test::unpivotMeasures__Any_MANY_");
+        assertUnpivotResultType(result, "test::unpivotSingleMeasure__Any_MANY_");
+    }
+
+    @Test
+    public void testUnpivotNonUnifiableMeasureTypesError()
+    {
+        TestCompilationFromGrammarTestSuite.test(
+                "###Pure\n" +
+                        "Class test::Report{country : String[1]; q1: Integer[1]; q2: String[1];}" +
+                        "function test::unpivotNonUnifiableMeasures():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1,\n" +
+                        "        q2: x|$x.q2\n" +
+                        "      ])->unpivot(~[q1, q2], ~amount, ~quarter)\n" +
+                        "}",
+                "COMPILATION error at [8:11-17]: The unpivot() measure columns must share a common type, found: q1:Integer, q2:String"
+        );
+    }
+
+    @Test
+    public void testUnpivotEmptyMeasuresError()
+    {
+        TestCompilationFromGrammarTestSuite.test(
+                "###Pure\n" +
+                        "Class test::Report{country : String[1]; q1: Integer[1]; q2: Integer[1];}" +
+                        "function test::unpivotEmptyMeasures():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1,\n" +
+                        "        q2: x|$x.q2\n" +
+                        "      ])->unpivot(~[], ~amount, ~quarter)\n" +
+                        "}",
+                "COMPILATION error at [8:20-21]: A column specification list (~[...]) must contain at least one column"
+        );
+    }
+
+    @Test
+    public void testUnpivotValueColumnNameCollisionError()
+    {
+        TestCompilationFromGrammarTestSuite.test(
+                "###Pure\n" +
+                        "Class test::Report{country : String[1]; q1: Integer[1]; q2: Integer[1];}" +
+                        "function test::unpivotValueCollision():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1,\n" +
+                        "        q2: x|$x.q2\n" +
+                        "      ])->unpivot(~[q1, q2], ~country, ~quarter)\n" +
+                        "}",
+                "COMPILATION error at [8:11-17]: The unpivot() value column name 'country' collides with an existing pass-through column"
+        );
+    }
+
+    @Test
+    public void testUnpivotNameColumnNameCollisionError()
+    {
+        TestCompilationFromGrammarTestSuite.test(
+                "###Pure\n" +
+                        "Class test::Report{country : String[1]; q1: Integer[1]; q2: Integer[1];}" +
+                        "function test::unpivotNameCollision():Any[*]\n" +
+                        "{\n" +
+                        "   test::Report.all()->project(~[\n" +
+                        "        country: x|$x.country,\n" +
+                        "        q1: x|$x.q1,\n" +
+                        "        q2: x|$x.q2\n" +
+                        "      ])->unpivot(~[q1, q2], ~amount, ~country)\n" +
+                        "}",
+                "COMPILATION error at [8:11-17]: The unpivot() name column name 'country' collides with an existing pass-through column"
+        );
+    }
+
+    private void assertUnpivotResultType(Pair<PureModelContextData, PureModel> result, String functionName)
+    {
+        SimpleFunctionExpression s = (SimpleFunctionExpression) result.getTwo().getConcreteFunctionDefinition_safe(functionName)._expressionSequence().getOnly();
+        RelationType<?> relType = (RelationType<?>) s._genericType()._typeArguments().getOnly()._rawType();
+
+        MutableList<String> columnNames = relType._columns().collect(c -> c._name()).toList();
+        Assert.assertEquals(Lists.mutable.with("country", "amount", "quarter"), columnNames);
+
+        MutableList<String> columnTypes = relType._columns().collect(c -> c._classifierGenericType()._typeArguments().getLast()._rawType()._name()).toList();
+        Assert.assertEquals(Lists.mutable.with("String", "Integer", "String"), columnTypes);
+    }
+
     @Test
     public void testMultiplicityInferenceForProjectGraphToRelation()
     {

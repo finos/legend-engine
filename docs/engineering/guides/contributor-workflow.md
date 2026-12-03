@@ -232,6 +232,13 @@ against a sandbox environment if one is available.
 
 ---
 
+For the relational store specifically — adding a new SQL-shaped feature such as a pivot,
+window frame, qualify clause, or CTE, spanning both `legend-pure` and `legend-engine` — see
+the dedicated [Adding a Relational/SQL Feature](adding-relational-sql-features.md) guide,
+which is grounded in the actual multi-year commit history for `pivot()`.
+
+---
+
 ## 4. General Contribution Tips
 
 ### Before opening a PR

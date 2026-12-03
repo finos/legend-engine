@@ -22,6 +22,12 @@ function  meta::analytics::lineage::tests::relation::pivot():Relation<Any>[1]
                 
 }
 ###Pure
+function  meta::analytics::lineage::tests::relation::unpivot():Relation<Any>[1]
+{
+  #>{meta::analytics::lineage::tests::db.personTable}#->select(~[FIRSTNAME,AGE,ADDRESSID])->unpivot(~[AGE, ADDRESSID], ~amount, ~quarter);
+
+}
+###Pure
 function  meta::analytics::lineage::tests::relation::olapWindow():Relation<Any>[1]
 {
 #>{meta::analytics::lineage::tests::db.personTable}#->select(~[LASTNAME,AGE])->extend(over(~LASTNAME), ~newCol:{p,w,r|$r.AGE}:y|$y->plus())->distinct();

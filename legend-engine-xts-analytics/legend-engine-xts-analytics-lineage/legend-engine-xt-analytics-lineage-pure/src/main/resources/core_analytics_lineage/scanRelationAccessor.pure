@@ -139,6 +139,28 @@ function meta::analytics::lineage::property::relation::scanRelations::pivotLinea
 
 }
 
+function meta::analytics::lineage::property::relation::scanRelations::unpivotLineageColumns(fe:FunctionExpression[1], incomingState:ScannerState[1]):ScannerState[1]
+{
+   let measureNames = $fe.parametersValues->at(1)->extractColSpecColumns($incomingState.vars);
+   let valueName = $fe.parametersValues->at(2)->extractColSpecColumns($incomingState.vars)->toOne();
+   let nameName = $fe.parametersValues->at(3)->extractColSpecColumns($incomingState.vars)->toOne();
+   let measureSources = $incomingState.lineageColumn->filter(c|$c.name->in($measureNames));
+   let pCols = $incomingState.lineageColumn->filter(c|!$c.name->in($measureNames))->map(l|^$l(scope=$fe.func.name));
+   // $measureSources can be empty even when $measureNames isn't -- the incoming lineage state is a
+   // best-effort upstream trace, not type-checked the way the unpivot() call itself is, so a declared
+   // measure name with no matching entry in $incomingState.lineageColumn (incomplete upstream lineage,
+   // a casing mismatch) is a real, reachable case, not just a theoretical one.
+   if($measureSources->isEmpty(),
+      | $incomingState,
+      | let ownerID = $measureSources->at(0).ownerID;
+        let valueColumn = $fe.genericType.typeArguments->at(0).rawType->cast(@meta::pure::metamodel::relation::RelationType<Any>).columns->filter(c|$c.name->toOne() == $valueName)->first();
+        let valueType = $valueColumn.classifierGenericType.typeArguments->at(1).rawType.name;
+        let valueCol = ^LineageProperty(ownerID=$ownerID, dataType=if($valueType->isEmpty(), |$measureSources->at(0).dataType, |$valueType->toOne()), propertyType=PropertyType.RELATION, name=$valueName, scope=$fe.func.name, sourceProperties=$measureSources);
+        let nameCol = ^LineageProperty(ownerID=$ownerID, dataType='String', propertyType=PropertyType.RELATION, name=$nameName, scope=$fe.func.name, sourceProperties=$measureSources);
+        ^$incomingState(lineageColumn=$pCols->concatenate([$valueCol, $nameCol]));
+   );
+}
+
 function meta::analytics::lineage::property::relation::scanRelations::extractQueryColumnsAtParam(fe:FunctionExpression[1], param:Integer[1],incomingState:ScannerState[1]):LineageProperty[*]
 {
  meta::analytics::lineage::property::relation::scanRelations::extractQueryColumnsAtParam($fe,$param,$incomingState,$incomingState);

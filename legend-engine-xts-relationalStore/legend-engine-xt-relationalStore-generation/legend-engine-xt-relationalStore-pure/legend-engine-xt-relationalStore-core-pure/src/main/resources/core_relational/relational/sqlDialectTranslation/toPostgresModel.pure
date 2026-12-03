@@ -111,6 +111,7 @@ function meta::relational::functions::toPostgresModel::convertElement(r:Relation
         t:TableFunctionParamPlaceHolder[1] |  fail('SQL Dialect translation for TableFunctionParamPlaceHolder not supported yet!'); literal(1);,
         js:meta::relational::metamodel::operation::JoinStrings[1]|                    convertJoinStrings($js, $state);,
         u:meta::relational::metamodel::relation::UnionAll[1]|                         convertSetOperation($u, $state, false, {l, r, d| ^meta::external::query::sql::metamodel::Union(left = $l, right = $r, distinct = $d)});,
+        u:meta::relational::functions::pureToSqlQuery::metamodel::Unpivot[1]|         convertUnpivot($u, $state);,
         u:meta::relational::metamodel::relation::Union[1]|                            convertSetOperation($u, $state, true, {l, r, d| ^meta::external::query::sql::metamodel::Union(left = $l, right = $r, distinct = $d)});,
         e:meta::relational::metamodel::relation::ExceptAll[1]|                        convertSetOperation($e, $state, false, {l, r, d| ^meta::external::query::sql::metamodel::Except(left = $l, right = $r, distinct = $d)});,
         e:meta::relational::metamodel::relation::Except[1]|                           convertSetOperation($e, $state, true, {l, r, d| ^meta::external::query::sql::metamodel::Except(left = $l, right = $r, distinct = $d)});,
@@ -124,6 +125,32 @@ function meta::relational::functions::toPostgresModel::convertElement(r:Relation
         c:meta::relational::metamodel::relation::CommonTableExpressionReference[1]|   ^meta::external::query::sql::metamodel::Table(name = qualifiedName($c.name));
       ]
     )->toOneMany()
+  );
+}
+
+// H2 only ever reaches `unpivot()` through this SDT path (useDialectTranslation routes every
+// SelectSQLQuery here on H2, never through dbExtension.pure's legacy framework). Conversion is
+// dialect-agnostic and must not decide a rendering *strategy* (see
+// docs/engineering/architecture/sql-dialect-translation.md principle 1) -- so unlike this function's
+// first version, this keeps `unpivot()` an explicit, named node (UnpivotedRelation) in the
+// Postgres-model AST, exactly mirroring how PivotedRelation is built immediately below for `pivot`,
+// rather than unwinding it into a UnionAll/SelectSQLQuery tree here at conversion time. The
+// per-measure decomposition still happens -- mirroring the legacy framework's own
+// buildUnpivotDecomposition -- but one layer later, inside unpivotedRelationProcessor_default's
+// NodeProcessor (sqlDialectExtensionDefaults.pure), which is what keeps a future native-UNPIVOT
+// dialect override possible.
+function <<access.private>> meta::relational::functions::toPostgresModel::convertUnpivot(u:meta::relational::functions::pureToSqlQuery::metamodel::Unpivot[1], state:ModelConversionState[1]):Node[1]
+{
+  let newState = ^$state(isRootSelect = false);
+  ^UnpivotedRelation(
+    relation = $u.sourceRelation->convertElement($newState)->cast(@meta::external::query::sql::metamodel::Relation),
+    passThroughColumns = $u.passThroughColumns->map(c | $c->convertElementToExpression($newState)),
+    passThroughNames = $u.passThroughColumns->cast(@TableAliasColumn).column.name,
+    measureColumns = $u.measureColumns->map(c | $c->convertElementToExpression($newState)),
+    measureNames = $u.measureNames,
+    valueAlias = $u.valueAlias,
+    nameAlias = $u.nameAlias,
+    includeNulls = $u.includeNulls
   );
 }
 

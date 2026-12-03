@@ -467,6 +467,14 @@ The other dialects are fully implemented and conformance-tested but **dormant** 
 execution — reachable through `relOpToString` and the SDT runners. Read "this dialect works" as "it
 passes SDT", not "it serves production traffic".
 
+This gate is specific to **mapped execution** (a query routed through a `Mapping`/`Store`/
+`Class`) — it says nothing about a Relation function called directly (`rel->myFunction(...)`,
+no `Mapping` involved). That path is dispatched by `pureToSqlQuery.pure` independent of
+`useDialectTranslation`, and goes through SDT's `NodeProcessor` lookup for **every** dialect
+that registers an SDT extension, not just H2. A new Relation function is "dormant" on a given
+dialect only until that dialect's own SDT node-processor map is wired for it — not until that
+dialect passes this `useDialectTranslation` check, which never applies to it at all.
+
 ---
 
 ## 10. Testing
@@ -557,6 +565,38 @@ and let the conformance suite tell you what diverges.
 **A new cross-dialect semantic:** follow §8. Declare the fact on `SqlDialect`, put the decision in
 one shared helper next to the default processor, add dialect-agnostic SDTs. Resist encoding it in
 `toPostgresModel` — that breaks principle 1 and makes shared conformance tests inexpressible.
+
+### Adding a new node type (not a function)
+
+The steps above are for a new `SqlFunction` — not everything is one. Some Pure operators are
+structural (a new shape of `Relation`/`Expression`, not a call that maps to an existing AST
+pattern) and need a brand-new Postgres-model node type in `metamodel_extensions.pure` instead.
+This path is under-documented relative to §11's function path, and the one prior precedent
+(`PivotedRelation`) never actually finished it — worth reading as a cautionary tale, not a
+worked reference.
+
+1. **Declare the node**, extending the correct level of the existing hierarchy — a FROM-position
+   relation reference (`Relation` directly, like `AliasedRelation`/`LateralRelation`/`Join`/
+   `PivotedRelation`) is a different structural role from a complete query body
+   (`QueryBody`/`SetOperation` and their subtypes `QuerySpecification`/`Union`/etc.). Picking the
+   wrong level misrepresents what the node actually is and can force fields (e.g. `SetOperation`'s
+   binary `left`/`right`) that don't semantically apply.
+2. **Build it structurally in `toPostgresModel.pure`'s conversion**, via the existing
+   `convertElement`/`convertElementToExpression` helpers — do not decompose/unwind the new shape
+   into other node types at conversion time just because that's how you plan to render it by
+   default. Conversion should record *what the operator is*; rendering strategy is a separate
+   concern (next step). Unwinding early throws away the information a future native-rendering
+   override would need to detect the shape at all.
+3. **Write a `NodeProcessor<YourNewType>`** — in `defaults/sqlDialectExtensionDefaults.pure` if
+   it's a genuinely portable default, or directly in one dialect's own `<dialect>SqlDialect.pure`
+   if it only ever makes sense for that dialect (as with `SemiStructuredArrayFlatten`'s H2-only
+   processor). **There is no single shared registration point** — each dialect's `SqlDialect`
+   builds its own `nodeProcessors` map from its own hand-maintained list of
+   `..._default()`/`..._for<Dialect>()` calls. A default declared in
+   `sqlDialectExtensionDefaults.pure` does nothing on its own: add it to **every** dialect file's
+   own list (today: postgres, h2, duckdb, memsql, snowflake), or that dialect silently has zero
+   coverage — exactly how `PivotedRelation` ended up permanently unimplemented.
+4. Cover it with a test per §12's directive below — ideally an SDT.
 
 ---
 

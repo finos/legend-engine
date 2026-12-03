@@ -61,6 +61,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::snowf
       joinProcessor = meta::relational::functions::sqlQueryToString::snowflake::processJoinForSnowflake_JoinTreeNode_1__DbConfig_1__Format_1__Extension_MANY__String_1_,
       joinStringsProcessor = processJoinStringsOperationForSnowflake_JoinStrings_1__SqlGenerationContext_1__String_1_,
       selectSQLQueryProcessor = processSelectSQLQueryForSnowflake_SelectSQLQuery_1__SqlGenerationContext_1__Boolean_1__String_1_,
+      unpivotProcessor = processUnpivotForSnowflake_Unpivot_1__SqlGenerationContext_1__String_1_,
       schemaIdentifierToString = meta::relational::functions::sqlQueryToString::snowflake::schemaIdentifierToString_String_1__DbConfig_1__String_1_,
       identifierProcessor = processIdentifierWithDoubleQuotes_String_1__DbConfig_1__String_1_,
       dynaFuncDispatch = $dynaFuncDispatch,
@@ -718,6 +719,17 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::snowf
   ' ' + $format.separator + 'for ' + $pivotColumnName +
   ' ' + $format.separator + 'in (' + $processedStaticPivotValues + '))' +
   ' ' + $format.separator + 'as pivot_result(' + $pivotSelectColumns + ')';
+}
+
+// Snowflake's documented UNPIVOT grammar is the same ANSI form DuckDB supports, but with no
+// INCLUDE NULLS equivalent (like SQL Server's -- Oracle is the exception among ANSI-UNPIVOT
+// dialects here, per its own documentation) -- unverified against a live instance (no local
+// Snowflake credentials in this checkout), so an `includeNulls=true` request falls back to the
+// portable default here rather than risk silently dropping rows on an unconfirmed native-syntax
+// assumption.
+function <<access.private>> meta::relational::functions::sqlQueryToString::snowflake::processUnpivotForSnowflake(u:Unpivot[1], sgc:SqlGenerationContext[1]):String[1]
+{
+  processNativeAnsiUnpivot($u, $sgc, false, false, '"');
 }
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::snowflake::processJoinTreeNodeWithLateralJoinForSnowflake(j:JoinTreeNode[1], dbConfig : DbConfig[1], format:Format[1], extensions:Extension[*]):String[1]

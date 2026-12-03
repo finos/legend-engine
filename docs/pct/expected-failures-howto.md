@@ -73,6 +73,12 @@ Each adapter names its manifest directory with a `PCT.manifestDirectory` tag, so
 one too. See [Running manifests in Pure IDE Light and the LSP](running-manifests.md) for the
 repository paths, test scopes, and the Surveyor calls that run a manifest with its expected failures.
 
+**Don't confuse this with the generated `pct-reports/*.json` files** under each PCT module's
+`target/classes/pct-reports/` — those are build output (gitignored, under `**/target`), a
+per-run pass/fail snapshot regenerated on every build. The manifest under `src/main/resources`
+is the only one that's tracked and the only one you ever hand-edit; there is nothing to update
+in `target/` regardless of how a test run turns out.
+
 ### The Manifest Format
 
 A manifest file looks like this:

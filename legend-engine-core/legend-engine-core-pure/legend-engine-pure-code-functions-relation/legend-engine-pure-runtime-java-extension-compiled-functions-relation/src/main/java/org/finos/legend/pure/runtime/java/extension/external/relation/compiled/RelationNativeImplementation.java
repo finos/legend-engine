@@ -844,6 +844,102 @@ public class RelationNativeImplementation
         }
     }
 
+    public static <T> Relation<? extends Object> unpivot(Relation<? extends T> rel, ColSpecArray<?> measures, ColSpec<?> value, ColSpec<?> name, ExecutionSupport es)
+    {
+        return unpivot(rel, Lists.mutable.withAll(measures._names()), value._name(), name._name(), false, es);
+    }
+
+    public static <T> Relation<? extends Object> unpivot(Relation<? extends T> rel, ColSpecArray<?> measures, ColSpec<?> value, ColSpec<?> name, boolean includeNulls, ExecutionSupport es)
+    {
+        return unpivot(rel, Lists.mutable.withAll(measures._names()), value._name(), name._name(), includeNulls, es);
+    }
+
+    public static <T> Relation<? extends Object> unpivot(Relation<? extends T> rel, ColSpec<?> measure, ColSpec<?> value, ColSpec<?> name, ExecutionSupport es)
+    {
+        return unpivot(rel, Lists.mutable.with(measure._name()), value._name(), name._name(), false, es);
+    }
+
+    public static <T> Relation<? extends Object> unpivot(Relation<? extends T> rel, ColSpec<?> measure, ColSpec<?> value, ColSpec<?> name, boolean includeNulls, ExecutionSupport es)
+    {
+        return unpivot(rel, Lists.mutable.with(measure._name()), value._name(), name._name(), includeNulls, es);
+    }
+
+    private static <T> Relation<? extends Object> unpivot(Relation<? extends T> rel, MutableList<String> measureCols, String valueColName, String nameColName, boolean includeNulls, ExecutionSupport es)
+    {
+        // The Alloy compiler (ValueSpecificationBuilder.processColSpecArray) rejects an empty `~[]`
+        // literal at compile time, but that guard is legend-engine-side only -- legend-pure's own M3
+        // grammar (AntlrContextToM3CoreInstance) parses `~[]` into a zero-column colSpecArray() call with
+        // no error, so a .pure source file compiled by M3 (PCT tests, the Pure IDE) can still reach this
+        // native with an empty measureCols. Fail clearly here rather than leave `result` null below.
+        if (measureCols.isEmpty())
+        {
+            throw new PureExecutionException("unpivot() requires at least one measure column");
+        }
+
+        ProcessorSupport ps = ((CompiledExecutionSupport) es).getProcessorSupport();
+        TestTDSCompiled tds = RelationNativeImplementation.getTDS(rel, es);
+
+        MutableList<String> passThroughColumns = tds.getColumnNames().reject(measureCols::contains);
+
+        // Mirrors the compiler's own MostCommonType.mostCommon (Handlers.java's UnpivotReturnInference),
+        // which widens across ALL measure columns, not just the first -- findBestCommonGenericType is the
+        // shared legend-pure m3 utility that call delegates to, so this stays consistent with the
+        // compile-time-advertised type without taking a dependency on the compiler module.
+        MutableList<GenericType> measureColumnTypes = measureCols.collect(tds.getPureTypesByColumnName()::get);
+        GenericType valueColumnType = (GenericType) org.finos.legend.pure.m3.navigation.generictype.GenericType.findBestCommonGenericType(measureColumnTypes.collect(t -> t), true, false, ps);
+        org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.multiplicity.Multiplicity valueColumnMultiplicity = (org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.multiplicity.Multiplicity) Multiplicity.newMultiplicity(0, 1, ps);
+
+        // Integer and Float/Decimal measures only unify at Number (they aren't subtypes of one another --
+        // see m3.pure's primitive type hierarchy), so widening the declared type alone isn't enough: a
+        // Number-typed column must also hold a uniform Java representation (Double, matching TestTDS's own
+        // CSV-reading precedent for Number columns), or row-by-row comparisons downstream (e.g.
+        // tdsEquivalent.pure) hit a raw Long where they expect a Double.
+        boolean valueNeedsNumberWidening = valueColumnType._rawType() == _Package.getByUserPath(M3Paths.Number, ps);
+
+        Column<?, ?> nameTypeColumn = _Column.getColumnInstance(nameColName, false, "String", (org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.multiplicity.Multiplicity) Multiplicity.newMultiplicity(1, 1, ps), null, ps);
+        GenericType nameColumnType = _Column.getColumnType(nameTypeColumn);
+        org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.multiplicity.Multiplicity nameColumnMultiplicity = _Column.getColumnMultiplicity(nameTypeColumn);
+
+        long rowCount = tds.getRowCount();
+        TestTDS result = null;
+        for (String measureCol : measureCols)
+        {
+            TestTDS measureTds = tds.select(passThroughColumns);
+
+            Object[] valueData = new Object[(int) rowCount];
+            Object[] nameData = new Object[(int) rowCount];
+            for (int i = 0; i < rowCount; i++)
+            {
+                Object rawValue = tds.getValue(measureCol, i);
+                valueData[i] = (valueNeedsNumberWidening && rawValue instanceof Number) ? ((Number) rawValue).doubleValue() : rawValue;
+                nameData[i] = measureCol;
+            }
+
+            measureTds.addColumn(valueColName, valueColumnType, valueColumnMultiplicity, valueData);
+            measureTds.addColumn(nameColName, nameColumnType, nameColumnMultiplicity, nameData);
+
+            result = (result == null) ? measureTds : result.concatenate(measureTds);
+        }
+
+        if (!includeNulls && result != null)
+        {
+            MutableIntSet rowsToDrop = new IntHashSet();
+            for (int i = 0; i < result.getRowCount(); i++)
+            {
+                if (result.getValue(valueColName, i) == null)
+                {
+                    rowsToDrop.add(i);
+                }
+            }
+            if (!rowsToDrop.isEmpty())
+            {
+                result = result.drop(rowsToDrop);
+            }
+        }
+
+        return new TDSContainer((TestTDSCompiled) result, ps);
+    }
+
     public static <T> Long write(Relation<? extends T> rel, RelationElementAccessor<? extends T> relationElementAccessor, ExecutionSupport es)
     {
         ProcessorSupport ps = ((CompiledExecutionSupport) es).getProcessorSupport();
