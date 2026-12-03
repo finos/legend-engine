@@ -1,0 +1,76 @@
+name: pewter-saltworks-digest
+title: "Pewter Saltworks Digest — Model-To-Model Digest Of Pan Inspections Chained Onto The Relational Store"
+description: |
+  The digest layer over the pan-inspection ledger of `pewter-saltworks`. A model-to-model mapping
+  builds one flat digest row per pan inspection from the relational inspection class, chained onto
+  the relational store by a `ModelChainConnection` bound to `ModelStore` in the runtime, so
+  execution runs digest → model-to-model → relational.
+
+  The digest properties are the ones a reporting consumer asks of such a ledger. Most are single
+  hops over embedded blocks and the two movement sets, reached through `toOne()`. The registers are
+  read with a dated navigation, `panRecord(%2024-05-20)`, across the association implementations.
+  Four properties read the JSON note columns through the binding and choose a message format by
+  testing the document's `@type` and casting to the matching subtype, so one branch reads a gauge
+  note and the other a log note, in both the note and the posting block. The log branch reads the
+  posting block's comment array and concatenates it with `joinStrings`, and does so for two
+  separate properties.
+
+  This is the regression for a plan-generation failure in which that last shape, `joinStrings` over
+  a semi-structured array reached through a join (the note-posting join) in a model-to-model chain,
+  lost the posting join from the query, so alias renaming failed with "<table alias> not found".
+  The same expression on the relational mapping directly never failed, and nor did the array
+  accessors `at`, `first` and `last`, which is why nothing caught it.
+
+  `InspectionDigestTdsService` projects all eighteen digest properties as a TabularDataSet, the
+  form the failure was reported in. The harness executes TabularDataSet services on H2, which cannot
+  run the array lambdas, so that service has no test suite and is covered by plan generation, which
+  is where the failure arose. `InspectionDigestRelationService` is the relation projection, executed
+  on DuckDB against the shared consumer data, and asserts the joined strings and both note formats.
+
+modelSources:
+  model:
+    root: pewter-saltworks
+    files:
+      - digest/connection/DigestConnections.pure
+      - digest/domain/DigestDomain.pure
+      - digest/mapping/DigestMapping.pure
+      - digest/runtime/DigestRuntime.pure
+      - digest/service/DigestServices.pure
+  dependencies:
+    - source: pewter-saltworks.emit.yaml
+features:
+  - execution:data-element
+  - execution:plan-generation
+  - execution:service
+  - execution:service-test
+  - execution:shared-test-data
+  - grammar:milestoned-property-call
+  - mapping:m2m-chained-relational
+  - mapping:m2m-conditional-transform
+  - mapping:m2m-subtype-dispatch
+  - mapping:m2m-transform
+  - mapping:relational-binding-backed-property
+  - milestoning:business-snapshot
+  - query:conditional-projection
+  - query:project
+  - query:subtype-cast
+  - scaffolding:class
+  - scaffolding:m2m-mapping
+  - scaffolding:model-chain-connection
+  - scaffolding:relational-connection
+  - scaffolding:runtime
+  - store:relational-semistructured-array-functions
+  - store:relational-semistructured-binding
+  - store:relational-semistructured-flatten
+stores:
+  - relational
+complexity: advanced
+tags:
+  - m2m
+  - model-chain
+  - semi-structured
+  - binding
+  - subtype-dispatch
+  - join-strings
+  - regression
+  - duckdb

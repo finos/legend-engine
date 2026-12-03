@@ -1,0 +1,80 @@
+name: pewter-saltworks
+title: "Pewter Saltworks — Pan Inspection Ledger With Embedded Sets, Cross-Store Joins And Business-Dated Registers"
+description: |
+  A non-financial coastal salt-works. A store of pan inspections carries the brine and salt
+  movements logged against each evaporation pan, a review table for each inspection, and the
+  field-note and note-posting tables whose payload columns hold JSON documents. A second store
+  holds the pan and salt-item registers, which are business-dated snapshots. A third store
+  includes both and adds the joins between inspections and registers (an integer-parsed pan key
+  and an item key), so the inspection store and the registers each keep their own mapping and
+  only the consumer mapping crosses them.
+
+  The inspection mapping is the shape ledger-style models take. The inspection identifier, pan
+  reference and crew reference are embedded blocks. The brine and salt movements are separate set
+  implementations of the same table, reached through self-joins and addressed by set id, and the
+  salt movement derives its item key by converting a number to text while the brine movement pins
+  literals. An enumeration mapping translates stored codes, and another turns a literal into the
+  identifier kind. The primary key pairs the inspection id with a quoted lower-case batch column.
+  The note payload columns are parsed through one external-format binding whose abstract message
+  class has subtypes, so a document may be read as either note format.
+
+  The consumer mapping includes the inspection and registry mappings with the inspection store
+  substituted for the consumer store, and implements the two associations that reach the dated
+  registers. `PanBrineTotalsService` is a parameterised group-by over crews using the `in`
+  operator, executed against H2 with shared test data. The semi-structured read path is covered by
+  the digest descriptor of this project.
+
+modelSources:
+  model:
+    root: pewter-saltworks
+    files:
+      - binding/NoteBinding.pure
+      - connection/Connections.pure
+      - data/SaltData.pure
+      - domain/SaltDomain.pure
+      - mapping/ConsumerMapping.pure
+      - mapping/InspectionMapping.pure
+      - mapping/RegistryMapping.pure
+      - runtime/Runtimes.pure
+      - service/InspectionServices.pure
+      - store/SaltStores.pure
+features:
+  - execution:data-element
+  - execution:service
+  - execution:service-parameter
+  - execution:service-test
+  - execution:shared-test-data
+  - grammar:association
+  - grammar:class-temporal-stereotype
+  - grammar:enumeration
+  - mapping:enumeration-mapping
+  - mapping:mapping-include-store-substitution
+  - mapping:relational-association-implementation
+  - mapping:relational-binding-backed-property
+  - mapping:relational-embedded
+  - mapping:relational-literal
+  - mapping:relational-primary-key
+  - mapping:relational-property-mapping-implementation
+  - milestoning:business-snapshot
+  - query:group-by
+  - query:membership-test
+  - scaffolding:class
+  - scaffolding:relational-connection
+  - scaffolding:relational-mapping
+  - scaffolding:relational-store
+  - scaffolding:runtime
+  - store:relational-cross-store-join
+  - store:relational-self-join
+  - store:relational-store-include
+stores:
+  - relational
+complexity: advanced
+tags:
+  - h2
+  - embedded
+  - self-join
+  - store-include
+  - cross-store-join
+  - enumeration-mapping
+  - business-snapshot
+  - binding
