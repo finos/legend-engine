@@ -307,6 +307,12 @@ function <<access.private>> meta::external::language::java::transform::processFu
    let result = $fe.func->match([
       {p:Property<Nil,Any|*>[1] |
          print(if($debug.debug,|$debug.space+'Property: \''+($fe.func.name->toOne())+'\'\n',|''));
+         let elementLiteral = $params->at(0)->packageableElementLiteral();
+         assert($elementLiteral->isEmpty() || !($p.name == 'name' && $p.owner->in([meta::pure::metamodel::ModelElement, meta::pure::metamodel::type::Type])),
+                {|
+                   let path = $elementLiteral->toOne()->elementToPath();
+                   'Accessing \'name\' on the element ' + $path + ' is not supported' + if($elementLiteral->toOne()->instanceOf(meta::pure::metamodel::type::Class), | ', use ' + $path + '->simpleClassName() instead', | '');
+                });
          let src  = $params->at(0)->generateJava($conventions, $debug->indent());
          if ($p.owner == meta::pure::functions::collection::Pair,
             | let methodName = if($p.name->toOne() == 'first', |'getOne', |'getTwo');
@@ -343,6 +349,19 @@ function <<access.private>> meta::external::language::java::transform::processFu
    ]);
 
    $result->debugAndReturn($debug);
+}
+
+function <<access.private>> meta::external::language::java::transform::packageableElementLiteral(vs: ValueSpecification[1]):PackageableElement[0..1]
+{
+   $vs->match([
+      {i:InstanceValue[1] |
+         if ($i.values->size() == 1 && $i.values->toOne()->instanceOf(PackageableElement),
+            | $i.values->toOne()->cast(@PackageableElement),
+            | []
+         );
+      },
+      {a:Any[1] | []}
+   ]);
 }
 
 function <<access.private>> meta::external::language::java::transform::processConcreteFunctionExpression(fe: FunctionExpression[1], conventions: Conventions[1], debug: meta::pure::tools::DebugContext[1]):Code[1]

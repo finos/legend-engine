@@ -2212,6 +2212,7 @@ public class Handlers
         register("meta::pure::functions::meta::id_Any_1__String_1_", "id", true, ps -> res("String", "one"));
         register("meta::pure::functions::meta::typePath_Any_1__String_1_", "typePath", false, ps -> res("String", "one"));
         register("meta::pure::functions::meta::typeName_Any_1__String_1_", "typeName", false, ps -> res("String", "one"));
+        register("meta::pure::functions::meta::simpleClassName_Class_1__String_1_", "simpleClassName", false, ps -> res("String", "one"));
 
         register("meta::pure::functions::meta::type_Any_MANY__Type_1_", "type", false, ps -> res("meta::pure::metamodel::type::Type", "one"));
         register("meta::pure::functions::lang::compare_T_1__T_1__Integer_1_", "compare", true, ps -> res("Integer", "one"));

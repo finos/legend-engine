@@ -1,0 +1,48 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class demo::m2m::simpleClassName::Src { code: String[1]; }
+Class demo::m2m::simpleClassName::European { }
+Class demo::m2m::simpleClassName::American { }
+Class demo::m2m::simpleClassName::Out { style: String[0..1]; }
+
+###Mapping
+Mapping demo::m2m::simpleClassName::m
+(
+  demo::m2m::simpleClassName::Out: Pure
+  {
+    ~src demo::m2m::simpleClassName::Src
+    style: if($src.code == 'E', | demo::m2m::simpleClassName::European->simpleClassName(), | demo::m2m::simpleClassName::American->simpleClassName())
+  }
+)
+
+###Runtime
+Runtime demo::m2m::simpleClassName::rt
+{
+  mappings: [ demo::m2m::simpleClassName::m ];
+  connections: [ ModelStore: [ c1: #{ JsonModelConnection { class: demo::m2m::simpleClassName::Src; url: 'data:application/json,%5B%7B%22code%22%3A%22E%22%7D%2C%7B%22code%22%3A%22A%22%7D%5D'; } }# ] ];
+}
+
+###Service
+Service demo::m2m::simpleClassName::svc
+{
+  pattern: '/simpleClassName'; owners: [ 'test' ]; documentation: 'Names of class literals through simpleClassName()'; autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {| demo::m2m::simpleClassName::Out.all()->graphFetch(#{demo::m2m::simpleClassName::Out{style}}#)->serialize(#{demo::m2m::simpleClassName::Out{style}}#)->from(demo::m2m::simpleClassName::m, demo::m2m::simpleClassName::rt)};
+  }
+  testSuites: [ testSuite_1: { data: [] tests: [ test_1: { serializationFormat: PURE; parameters: [ ]
+    asserts: [ a1: EqualToJson #{ expected: ExternalFormat #{ contentType: 'application/json'; data: '[{"style":"European"},{"style":"American"}]'; }#; }# ] } ] } ]
+}

@@ -477,6 +477,7 @@ meta::pure::functions::meta::enumValues_Enumeration_1__T_MANY_
 meta::pure::functions::meta::id_Any_1__String_1_
 meta::pure::functions::meta::instanceOf_Any_1__Type_1__Boolean_1_
 meta::pure::functions::meta::newUnit_Unit_1__Number_1__Any_1_
+meta::pure::functions::meta::simpleClassName_Class_1__String_1_
 meta::pure::functions::meta::typeName_Any_1__String_1_
 meta::pure::functions::meta::typePath_Any_1__String_1_
 meta::pure::functions::meta::type_Any_MANY__Type_1_
