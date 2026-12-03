@@ -463,6 +463,59 @@ public class TestM2MGrammarCompileAndExecute
         assertEquals("{\"builder\":{\"_type\":\"json\"},\"values\":{\"count\":10}}", json);
     }
 
+    private static final String SIMPLE_CLASS_NAME_MODEL = "" +
+            "Class test::Src\n" +
+            "{\n" +
+            "   code : String[1];\n" +
+            "}\n" +
+            "Class test::European\n" +
+            "{\n" +
+            "}\n" +
+            "Class test::Tgt\n" +
+            "{\n" +
+            "   style : String[0..1];\n" +
+            "}\n" +
+            "\n" +
+            "###Mapping\n" +
+            "Mapping test::TestMapping\n" +
+            "(\n" +
+            "   *test::Tgt : Pure\n" +
+            "   {\n" +
+            "     ~src test::Src\n" +
+            "     style : if($src.code == 'E', | %s, | [])\n" +
+            "   }\n" +
+            ")\n";
+
+    @Test
+    public void testM2MSimpleClassName() throws IOException
+    {
+        String json = responseAsString(runTest(simpleClassNameInput("test::European->simpleClassName()")));
+        assertEquals("{\"builder\":{\"_type\":\"json\"},\"values\":{\"style\":\"European\"}}", json);
+    }
+
+    @Test
+    public void testM2MClassLiteralNamePropertyIsRejected()
+    {
+        Response result = execute(simpleClassNameInput("test::European.name"));
+        String body = responseBody(result);
+        assertNotEquals(200, result.getStatus());
+        assertTrue(body, body.contains("use test::European->simpleClassName() instead"));
+    }
+
+    private ExecuteInput simpleClassNameInput(String styleExpression)
+    {
+        ClassInstance fetchTree = rootGFT("test::Tgt", propertyGFT("style"));
+
+        ExecuteInput input = new ExecuteInput();
+        input.clientVersion = "vX_X_X";
+        input.model = PureGrammarParser.newInstance().parseModel(String.format(SIMPLE_CLASS_NAME_MODEL, styleExpression));
+        input.mapping = "test::TestMapping";
+        input.function = lambda(apply(SERIALIZE, apply(GRAPH_FETCH, apply(GET_ALL, clazz("test::Tgt")), fetchTree), fetchTree));
+        input.runtime = runtimeValue(jsonModelConnection("test::Src", "{\"code\":\"E\"}"));
+        input.context = context();
+        return input;
+    }
+
     @Test
     public void testM2MNestedLambdaParamNameCollidingWithCalleeFunctionParam() throws IOException
     {
