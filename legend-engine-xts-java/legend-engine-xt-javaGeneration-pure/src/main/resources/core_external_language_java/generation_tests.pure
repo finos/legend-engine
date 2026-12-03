@@ -16,32 +16,6 @@ import meta::external::language::java::factory::*;
 import meta::external::language::java::serialization::*;
 import meta::external::language::java::transform::*;
 
-function <<access.private>> meta::external::language::java::transform::generatedMethodBody(methodParameterNames: String[*]): String[1]
-{
-   let body = {| {t:String[1] | $t}}->cast(@LambdaFunction<Any>).expressionSequence->evaluateAndDeactivate();
-   $body->generateJavaMethodBody(newConventions([], []), javaObject(), $methodParameterNames, noDebug())->codeToString();
-}
-
-function <<test.Test>> meta::external::language::java::transform::lambdaParameterSharingNameWithMethodParameterIsRenamed():Boolean[1]
-{
-   assert(generatedMethodBody(['t'])->contains('t_1'));
-}
-
-function <<test.Test>> meta::external::language::java::transform::lambdaParameterNotSharingNameWithMethodParameterIsKept():Boolean[1]
-{
-   assertFalse(generatedMethodBody(['u'])->contains('t_1'));
-}
-
-function <<test.Test>> meta::external::language::java::transform::enumIsWrittenAsJavaObject():Boolean[1]
-{
-   assertEquals('Object', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, PureOne)->typeToString());
-}
-
-function <<test.Test>> meta::external::language::java::transform::enumListIsWrittenAsListOfJavaObject():Boolean[1]
-{
-   assertEquals('java.util.List<Object>', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, ZeroMany)->typeToString());
-}
-
 Class meta::external::language::java::transform::ElementLiteralTestClass
 {
 }
@@ -73,4 +47,30 @@ function <<test.Test>> meta::external::language::java::transform::simpleClassNam
 function <<test.Test>> meta::external::language::java::transform::otherFunctionsOfElementsRemainProhibited():Boolean[1]
 {
    assert(newConventions([], [])->isProhibitedFunction(meta::pure::functions::meta::elementToPath_PackageableElement_1__String_1_));
+}
+
+function <<access.private>> meta::external::language::java::transform::generatedMethodBody(methodParameterNames: String[*]): String[1]
+{
+   let body = {| {t:String[1] | $t}}->cast(@LambdaFunction<Any>).expressionSequence->evaluateAndDeactivate();
+   $body->generateJavaMethodBody(newConventions([], []), javaObject(), $methodParameterNames, noDebug())->codeToString();
+}
+
+function <<test.Test>> meta::external::language::java::transform::lambdaParameterSharingNameWithMethodParameterIsRenamed():Boolean[1]
+{
+   assert(generatedMethodBody(['t'])->contains('t_1'));
+}
+
+function <<test.Test>> meta::external::language::java::transform::lambdaParameterNotSharingNameWithMethodParameterIsKept():Boolean[1]
+{
+   assertFalse(generatedMethodBody(['u'])->contains('t_1'));
+}
+
+function <<test.Test>> meta::external::language::java::transform::enumIsWrittenAsJavaObject():Boolean[1]
+{
+   assertEquals('Object', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, PureOne)->typeToString());
+}
+
+function <<test.Test>> meta::external::language::java::transform::enumListIsWrittenAsListOfJavaObject():Boolean[1]
+{
+   assertEquals('java.util.List<Object>', newConventions([], [])->pureTypeToJavaType(meta::pure::metamodel::type::Enum, ZeroMany)->typeToString());
 }
