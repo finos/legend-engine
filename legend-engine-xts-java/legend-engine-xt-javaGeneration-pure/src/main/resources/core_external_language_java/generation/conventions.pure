@@ -1236,7 +1236,12 @@ function meta::external::language::java::transform::registerLibrary(conventions:
 
 function meta::external::language::java::transform::defaultProhibitedFunctions(extraProhibitedFunctions : Function<Any>[*]): Function<{Conventions[1],Function<Any>[1]->Boolean[1]}>[1]
 {
-   let prohibitedFunctions = [
+   // These take metamodel types, but library coders generate them, so the package rules below must not prohibit them
+   let allowedMetaFunctions = [
+      simpleClassName_Class_1__String_1_
+   ];
+
+   let prohibitedFunctions = $allowedMetaFunctions->map(f | pair($f, false))->concatenate([
       // Instances
       dynamicNew_Class_1__KeyValue_MANY__Any_1_,
       dynamicNew_Class_1__KeyValue_MANY__Function_$0_1$__Function_$0_1$__Any_$0_1$__Any_1_,
@@ -1299,7 +1304,7 @@ function meta::external::language::java::transform::defaultProhibitedFunctions(e
       meta::json::fromJsonNative_String_1__Class_1__JSONDeserializationConfig_1__T_1_,
       meta::json::parseJSON_String_1__JSONElement_1_,
       meta::json::toJsonBeta_Any_MANY__JSONSerializationConfig_1__String_1_
-   ]->concatenate($extraProhibitedFunctions)->map(f | pair($f, true))->newMap();
+   ]->concatenate($extraProhibitedFunctions)->map(f | pair($f, true)))->newMap();
 
    let manipulatesPackagesBlacklist = [
       'meta::pure::codestore',

@@ -31,3 +31,36 @@ function <<test.Test>> meta::external::language::java::transform::lambdaParamete
 {
    assertFalse(generatedMethodBody(['u'])->contains('t_1'));
 }
+
+Class meta::external::language::java::transform::ElementLiteralTestClass
+{
+}
+
+Profile meta::external::language::java::transform::ElementLiteralTestProfile
+{
+   stereotypes: [marker];
+}
+
+function <<test.Test>> meta::external::language::java::transform::nameOfClassLiteralIsRejected():Boolean[1]
+{
+   let nameOfLiteral = {| meta::external::language::java::transform::ElementLiteralTestClass.name}->cast(@LambdaFunction<Any>).expressionSequence->evaluateAndDeactivate()->toOne();
+   assertError(|$nameOfLiteral->generateJava(newConventions([], []), noDebug()),
+               'Accessing \'name\' on the element meta::external::language::java::transform::ElementLiteralTestClass is not supported, use meta::external::language::java::transform::ElementLiteralTestClass->simpleClassName() instead');
+}
+
+function <<test.Test>> meta::external::language::java::transform::nameOfNonClassElementLiteralIsRejected():Boolean[1]
+{
+   let nameOfLiteral = {| meta::external::language::java::transform::ElementLiteralTestProfile.name}->cast(@LambdaFunction<Any>).expressionSequence->evaluateAndDeactivate()->toOne();
+   assertError(|$nameOfLiteral->generateJava(newConventions([], []), noDebug()),
+               'Accessing \'name\' on the element meta::external::language::java::transform::ElementLiteralTestProfile is not supported');
+}
+
+function <<test.Test>> meta::external::language::java::transform::simpleClassNameIsNotProhibited():Boolean[1]
+{
+   assertFalse(newConventions([], [])->isProhibitedFunction(meta::pure::functions::meta::simpleClassName_Class_1__String_1_));
+}
+
+function <<test.Test>> meta::external::language::java::transform::otherFunctionsOfElementsRemainProhibited():Boolean[1]
+{
+   assert(newConventions([], [])->isProhibitedFunction(meta::pure::functions::meta::elementToPath_PackageableElement_1__String_1_));
+}

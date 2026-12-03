@@ -356,6 +356,11 @@ function <<test.Test>> meta::pure::functions::meta::tests::testTypeNameAndPath()
 
 }
 
+function <<test.Test>> meta::pure::functions::meta::tests::testSimpleClassName():Boolean[1]
+{
+  assertEquals('MyClass', meta::pure::functions::meta::tests::MyClass->simpleClassName());
+}
+
 function <<test.Test>> meta::pure::functions::meta::tests::testAllGeneralizations(): Boolean[1]
 {
   assertEquals(['Parent'], meta::pure::functions::meta::validGeneralizations(meta::pure::functions::meta::tests::packageA::Child)->map(t | $t.name));
