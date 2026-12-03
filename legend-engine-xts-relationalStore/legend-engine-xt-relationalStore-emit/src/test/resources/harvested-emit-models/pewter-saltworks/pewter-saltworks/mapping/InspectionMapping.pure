@@ -1,0 +1,158 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Mapping
+Mapping pewter::mapping::InspectionMapping
+(
+  pewter::salt::FlowDirection: EnumerationMapping DirectionMapping
+  {
+    INTAKE: ['IN'],
+    DISCHARGE: ['OUT']
+  }
+
+  pewter::salt::IdKind: EnumerationMapping IdKindMapping
+  {
+    INSPECTION: ['INSPECTION'],
+    FIELD_NOTE: ['FIELD_NOTE']
+  }
+
+  pewter::salt::ClassKind: EnumerationMapping ClassKindMapping
+  {
+    PRIMARY_GRADE: ['PRIMARY'],
+    BYPRODUCT: ['BYPRODUCT']
+  }
+
+  *pewter::salt::PanInspection: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION.INSPECTION_ID,
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION."batch_in_id"
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.PAN_INSPECTION
+    action: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.ACTION,
+    stage: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.STAGE,
+    inspectionId
+    (
+      identifier: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.INSPECTION_ID,
+      kind: EnumerationMapping IdKindMapping: 'INSPECTION',
+      version: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.INSPECTION_VERSION
+    ),
+    pan
+    (
+      system: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.PAN_SYSTEM,
+      panId: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.PAN_ID,
+      idType: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.PAN_ID_TYPE
+    ),
+    crew
+    (
+      system: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.CREW_SYSTEM,
+      crewId: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.CREW_ID,
+      acronym: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.CREW_ACRONYM
+    ),
+    brineMovement[pewter_salt_PanInspection, brineMovement]: [pewter::store::InspectionDb]@BrineMovement_SelfJoin,
+    saltMovement[pewter_salt_PanInspection, saltMovement]: [pewter::store::InspectionDb]@SaltMovement_SelfJoin,
+    review: [pewter::store::InspectionDb]@Inspection_Review,
+    fieldNote: [pewter::store::InspectionDb]@Inspection_FieldNote,
+    notePosting: [pewter::store::InspectionDb]@Inspection_NotePosting
+  }
+
+  *pewter::salt::BrineMovement[brineMovement]: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION.INSPECTION_ID,
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION."batch_in_id"
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.PAN_INSPECTION
+    amount: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.BRINE_VOLUME,
+    direction: EnumerationMapping DirectionMapping: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.BRINE_DIRECTION,
+    loggedOn: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.BRINE_LOGGED_ON,
+    settledOn: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.BRINE_SETTLED_ON,
+    item
+    (
+      itemId: 'BRINE',
+      system: 'INTERNAL'
+    )
+  }
+
+  *pewter::salt::SaltMovement[saltMovement]: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION.INSPECTION_ID,
+      [pewter::store::InspectionDb]SALT.PAN_INSPECTION."batch_in_id"
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.PAN_INSPECTION
+    amount: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_WEIGHT,
+    direction: EnumerationMapping DirectionMapping: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_DIRECTION,
+    loggedOn: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_LOGGED_ON,
+    settledOn: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_SETTLED_ON,
+    item
+    (
+      itemId: toString([pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_ITEM_ID),
+      system: [pewter::store::InspectionDb]SALT.PAN_INSPECTION.SALT_ITEM_SYSTEM
+    )
+  }
+
+  *pewter::salt::InspectionReview: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.INSPECTION_ID,
+      [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.REVIEW_RULE
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW
+    reviewRule: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.REVIEW_RULE,
+    releaseBrine: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.RELEASE_BRINE,
+    releaseSalt: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.RELEASE_SALT,
+    classification
+    (
+      kind: EnumerationMapping ClassKindMapping: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.CLASS_KIND,
+      value: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.CLASS_VALUE
+    ),
+    reviewDate: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.REVIEW_DATE,
+    processedTime: [pewter::store::InspectionDb]SALT.INSPECTION_REVIEW.PROCESSED_TIME
+  }
+
+  *pewter::salt::FieldNote: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.FIELD_NOTE.FIELD_NOTE_ID,
+      [pewter::store::InspectionDb]SALT.FIELD_NOTE.FIELD_NOTE_VERSION
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.FIELD_NOTE
+    identifier
+    (
+      identifier: [pewter::store::InspectionDb]SALT.FIELD_NOTE.FIELD_NOTE_ID,
+      kind: EnumerationMapping IdKindMapping: 'FIELD_NOTE',
+      version: [pewter::store::InspectionDb]SALT.FIELD_NOTE.FIELD_NOTE_VERSION
+    ),
+    message: Binding pewter::binding::NoteBinding : parseJson([pewter::store::InspectionDb]SALT.FIELD_NOTE.MESSAGE)
+  }
+
+  *pewter::salt::NotePosting: Relational
+  {
+    ~primaryKey
+    (
+      [pewter::store::InspectionDb]SALT.NOTE_POSTING.NOTE_POSTING_ID,
+      [pewter::store::InspectionDb]SALT.NOTE_POSTING.NOTE_POSTING_VERSION
+    )
+    ~mainTable [pewter::store::InspectionDb]SALT.NOTE_POSTING
+    postingId: [pewter::store::InspectionDb]SALT.NOTE_POSTING.NOTE_POSTING_ID,
+    posting: Binding pewter::binding::NoteBinding : parseJson([pewter::store::InspectionDb]SALT.NOTE_POSTING.POSTING_BLOCK),
+    extracted: Binding pewter::binding::NoteBinding : parseJson([pewter::store::InspectionDb]SALT.NOTE_POSTING.EXTRACTED_ATTRIBUTES)
+  }
+)

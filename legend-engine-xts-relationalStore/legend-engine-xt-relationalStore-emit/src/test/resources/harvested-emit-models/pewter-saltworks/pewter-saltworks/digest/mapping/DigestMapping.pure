@@ -1,0 +1,62 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Mapping
+Mapping pewter::mapping::DigestMapping
+(
+  include mapping pewter::mapping::ConsumerMapping
+
+  *pewter::digest::InspectionDigest: Pure
+  {
+    ~src pewter::salt::PanInspection
+    inspectionRef: $src.inspectionId.identifier,
+    panId: $src.pan.panId,
+    panName: $src.panRecord(%2024-05-20).panName,
+    stage: $src.stage,
+    crew: $src.crew.acronym,
+    brineVolume: $src.brineMovement->toOne().amount,
+    saltWeight: $src.saltMovement->toOne().amount,
+    saltItemKey: $src.saltMovement->toOne().item.itemId,
+    gradeFactor: $src.saltItem(%2024-05-20).gradeFactor,
+    reviewDate: $src.review->toOne().reviewDate,
+    classValue: $src.review->toOne().classification->toOne().value,
+    addedAt: $src.review->toOne().processedTime,
+    activityStamp: if(
+      $src.fieldNote->toOne().message.'@type' == 'GaugeNote',
+      |$src.fieldNote->toOne().message->subType(@pewter::salt::GaugeNote).activityTime,
+      |$src.fieldNote->toOne().message->subType(@pewter::salt::LogNote).src.sentAt
+    ),
+    sourceSystem: if(
+      $src.fieldNote->toOne().message.'@type' == 'GaugeNote',
+      |$src.fieldNote->toOne().message->subType(@pewter::salt::GaugeNote).sourceSystem,
+      |$src.fieldNote->toOne().message->subType(@pewter::salt::LogNote).src.sourceId
+    ),
+    description: if(
+      $src.fieldNote->toOne().message.'@type' == 'GaugeNote',
+      |$src.fieldNote->toOne().message->subType(@pewter::salt::GaugeNote).desc,
+      |$src.notePosting->toOne().posting->subType(@pewter::salt::LogPostingBlock).cmt.txt->joinStrings(';')
+    ),
+    postingDate: if(
+      $src.fieldNote->toOne().message.'@type' == 'GaugeNote',
+      |$src.notePosting->toOne().posting->subType(@pewter::salt::GaugePostingBlock).postDate,
+      |[]
+    ),
+    referenceNumber: $src.notePosting->toOne().extracted->toOne()->subType(@pewter::salt::ExtractedAttributes).referenceNumber,
+    postingDescription: if(
+      $src.fieldNote->toOne().message.'@type' == 'GaugeNote',
+      |$src.notePosting->toOne().posting->toOne()->subType(@pewter::salt::GaugePostingBlock).postDesc,
+      |$src.notePosting->toOne().posting->toOne()->subType(@pewter::salt::LogPostingBlock).cmt.txt->joinStrings(';')
+    )
+  }
+)
