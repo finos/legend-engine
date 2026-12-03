@@ -48,7 +48,8 @@ function meta::pure::executionPlan::platformBinding::legendJava::library::meta::
                                                                                       | j_string($ctx.params->at(0).genericType.rawType.name->toOne()))}),
          fc1(typePath_Any_1__String_1_,                                { ctx,obj | if($ctx.params->at(0).genericType.rawType->toOne()->instanceOf(meta::pure::metamodel::type::Class),
                                                                                       | $obj->j_invoke(typePathMethod(), [], javaString()),
-                                                                                      | j_string($ctx.params->at(0).genericType.rawType->toOne()->elementToPath()))})
+                                                                                      | j_string($ctx.params->at(0).genericType.rawType->toOne()->elementToPath()))}),
+         fc(simpleClassName_Class_1__String_1_,                         simpleClassName_FunctionExpression_1__Conventions_1__DebugContext_1__Code_1_)
       ]);
 
     $conventions->registerClassCoder(
@@ -74,6 +75,16 @@ function meta::pure::executionPlan::platformBinding::legendJava::library::meta::
                                           let nonNullBranch = ^StaticMethodCall(class=$enumType, methodName='getEnumFromPureName', arguments=$srcPropValue, type=$enumType);
                                           j_conditional($srcPropValue->j_eq(j_null()), j_null(), $nonNullBranch);
 	 ]);
+}
+
+function meta::pure::executionPlan::platformBinding::legendJava::library::meta::simpleClassName(fe:FunctionExpression[1], conventions:Conventions[1], debug:DebugContext[1]): Code[1]
+{
+   let class = $fe.parametersValues->evaluateAndDeactivate()->at(0)->match([
+      i:InstanceValue[1] | $i.values,
+      a:Any[1]           | []
+   ]);
+   assert($class->size() == 1 && $class->toOne()->instanceOf(meta::pure::metamodel::type::Class), | 'simpleClassName() is only supported on a class literal, for example my::MyClass->simpleClassName()');
+   j_string($class->toOne()->cast(@meta::pure::metamodel::type::Class<Any>).name->toOne());
 }
 
 function meta::pure::executionPlan::platformBinding::legendJava::library::meta::enumValues(fe:FunctionExpression[1], conventions:Conventions[1], debug:DebugContext[1]): Code[1]
