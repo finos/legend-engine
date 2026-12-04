@@ -16,6 +16,7 @@
 package org.finos.legend.pure.runtime.java.extension.external.variant.compiled.natives;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigInteger;
 import java.util.Iterator;
 import java.util.Map;
 import org.eclipse.collections.api.RichIterable;
@@ -50,6 +51,7 @@ import org.finos.legend.pure.m4.coreinstance.primitive.date.DateTime;
 import org.finos.legend.pure.m4.coreinstance.primitive.date.PureDate;
 import org.finos.legend.pure.m4.coreinstance.primitive.date.StrictDate;
 import org.finos.legend.pure.m4.exception.PureCompilationException;
+import org.finos.legend.pure.m4.tools.NumberTools;
 import org.finos.legend.pure.runtime.java.compiled.execution.CompiledExecutionSupport;
 import org.finos.legend.pure.runtime.java.compiled.generation.GenericTypeSerializationInCode;
 import org.finos.legend.pure.runtime.java.compiled.generation.ProcessorContext;
@@ -259,14 +261,21 @@ public class To extends AbstractNative
                 }
                 else if (jsonNode.isTextual())
                 {
+                    Number value;
                     try
                     {
-                        return Long.parseLong(jsonNode.asText());
+                        value = NumberTools.parsePureInteger(jsonNode.asText());
                     }
                     catch (NumberFormatException e)
                     {
                         throw cannotConvert(jsonNode, pureGenericType, sourceInformation, e, es);
                     }
+                    if (value instanceof BigInteger)
+                    {
+                        // Compiled mode returns a Pure Integer as a long
+                        throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
+                    }
+                    return value.longValue();
                 }
                 throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
             }
