@@ -97,16 +97,15 @@ function meta::relational::functions::database::loadCsvDataToDbTable(csvData:Lis
                                                          tablePostProcessor:Function<{Table[1]->Table[1]}>[1]
                                                          ) : String[*]
 {
-  
-   $csvData->fold({row,tab | 
+   let dbNames = $inputDb->map(d|$d->elementToPath())->joinStrings(', ');
+   let tablesBySchemaName = ^meta::relational::metamodel::Database(includes=$inputDb)->allSchemas()->map(s | pair($s.name, $s.tables->groupBy(t | $t.name)))->newMap();
+   $csvData->fold({row,tab |
                             if(($row.values->at(0) == '' || $row.values->at(0)->startsWith('-')) && !$tab.p.values->isEmpty() && $row.values->size()==1,
                                 | let schemaName = $tab.p.values->at(0).values->at(0);
                                   let tableName = $tab.p.values->at(1).values->at(0);
                                   let columnNames = $tab.p.values->at(2).values;
-                                  let dbNames = $inputDb->map(d|$d->elementToPath())->joinStrings(', ');
-                                  let db = ^meta::relational::metamodel::Database(includes=$inputDb);
-                                  let schema = $db->schema($schemaName)->toOne('There should be exactly 1 schema with name ' + $schemaName + ' found in the provided runtime database(s) ['+ $dbNames +'] at the given connection.');
-                                  let table = $schema->table($tableName);
+                                  let tablesByName = $tablesBySchemaName->get($schemaName)->toOne('There should be exactly 1 schema with name ' + $schemaName + ' found in the provided runtime database(s) ['+ $dbNames +'] at the given connection.');
+                                  let table = $tablesByName->get($tableName).values->first();
                                   assertNotEmpty($table,| 'Table "' + $tableName + '" not found in Schema "' + $schemaName + '" in Database(s) ' + $dbNames);
                                   let pTable = $tablePostProcessor->eval($table)->toOne();
                                   let columns = $columnNames->map(cName | let c = $pTable->toOne().columns->cast(@Column)->filter(tc| $tc.name->meta::relational::functions::pureToSqlQuery::stripMatchingQuotes()->equalIgnoreCase($cName->trim()->meta::relational::functions::pureToSqlQuery::stripMatchingQuotes()))->first();
@@ -166,18 +165,19 @@ function meta::alloy::service::execution::schemaAndTableSetup(db:Database[1], db
           meta::relational::functions::toDDL::createSchemaStatement($schema.name, $dbConfig))
    });
 
+   // Included databases can define same-named tables in a schema, even with different columns; only the first in include order
+   // is created, the table that a lookup by name resolves to, including when test data is loaded into it.
    let tableSetup = $filteredSchemas->map({schema |
-      if($dataSchemaTablePairs->isEmpty(),
-         | $schema.tables->map({t |
-              dropTableStatement($db, $schema.name, $t.name, $dbConfig)->concatenate(
-                  createTableStatement($db, $schema.name, $t.name, $dbConfig))
-           }),
+      let firstTableByName = $schema.tables->groupBy(t | $t.name);
+      let tableNames = if($dataSchemaTablePairs->isEmpty(),
+         | $schema.tables.name->removeDuplicates(),
          | let tablesForSchema = $dataSchemaTablePairs->filter(p | $p.first == $schema.name).second;
-           $schema.tables->filter(t | $tablesForSchema->exists(tn | $tn == $t.name))->map({t |
-              dropTableStatement($db, $schema.name, $t.name, $dbConfig)->concatenate(
-                  createTableStatement($db, $schema.name, $t.name, $dbConfig))
-           });
+           $schema.tables.name->removeDuplicates()->filter(n | $tablesForSchema->exists(tn | $tn == $n));
       );
+      $tableNames->map({n |
+         let table = $firstTableByName->get($n).values->at(0);
+         dropTableStatement($table, $dbConfig)->concatenate(createTableStatement($table, true, $dbConfig));
+      });
    });
 
    $schemaSetup->concatenate($tableSetup);
