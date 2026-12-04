@@ -43,9 +43,32 @@ function meta::relational::sqlOptimizer::tree::equalityIdentifiesValues(a:meta::
 }
 
 // A view column's declared type is not its value type: the Legend compiler declares every view column VARCHAR.
+// A view column that passes a column through compares like that column. A computed one gets no type the optimizer trusts,
+// and is not run through relational type inference, which cannot type every expression and fails on some it reaches.
 function meta::relational::sqlOptimizer::tree::comparedType(column:TableAliasColumn[1]):meta::relational::metamodel::datatype::DataType[1]
 {
-  $column->meta::relational::functions::typeInference::inferRelationalType(false)->defaultIfEmpty($column.column.type)->toOne();
+  $column.column->comparedType()
+}
+
+function <<access.private>> meta::relational::sqlOptimizer::tree::comparedType(column:Column[1]):meta::relational::metamodel::datatype::DataType[1]
+{
+  if($column.owner->isNotEmpty() && $column.owner->toOne()->instanceOf(View),
+    | $column.owner->toOne()->cast(@View).columnMappings->filter(m | $m.columnName == $column.name)->first()
+        ->map(m | $m.relationalOperationElement->passedThroughColumn())
+        ->map(c | $c->comparedType())
+        ->defaultIfEmpty(^meta::relational::metamodel::datatype::Other())->toOne(),
+    | $column.type
+  )
+}
+
+function <<access.private>> meta::relational::sqlOptimizer::tree::passedThroughColumn(element:RelationalOperationElement[1]):Column[0..1]
+{
+  $element->match([
+    t:TableAliasColumn[1] | $t.column,
+    j:RelationalOperationElementWithJoin[1] | $j.relationalOperationElement->map(e | $e->passedThroughColumn()),
+    a:Alias[1] | $a.relationalElement->passedThroughColumn(),
+    e:RelationalOperationElement[1] | []
+  ])
 }
 
 function meta::relational::sqlOptimizer::tree::isSameDeclaredType(a:meta::relational::metamodel::datatype::DataType[1], b:meta::relational::metamodel::datatype::DataType[1]):Boolean[1]
