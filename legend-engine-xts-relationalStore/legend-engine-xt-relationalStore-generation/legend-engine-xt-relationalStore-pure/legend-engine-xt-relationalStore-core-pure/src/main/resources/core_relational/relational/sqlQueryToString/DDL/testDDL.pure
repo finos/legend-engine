@@ -157,3 +157,26 @@ function <<test.Test>>  meta::relational::tests::ddl::testSetupDataSqlGeneration
    ];
   assertSameElements($sqls,$expectedSqls);
 }
+
+function <<test.Test>> meta::relational::tests::ddl::testSetupDdlCreatesOnlyTheFirstInIncludeOrderOfSameNamedTablesOfIncludedDatabases():Boolean[1]
+{
+  let sqls = meta::alloy::service::execution::schemaAndTableSetup(meta::relational::tests::ddl::includeOrder::Top, meta::relational::functions::sqlQueryToString::createDbConfig(DatabaseType.H2), []);
+  meta::relational::functions::asserts::assertSameSQLs([
+    'Drop schema if exists S cascade;',
+    'Create Schema if not exists S;',
+    'Drop table if exists S.T;',
+    'Create Table S.T(ID INT NOT NULL,A VARCHAR(10) NULL, PRIMARY KEY(ID));',
+    'Drop table if exists S.ONLY_SHARED;',
+    'Create Table S.ONLY_SHARED(ID INT NULL);',
+    'Drop table if exists S.MIDDLE_T;',
+    'Create Table S.MIDDLE_T(ID INT NULL);',
+    'Drop table if exists S.TOP_T;',
+    'Create Table S.TOP_T(ID INT NULL);'
+  ], $sqls);
+}
+
+function <<test.Test>> meta::relational::tests::ddl::testSetupDataForASameNamedTableOfIncludedDatabasesLoadsTheFirstInIncludeOrder():Boolean[1]
+{
+  let sqls = meta::alloy::service::execution::setUpDataSQLs('S\nT\nID,A\n1,x', meta::relational::tests::ddl::includeOrder::Top, meta::relational::functions::sqlQueryToString::createDbConfig(DatabaseType.H2));
+  meta::relational::functions::asserts::assertSameSQLs(['insert into S.T (ID,A) values (1,\'x\');'], $sqls->filter(s | $s->startsWith('insert')));
+}
