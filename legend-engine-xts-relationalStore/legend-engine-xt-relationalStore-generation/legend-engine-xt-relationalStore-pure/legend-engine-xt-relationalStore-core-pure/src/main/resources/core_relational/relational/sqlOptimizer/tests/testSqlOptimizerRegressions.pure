@@ -15,6 +15,7 @@
 import meta::relational::functions::asserts::*;
 import meta::external::store::relational::tests::*;
 import meta::external::store::relational::sqlPlanning::ruleBasedTransformation::*;
+import meta::relational::metamodel::*;
 import meta::relational::metamodel::relation::*;
 import meta::relational::runtime::*;
 import meta::relational::sqlOptimizer::*;
@@ -180,3 +181,45 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::regressions::testP
   let pushDown = [meta::relational::sqlOptimizer::rules::joinFilterPushDownRule(), meta::relational::sqlOptimizer::rules::subQueryFilterPushDownRule()];
   assertSameSQL('select "s".g as g from (select "t".ID as id, "t".G as g from SQLOPT.SQLOPT_T_manyConjuncts as "t" where "t".ID <> 1 and "t".ID <> 2 and "t".ID <> 3 and "t".ID <> 4 and "t".ID <> 5 and "t".ID <> 6 and "t".ID <> 7 and "t".ID <> 8 and "t".ID <> 9 and "t".ID <> 10 and "t".ID <> 11 and "t".ID <> 12 and "t".ID <> 13 and "t".ID <> 14 and "t".ID <> 15 and "t".ID <> 16 and "t".ID <> 17 and "t".ID <> 18 and "t".ID <> 19 and "t".ID <> 20) as "s" where "s".id <> 1 and "s".id <> 2 and "s".id <> 3 and "s".id <> 4 and "s".id <> 5 and "s".id <> 6 and "s".id <> 7 and "s".id <> 8 and "s".id <> 9 and "s".id <> 10 and "s".id <> 11 and "s".id <> 12 and "s".id <> 13 and "s".id <> 14 and "s".id <> 15 and "s".id <> 16 and "s".id <> 17 and "s".id <> 18 and "s".id <> 19 and "s".id <> 20', applySqlOptimizationRules($query, $pushDown, meta::relational::tests::sqlOptimizer::semantics::h2Context())->meta::relational::tests::sqlOptimizer::semantics::printedFor(DatabaseType.H2));
 }
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::regressions::viewColumn(view:String[1], column:String[1]):meta::relational::metamodel::TableAliasColumn[1]
+{
+  let relation = meta::relational::tests::sqlOptimizer::regressions::ViewKeyDb->schema('default')->toOne().views->filter(v | $v.name == $view)->toOne();
+  ^meta::relational::metamodel::TableAliasColumn(alias = ^meta::relational::metamodel::TableAlias(name = 'v', relationalElement = $relation), column = $relation.columns->cast(@meta::relational::metamodel::Column)->filter(c | $c.name == $column)->toOne());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::regressions::testAViewColumnThatPassesAColumnThroughComparesLikeThatColumn():Boolean[1]
+{
+  assertEquals(meta::relational::metamodel::datatype::Integer, viewColumn('KEY_VIEW', 'PASSED')->meta::relational::sqlOptimizer::tree::comparedType()->type());
+  assertEquals(meta::relational::metamodel::datatype::Integer, viewColumn('KEY_VIEW_OF_VIEW', 'PASSED')->meta::relational::sqlOptimizer::tree::comparedType()->type());
+  assertEquals(meta::relational::metamodel::datatype::Varchar, viewColumn('KEY_VIEW', 'JOINED_NAME')->meta::relational::sqlOptimizer::tree::comparedType()->type());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::regressions::testAComputedViewColumnComparesLikeNoKnownType():Boolean[1]
+{
+  let computed = viewColumn('KEY_VIEW', 'COMPUTED')->meta::relational::sqlOptimizer::tree::comparedType();
+  assertFalse($computed->meta::relational::sqlOptimizer::tree::equalityIdentifiesValues($computed));
+  assertFalse($computed->meta::relational::sqlOptimizer::tree::equalityIdentifiesValues(^meta::relational::metamodel::datatype::Integer()));
+}
+
+###Relational
+Database meta::relational::tests::sqlOptimizer::regressions::ViewKeyDb
+(
+  Table KEYS (ID INT PRIMARY KEY, KIND VARCHAR(10), NUM INT, TXT VARCHAR(10))
+  Table LOOKUP (ID INT PRIMARY KEY, NAME VARCHAR(10))
+
+  View KEY_VIEW
+  (
+    ID: KEYS.ID PRIMARY KEY,
+    PASSED: KEYS.NUM,
+    JOINED_NAME: @KeysToLookup | LOOKUP.NAME,
+    COMPUTED: case(equal(KEYS.KIND, 'a'), KEYS.NUM, case(equal(KEYS.KIND, 'b'), KEYS.NUM, KEYS.TXT))
+  )
+
+  View KEY_VIEW_OF_VIEW
+  (
+    PASSED: KEY_VIEW.PASSED
+  )
+
+  Join KeysToLookup(KEYS.NUM = LOOKUP.ID)
+)
