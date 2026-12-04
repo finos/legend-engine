@@ -95,6 +95,52 @@ Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::MOut
   rows : MRow[*];
 }
 
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CItem
+{
+  id : String[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CBook extends CItem
+{
+  pages : Integer[0..1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CBox
+{
+  items : CItem[*];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CLibrary
+{
+  id : String[1];
+  box : CBox[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CEntry
+{
+  item : CItem[1];
+  index : Integer[1];
+  book() {$this.item->meta::pure::lineage::scanProperties::test::constructedSourceTree::isBook()} : Boolean[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CFlatEntry
+{
+  index : Integer[1];
+  book : Boolean[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CLine
+{
+  index : Integer[1];
+  book : Boolean[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::constructed::CCatalog
+{
+  id : String[1];
+  lines : CLine[*];
+}
+
 function meta::pure::lineage::scanProperties::test::constructedSourceTree::mBoxes(s:MSrc[1]):MBox[*]
 {
   $s.items->map(i | $i->match([
@@ -111,6 +157,21 @@ function meta::pure::lineage::scanProperties::test::constructedSourceTree::wrap(
 function meta::pure::lineage::scanProperties::test::constructedSourceTree::hold(s:SrcRoot[1]):Holder[1]
 {
   ^Holder(src=$s)
+}
+
+function meta::pure::lineage::scanProperties::test::constructedSourceTree::isBook(item:CItem[1]):Boolean[1]
+{
+  $item->instanceOf(CBook)
+}
+
+function meta::pure::lineage::scanProperties::test::constructedSourceTree::flatEntries(l:CLibrary[1]):CFlatEntry[*]
+{
+  let entries = $l.box.items->map(i | ^CEntry(item=$i, index=$l.box.items->indexOf($i)));
+  let keys = $entries->map(e | $e.index->toString())->distinct();
+  $keys->map({k |
+    let entry = $entries->filter(e | $e.index->toString() == $k)->head();
+    ^CFlatEntry(index=$entry.index->toOne(), book=$entry.book->toOne());
+  });
 }
 
 function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::constructed::testReadThroughInstanceBuiltInCalledFunction():Boolean[1]
@@ -167,6 +228,12 @@ function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::constructe
     }
   }#;
   assertEquals($expected->sortTree()->treeToString(), $actual->sortTree()->treeToString());
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::constructed::testChildReadsQualifiedPropertyTestingSubtypeOfConstructedSlot():Boolean[1]
+{
+  let actual = calculateSourceTree(#{CCatalog {id, lines {index, book}}}#, classMarkerMapping, meta::pure::extension::defaultExtensions());
+  assertEquals('CLibrary [requires: book]\n(\n  box\n  (\n    items\n    items->subType(CBook)\n  )\n  id\n)', $actual->sortTree()->treeToString());
 }
 
 ###Mapping
@@ -250,5 +317,22 @@ Mapping meta::pure::graphFetch::tests::sourceTreeCalc::constructed::matchArmMapp
     ~src MBox
     id: $src.common.id,
     leg: $src.bLeg.value
+  }
+)
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::constructed::classMarkerMapping
+(
+  *CCatalog: Pure
+  {
+    ~src CLibrary
+    id: $src.id,
+    lines[line]: $src->flatEntries()
+  }
+
+  CLine[line]: Pure
+  {
+    ~src CFlatEntry
+    index: $src.index,
+    book: $src.book
   }
 )

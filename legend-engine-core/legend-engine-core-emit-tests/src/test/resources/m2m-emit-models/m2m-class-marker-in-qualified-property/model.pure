@@ -1,0 +1,135 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class demo::m2m::classMarker::Item { id: String[1]; }
+Class demo::m2m::classMarker::Book extends demo::m2m::classMarker::Item { pages: Integer[0..1]; }
+Class demo::m2m::classMarker::Box { items: demo::m2m::classMarker::Item[*]; }
+Class demo::m2m::classMarker::Library { id: String[1]; box: demo::m2m::classMarker::Box[1]; }
+Class demo::m2m::classMarker::Entry
+{
+  item: demo::m2m::classMarker::Item[1];
+  index: Integer[1];
+  IS_BOOK() {$this.item->demo::m2m::classMarker::isBook()}: Boolean[1];
+}
+Class demo::m2m::classMarker::FlatEntry { index: Integer[1]; book: Boolean[1]; }
+Class demo::m2m::classMarker::Line { index: Integer[1]; book: Boolean[1]; }
+Class demo::m2m::classMarker::Catalog { id: String[1]; lines: demo::m2m::classMarker::Line[*]; }
+
+function demo::m2m::classMarker::isBook(item: demo::m2m::classMarker::Item[1]): Boolean[1]
+{
+  $item->instanceOf(demo::m2m::classMarker::Book)
+}
+
+function demo::m2m::classMarker::flatEntries(library: demo::m2m::classMarker::Library[1]): demo::m2m::classMarker::FlatEntry[*]
+{
+  let entries = $library.box.items->map(i | ^demo::m2m::classMarker::Entry(item=$i, index=$library.box.items->indexOf($i)));
+  let keys = $entries->map(e | $e.index->toString())->distinct();
+  $keys->map({k |
+    let entry = $entries->filter(e | $e.index->toString() == $k)->head();
+    ^demo::m2m::classMarker::FlatEntry(index=$entry.index->toOne(), book=$entry.IS_BOOK->toOne());
+  });
+}
+
+###Mapping
+Mapping demo::m2m::classMarker::Transform
+(
+  *demo::m2m::classMarker::Catalog: Pure
+  {
+    ~src demo::m2m::classMarker::Library
+    id: $src.id,
+    lines[line]: $src->demo::m2m::classMarker::flatEntries()
+  }
+  demo::m2m::classMarker::Line[line]: Pure
+  {
+    ~src demo::m2m::classMarker::FlatEntry
+    index: $src.index,
+    book: $src.book
+  }
+)
+
+###Runtime
+Runtime demo::m2m::classMarker::TransformRuntime
+{
+  mappings:
+  [
+    demo::m2m::classMarker::Transform
+  ];
+  connections:
+  [
+    ModelStore:
+    [
+      json:
+      #{
+        JsonModelConnection
+        {
+          class: demo::m2m::classMarker::Library;
+          url: 'executor:default';
+        }
+      }#
+    ]
+  ];
+}
+
+###Service
+Service demo::m2m::classMarker::TransformService
+{
+  pattern: '/m2m-class-marker-in-qualified-property';
+  documentation: 'A child mapping reads a qualified property whose function tests the subtype of a value the helper assigned';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |demo::m2m::classMarker::Catalog.all()->graphFetch(#{demo::m2m::classMarker::Catalog{id,lines{index,book}}}#)->serialize(#{demo::m2m::classMarker::Catalog{id,lines{index,book}}}#);
+    mapping: demo::m2m::classMarker::Transform;
+    runtime: demo::m2m::classMarker::TransformRuntime;
+  }
+  testSuites:
+  [
+    suite:
+    {
+      data:
+      [
+        connections:
+        [
+          json:
+            ExternalFormat
+            #{
+              contentType: 'application/json';
+              data: '{"id":"L1","box":{"items":[{"@type":"Book","id":"I1","pages":120},{"@type":"Item","id":"I2"}]}}';
+            }#
+        ]
+      ]
+      tests:
+      [
+        test:
+        {
+          serializationFormat: PURE;
+          asserts:
+          [
+            expected:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '{"id":"L1","lines":[{"index":0,"book":true},{"index":1,"book":false}]}';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
