@@ -4,6 +4,7 @@ import meta::relational::functions::sqlQueryToString::*;
 import meta::relational::metamodel::operation::*;
 import meta::relational::metamodel::relation::*;
 import meta::relational::metamodel::*;
+import meta::relational::functions::pureToSqlQuery::metamodel::*;
 import meta::external::store::relational::runtime::*;
 import meta::relational::runtime::*;
 import meta::pure::extension::*;
@@ -19,8 +20,9 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::prest
    let reservedWords = defaultReservedWords();
    let literalProcessors = getDefaultLiteralProcessors()->putAll(getLiteralProcessorsForPresto());
    let literalProcessor = {type:Type[1]| $literalProcessors->get(if($type->instanceOf(Enumeration), | Enum, | $type))->toOne()};
-   let dynaFuncDispatch = getDynaFunctionToSqlDefault($literalProcessor)->groupBy(d| $d.funcName)->putAll(
+   let baseDynaFuncDispatch = getDynaFunctionToSqlDefault($literalProcessor)->groupBy(d| $d.funcName)->putAll(
      getDynaFunctionToSqlForPresto()->groupBy(d| $d.funcName))->getDynaFunctionDispatcher();
+   let dynaFuncDispatch = {func:DynaFunction[1], sgc:SqlGenerationContext[1] | $func->dynaFuncDispatchForPresto($sgc, $baseDynaFuncDispatch)};
 
    ^DbExtension(
       nullOrderingSupport = nullsLastWithClauseSupport(),
@@ -211,4 +213,48 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::prest
             | '%s offset %s'->format([$format.separator, $s.fromRow->toOne()->getValueForTake($format, $dbConfig, $extensions)]),
             | '%s offset %s rows fetch next %s rows only'->format([$format.separator, $s.fromRow->toOne()->getValueForTake($format, $dbConfig, $extensions), $size])),
        | '%s limit %s'->format($size));
+}
+
+// Some Presto-compatible engines reject `is [not] distinct from` between a column and a constant of a different varchar length
+// ("Mismatched types: varchar(18) vs varchar") but accept =/<>, so comparisons against a constant use two-valued =/<> forms.
+// The native operator is kept when no operand is a constant.
+function <<access.private>> meta::relational::functions::sqlQueryToString::presto::dynaFuncDispatchForPresto(func:DynaFunction[1], sgc:SqlGenerationContext[1], baseDispatch:meta::pure::metamodel::function::Function<{DynaFunction[1], SqlGenerationContext[1]->DynaFunctionToSql[1]}>[1]):DynaFunctionToSql[1]
+{
+   if($func.name->in(['nullSafeEqual', 'nullSafeNotEqual']) && $func.parameters->exists(p | $p->isConstantForPresto()),
+      | ^DynaFunctionToSql(funcName = $func.name, stateMatch = [], toSql = ^ToSql(format = '%s', transform = {p:String[*] | $func->nullSafeComparisonWithConstantForPresto($p->at(0), $p->at(1))})),
+      | $baseDispatch->eval($func, $sgc));
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::presto::nullSafeComparisonWithConstantForPresto(func:DynaFunction[1], left:String[1], right:String[1]):String[1]
+{
+   let leftNeverNull = $func.parameters->at(0)->isNeverNullConstantForPresto();
+   let rightNeverNull = $func.parameters->at(1)->isNeverNullConstantForPresto();
+   if($func.name == 'nullSafeNotEqual',
+      | if($rightNeverNull,
+           | '(%s <> %s or %s is null)'->format([$left, $right, $left]),
+           | if($leftNeverNull,
+                | '(%s <> %s or %s is null)'->format([$left, $right, $right]),
+                | '((%s <> %s and %s is not null and %s is not null) or (%s is null and %s is not null) or (%s is not null and %s is null))'->format([$left, $right, $left, $right, $left, $right, $left, $right]))),
+      | if($rightNeverNull,
+           | '(%s = %s and %s is not null)'->format([$left, $right, $left]),
+           | if($leftNeverNull,
+                | '(%s = %s and %s is not null)'->format([$left, $right, $right]),
+                | '((%s = %s and %s is not null and %s is not null) or (%s is null and %s is null))'->format([$left, $right, $left, $right, $left, $right]))));
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::presto::isConstantForPresto(e:RelationalOperationElement[1]):Boolean[1]
+{
+   $e->instanceOf(Literal) || $e->instanceOf(FreeMarkerOperationHolder)
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::presto::isNeverNullConstantForPresto(e:RelationalOperationElement[1]):Boolean[1]
+{
+   $e->match([
+      l:Literal[1] | $l.value->match([
+                        v:VarPlaceHolder[1] | $v.multiplicity->isNotEmpty() && $v.multiplicity->toOne()->isToOne(),
+                        n:SQLNull[1] | false,
+                        a:Any[1] | true
+                     ]),
+      r:RelationalOperationElement[1] | false
+   ])
 }
