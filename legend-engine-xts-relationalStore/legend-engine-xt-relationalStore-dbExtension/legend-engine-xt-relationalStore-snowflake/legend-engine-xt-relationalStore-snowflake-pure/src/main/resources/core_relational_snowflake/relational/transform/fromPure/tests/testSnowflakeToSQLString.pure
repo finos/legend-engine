@@ -263,3 +263,60 @@ function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testByte
    let dataType = meta::relational::functions::typeConversion::snowflake::convert(^GenericType(rawType=Byte));
    assertEquals('BINARY(10000)', meta::relational::functions::typeConversion::snowflake::dataTypeToSqlTextSnowflake($dataType));
 }
+
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testProjectedNullSafeEqualityUsesEqualNull():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->project([col(p | $p.firstName, 'name'), col(p | $p.age == $p.manager.age, 'match')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name", equal_null("root".AGE, "personTable_d#5_d#2_m1_d_m2".AGE) as "match" from personTable as "root" left outer join personTable as "personTable_d#5_d#2_m1_d_m2" on ("root".MANAGERID = "personTable_d#5_d#2_m1_d_m2".ID)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testProjectedNullSafeNotEqualityUsesEqualNull():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->project([col(p | $p.firstName, 'name'), col(p | $p.age != $p.manager.age, 'notmatch')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name", not equal_null("root".AGE, "personTable_d#6_d#3_m1_d_m2".AGE) as "notmatch" from personTable as "root" left outer join personTable as "personTable_d#6_d#3_m1_d_m2" on ("root".MANAGERID = "personTable_d#6_d#3_m1_d_m2".ID)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNullSafeEqualityInFilterUsesPlainExpansion():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | $p.age == $p.manager.age)->project([col(p | $p.firstName, 'name')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#6_d#3_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#6_d#3_m1_d#2_m1".ID) where ("root".AGE = "personTable_d#6_d#3_m1_d#2_m1".AGE or ("root".AGE is null and "personTable_d#6_d#3_m1_d#2_m1".AGE is null))', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNullSafeEqualityInCaseConditionUsesPlainExpansion():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->project([col(p | $p.firstName, 'name'), col(p | if($p.age == $p.manager.age, |'Y', |'N'), 'sameAge')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name", case when ("root".AGE = "personTable_d#2_dy0_d#4_d#2_dy0_d_m1_d_m2".AGE or ("root".AGE is null and "personTable_d#2_dy0_d#4_d#2_dy0_d_m1_d_m2".AGE is null)) then \'Y\' else \'N\' end as "sameAge" from personTable as "root" left outer join personTable as "personTable_d#2_dy0_d#4_d#2_dy0_d_m1_d_m2" on ("root".MANAGERID = "personTable_d#2_dy0_d#4_d#2_dy0_d_m1_d_m2".ID)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNegatedCompoundWithNullSafeEqualityPushesNegationDown():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | !(($p.age == $p.manager.age) && ($p.firstName == 'John')))->project([col(p | $p.firstName, 'name')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".ID) where ((not ("root".AGE = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE) or ("root".AGE is null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is not null) or ("root".AGE is not null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is null)) or (not ("root".FIRSTNAME = \'John\') or ("root".FIRSTNAME is null and \'John\' is not null) or ("root".FIRSTNAME is not null and \'John\' is null)))', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNegatedNotEqualityUsesPlainExpansion():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | !($p.age != $p.manager.age))->project([col(p | $p.firstName, 'name')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#8_d#5_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#8_d#5_m1_d#2_m1".ID) where ("root".AGE = "personTable_d#8_d#5_m1_d#2_m1".AGE or ("root".AGE is null and "personTable_d#8_d#5_m1_d#2_m1".AGE is null))', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNegatedCompoundWithNegatedNullSafeEqualityPushesNegationDown():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | !(!($p.age == $p.manager.age) && ($p.firstName == 'John')))->project([col(p | $p.firstName, 'name')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#4_dy0_d#5_d#4_dy0_d#2_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#4_dy0_d#5_d#4_dy0_d#2_m1_d#2_m1".ID) where (("root".AGE = "personTable_d#4_dy0_d#5_d#4_dy0_d#2_m1_d#2_m1".AGE or ("root".AGE is null and "personTable_d#4_dy0_d#5_d#4_dy0_d#2_m1_d#2_m1".AGE is null)) or (not ("root".FIRSTNAME = \'John\') or ("root".FIRSTNAME is null and \'John\' is not null) or ("root".FIRSTNAME is not null and \'John\' is null)))', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNegatedDisjunctionWithNullSafeEqualityPushesNegationDown():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | !(($p.age == $p.manager.age) || ($p.firstName == 'John')))->project([col(p | $p.firstName, 'name')]),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".ID) where ((not ("root".AGE = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE) or ("root".AGE is null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is not null) or ("root".AGE is not null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is null)) and (not ("root".FIRSTNAME = \'John\') or ("root".FIRSTNAME is null and \'John\' is not null) or ("root".FIRSTNAME is not null and \'John\' is null)))', $s);
+}
