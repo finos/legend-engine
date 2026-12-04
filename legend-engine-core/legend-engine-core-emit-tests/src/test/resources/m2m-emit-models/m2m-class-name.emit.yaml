@@ -1,0 +1,15 @@
+name: m2m-class-name
+title: "M2M transform reads the name of a class literal through simpleClassName()"
+description: |
+  A property transform takes the name of a class literal with simpleClassName(). Each source row picks a different class, so the plan Java must carry each class's own name as a constant, not the receiver's metaclass or a shared value.
+modelSources:
+  model:
+    root: m2m-class-name
+    files:
+      - model.pure
+features:
+  - mapping:m2m-class-name
+stores: []
+complexity: basic
+tags:
+  - m2m
