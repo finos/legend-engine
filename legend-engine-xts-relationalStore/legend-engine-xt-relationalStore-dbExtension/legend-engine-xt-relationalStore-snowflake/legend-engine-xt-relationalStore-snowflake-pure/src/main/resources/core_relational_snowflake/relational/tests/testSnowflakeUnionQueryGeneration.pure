@@ -35,6 +35,21 @@ function <<test.Test>> meta::relational::tests::query::snowflake::testRemovalOfU
   assertSQLDoesNotContain('union_gen_source_pk_0', $result2);
 }
 
+function <<test.Test>> meta::relational::tests::query::snowflake::testUnionBridgeJoinsUsePlainNullSafeExpansionInSnowflake():Boolean[1]
+{
+  let sfTestRuntime = ^meta::core::runtime::Runtime(connectionStores = ^meta::core::runtime::ConnectionStore(element = meta::relational::tests::db, connection = ^meta::external::store::relational::runtime::TestDatabaseConnection(type = meta::relational::runtime::DatabaseType.Snowflake)));
+  let result = meta::relational::functions::sqlstring::toSQLStringPretty(
+    |meta::relational::tests::model::simple::Firm.all()->project([f|$f.legalName, f|$f.employees.lastName], ['legalName', 'name']),
+    meta::relational::tests::mapping::union::unionMapping,
+    $sfTestRuntime,
+    meta::relational::extension::relationalExtensions()
+  );
+  assertSQLContains('union_gen_source_pk_0', $result);
+  assertSQLDoesNotContain('equal_null', $result);
+  assertSQLContains('on (("root".ID = "unionalias_0"."union_gen_source_pk_0" or ("root".ID is null and "unionalias_0"."union_gen_source_pk_0" is null)))', $result);
+  assertSQLContains('("unionalias_0"."union_gen_target_pk_1" = "unionalias_1"."union_or_bridge_gen_pk_0_1" or ("unionalias_0"."union_gen_target_pk_1" is null and "unionalias_1"."union_or_bridge_gen_pk_0_1" is null))', $result);
+}
+
 function <<test.Test>> meta::relational::tests::query::snowflake::testNoSqlAssertBypassesInSnowflake():Boolean[1]
 {
   meta::relational::functions::asserts::assertNoSqlAssertBypasses('/core_relational_snowflake/');

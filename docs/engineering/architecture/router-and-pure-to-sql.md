@@ -573,7 +573,7 @@ the result is intrinsically two-valued (safe in a `SELECT` list without extra wr
 |-----------|----------|
 | `a IS NOT DISTINCT FROM b` | H2, Postgres, DuckDB, Databricks, Presto, Trino, BigQuery |
 | `a <=> b` | MemSQL, SparkSQL |
-| `equal_null(a, b)` | Snowflake |
+| `equal_null(a, b)` (projection only) | Snowflake |
 | `coalesce(a = b, false) or (a is null and b is null)` | Spanner; ClickHouse (projection only) |
 | default expansion, wrapped in `CASE WHEN` for projected booleans | SqlServer, Oracle (`isBooleanLiteralSupported = false`) |
 
@@ -581,7 +581,13 @@ Two mechanisms keep projection safe where the plain expansion would leak `NULL`:
 
 - **Context-sensitive rendering** — ClickHouse registers the `coalesce(...)` form only for the
   `selectOutsideWhen` generation state (projection) and the plain form elsewhere (filter), so it pays
-  for the wrap only when needed.
+  for the wrap only when needed. Snowflake does the same with `equal_null`: it is kept for projected
+  values, and `WHERE` / `JOIN ON` / `CASE WHEN` conditions use the plain expansion, because Snowflake plans
+  `equal_null` far worse as a join or filter condition (union-bridge joins went from minutes to tens of
+  minutes). `selectOutsideWhenGenerationState()` is the one state whose result is a user-visible value;
+  `notSelectOutsideWhenGenerationStates()` covers the other three, where a fragment acts as a condition and
+  `NULL` already rejects a row like `false`. A dialect that splits must register both halves, since its
+  entries replace the default list for that function name.
 - **Boolean-projection wrapping** — SqlServer/Oracle declare `isBooleanLiteralSupported = false`, so
   their select processor wraps any projected boolean predicate in `CASE WHEN <pred> THEN 1 ELSE 0 END`,
   coercing the (possibly `NULL`) expansion to two values.
@@ -590,7 +596,10 @@ Two mechanisms keep projection safe where the plain expansion would leak `NULL`:
 comparisons; store-authored filter comparisons are redirected through `processEqualFromFilter`; and
 `[] == []` degenerates to an `is null` check on the other side (statically `true`). Negation is kept
 symmetric in both SQL stacks: `processNot` rewrites `not(nullSafeEqual)` to `nullSafeNotEqual` (and
-vice versa), and `processNotEqual` redirects null-compensated cases to `nullSafeNotEqual`. The two
+vice versa), and `processNotEqual` redirects null-compensated cases to `nullSafeNotEqual`. Because the
+plain expansion is three-valued, `processNot` also pushes a negation through `and`/`or` (De Morgan), and drops a
+nested `not` (`not(not(x))` is `x` in three-valued logic), when the operand contains a null-safe comparison;
+otherwise `not (<expansion> and ...)` would turn the expansion's `NULL` into a dropped row where Pure keeps it. The two
 functions are also registered in the DynaFunction registry, the boolean-operation list, `Bit` type
 inference, and the Postgres-model bridge (`IS_NOT_DISTINCT_FROM` / `IS_DISTINCT_FROM`).
 
@@ -598,8 +607,8 @@ inference, and the Postgres-model bridge (`IS_NOT_DISTINCT_FROM` / `IS_DISTINCT_
 UDTF activator) deploy **static SQL** — there is no FreeMarker/runtime templating at activation-execution
 time. The prior FreeMarker selector approach could not produce a correct null-safe artifact for an
 activator; pushing the compensation into `sqlQueryToString` dynafunctions makes the generated SQL
-self-contained and deployable (the Snowflake activator now renders `not equal_null(...)` instead of the
-verbose runtime `OR`-expansion).
+self-contained and deployable (the Snowflake activator renders the null-safe expansion inline instead of a
+runtime FreeMarker selector).
 
 **Behaviour is locked by PCT.** The relation-function PCT suite exercises this across every store via
 `testJoinOnNullKey`, `testFilterEqualOnNullableColumns`, `testFilterNotEqualOnNullableColumns`,
