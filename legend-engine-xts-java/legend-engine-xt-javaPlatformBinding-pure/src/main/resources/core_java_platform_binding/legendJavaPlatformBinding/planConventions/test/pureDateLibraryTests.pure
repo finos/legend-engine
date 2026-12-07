@@ -36,7 +36,7 @@ meta::pure::executionPlan::platformBinding::legendJava::library::pureDate::tests
    javaExpressionTests(engineConventions([]))
       ->addTest('Year', {| %2018-12-31->year()}, '(long) org.finos.legend.engine.plan.dependencies.domain.date.PureDate.parsePureDate("2018-12-31").getYear()', javaLong())
          ->assert('%s == 2018')
-      ->addTest('Month', {| %2018-12-31->monthNumber()}, '(long) org.finos.legend.engine.plan.dependencies.domain.date.PureDate.parsePureDate("2018-12-31").getMonth()', javaLong())
+      ->addTest('Month', {| %2018-12-31->monthNumber()}, 'org.finos.legend.engine.plan.dependencies.util.Library.monthNumber(org.finos.legend.engine.plan.dependencies.domain.date.PureDate.parsePureDate("2018-12-31"))', javaLong())
          ->assert('%s == 12')
       ->runTests();
 }

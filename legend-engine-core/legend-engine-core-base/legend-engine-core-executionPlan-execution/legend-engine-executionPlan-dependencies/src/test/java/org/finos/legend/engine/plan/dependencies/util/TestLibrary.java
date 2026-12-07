@@ -140,6 +140,20 @@ public class TestLibrary
     }
 
     @Test
+    public void testMonthNumber()
+    {
+        Assert.assertEquals(12L, Library.monthNumber(PureDate.parsePureDate("2018-12-31")));
+        Assert.assertEquals(2L, Library.monthNumber(PureDate.parsePureDate("1973-02")));
+    }
+
+    @Test
+    public void testMonthNumberOfYearOnlyDate()
+    {
+        IllegalArgumentException e = Assert.assertThrows(IllegalArgumentException.class, () -> Library.monthNumber(PureDate.parsePureDate("2017")));
+        Assert.assertEquals("Cannot get month for 2017", e.getMessage());
+    }
+
+    @Test
     public void testMinusOfLongList()
     {
         Assert.assertEquals(2L, Library.minus(Arrays.asList(7L, 5L)));

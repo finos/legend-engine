@@ -166,6 +166,15 @@ public class Library
         return date.toLocalDate().getDayOfWeek().getValue();
     }
 
+    public static long monthNumber(PureDate date)
+    {
+        if (!date.hasMonth())
+        {
+            throw new IllegalArgumentException("Cannot get month for " + date);
+        }
+        return date.getMonth();
+    }
+
     public static PureDate firstDayOfWeek(PureDate date)
     {
         return mostRecentDayOfWeek(date, DayOfWeek.Monday);
