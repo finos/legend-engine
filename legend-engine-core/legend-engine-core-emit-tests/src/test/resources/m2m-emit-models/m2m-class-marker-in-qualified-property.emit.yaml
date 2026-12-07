@@ -1,0 +1,21 @@
+name: m2m-class-marker-in-qualified-property
+title: "M2M child mapping reads a qualified property that tests the subtype of a constructed value"
+description: |
+  A helper builds one Entry per item, deduplicates the entries by key and maps each one to
+  a FlatEntry by reading the Entry qualified property IS_BOOK. That property calls a
+  function testing the item with instanceOf. The child mapping reads the FlatEntry, so the
+  source tree calculation follows IS_BOOK back through the Entry the helper constructed.
+modelSources:
+  model:
+    root: m2m-class-marker-in-qualified-property
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+  - grammar:qualified-property
+stores: []
+complexity: basic
+tags:
+  - m2m
+  - new-operator
+  - subtype
