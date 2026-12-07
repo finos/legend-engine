@@ -150,6 +150,10 @@
       "expectedError": "No error was thrown"
     },
     {
+      "test": "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+      "expectedError": "No error was thrown"
+    },
+    {
       "test": "meta::pure::functions::date::tests::testNewDateError_Function_1__Boolean_1_",
       "expectedError": "Unexpected error executing function with params"
     },

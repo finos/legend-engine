@@ -424,6 +424,9 @@
     "test" : "meta::pure::functions::date::tests::testMinute_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 9\nactual:   0\""
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "Ensure the target system understands Year or Year-month semantic."
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2015-04"
   }, {

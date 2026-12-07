@@ -493,6 +493,9 @@
     "test" : "meta::pure::functions::date::tests::testMinute_Function_1__Boolean_1_",
     "expectedError" : "\"function not supported yet: meta::pure::functions::date::minute_Date_1__Integer_1_\""
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "function not supported yet: meta::pure::functions::date::monthNumber_Date_1__Integer_1_"
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "\"function not supported yet: meta::pure::functions::date::monthNumber_Date_1__Integer_1_\""
   }, {

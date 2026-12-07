@@ -475,6 +475,9 @@
     "test" : "meta::pure::functions::date::tests::testMinute_Function_1__Boolean_1_",
     "expectedError" : "org.finos.legend.engine.spanner.jdbc.shaded.com.google.cloud.spanner.jdbc.JdbcSqlExceptionFactory$JdbcSqlExceptionImpl: UNIMPLEMENTED: org.finos.legend.engine.spanner.jdbc.shaded.io.grpc.StatusRuntimeException: UNIMPLEMENTED: The Postgres Type is not supported: timestamp without time zone - Statement: 'select extract(minute from Timestamp'2015-04-15')'"
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "Ensure the target system understands Year or Year-month semantic."
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2015-04"
   }, {
