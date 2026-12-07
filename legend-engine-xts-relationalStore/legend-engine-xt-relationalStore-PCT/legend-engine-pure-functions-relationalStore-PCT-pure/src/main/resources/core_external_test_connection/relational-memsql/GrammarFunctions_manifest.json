@@ -47,7 +47,7 @@
     "expectedError" : "[unsupported-api] relational lambda processing not supported for Database Type: MemSQL"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstComplex_Function_1__Boolean_1_",
-    "expectedError" : "Expected at most one object, but found many"
+    "expectedError" : "Cannot cast a collection of size 2 to multiplicity [0..1]"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstOnEmptySet_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'array_first' (state: [Select, false]) is not supported yet\""
@@ -149,7 +149,7 @@
     "expectedError" : "\"\nexpected: -4.0D\nactual:   -4.0\""
   }, {
     "test" : "meta::pure::functions::math::tests::minus::testLargeMinus_Function_1__Boolean_1_",
-    "expectedError" : "Match failure: null"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::minus::testSingleMinusType_Function_1__Boolean_1_",
     "expectedError" : "No SQL translation exists for the PURE function 'genericType_Any_MANY__GenericType_1_'"
@@ -158,7 +158,7 @@
     "expectedError" : "\"\nexpected: 6.0D\nactual:   6.0\""
   }, {
     "test" : "meta::pure::functions::math::tests::plus::testLargePlus_Function_1__Boolean_1_",
-    "expectedError" : "Match failure: null"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::plus::testSinglePlusType_Function_1__Boolean_1_",
     "expectedError" : "No SQL translation exists for the PURE function 'genericType_Any_MANY__GenericType_1_'"
@@ -167,7 +167,7 @@
     "expectedError" : "\"\nexpected: 353791.470D\nactual:   353791.47\""
   }, {
     "test" : "meta::pure::functions::math::tests::times::testLargeTimes_Function_1__Boolean_1_",
-    "expectedError" : "Match failure: null"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::plus::testMultiPlusWithPropertyExpressions_Function_1__Boolean_1_",
     "expectedError" : "type not supported: meta::pure::functions::string::tests::plus::model::P_GeographicEntityType"
