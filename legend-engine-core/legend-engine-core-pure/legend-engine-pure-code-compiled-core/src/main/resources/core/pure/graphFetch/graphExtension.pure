@@ -1050,7 +1050,8 @@ function <<access.private>>
    $pTree.value->match(
       [
          p:PropertyPathNode[1] | let prop     = $p.property;
-                                 let propOwner = $prop->meta::pure::functions::meta::ownerClass();
+                                 // A class-only marker holds the placeholder dummyProp, owned by DummyClass; the class it marks is $p.class.
+                                 let propOwner = if($prop == getDummyProperty(), | $p.class, | $prop->meta::pure::functions::meta::ownerClass());
                                  if($propOwner == $owner || $propOwner->isStrictSubType($owner) || $owner->isStrictSubType($propOwner),
                                     // owner reaches the property directly when propOwner is the owner, a subtype of owner,
                                     // or a supertype of owner (inheritance). The supertype-of-owner case relies on
@@ -1282,7 +1283,8 @@ function <<access.private>> meta::pure::graphFetch::removeDummyProperties(tree:G
     pgft:PropertyGraphFetchTree[1] |
          if($pgft.property == getDummyProperty(),
             | [],
-            | $pgft
+            | ^$pgft(subTrees = $pgft.subTrees->map(st|$st->removeDummyProperties()),
+                     subTypeTrees = $pgft.subTypeTrees->map(st|$st->removeDummyProperties())->cast(@SubTypeGraphFetchTree))
           );,
     t:GraphFetchTree[1] |  ^$t(subTrees= $t.subTrees->map(st|$st->removeDummyProperties()),
                                subTypeTrees = $t.subTypeTrees->map(st|$st->removeDummyProperties())->cast(@SubTypeGraphFetchTree)
