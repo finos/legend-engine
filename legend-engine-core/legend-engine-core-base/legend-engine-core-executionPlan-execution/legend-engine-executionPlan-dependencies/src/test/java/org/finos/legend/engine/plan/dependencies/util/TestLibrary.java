@@ -187,6 +187,21 @@ public class TestLibrary
     }
 
     @Test
+    public void testDivideByZero()
+    {
+        assertDivideByZero("Cannot divide 1 by zero", 1L, 0L);
+        assertDivideByZero("Cannot divide 2.0 by zero", 2.0, 0L);
+        assertDivideByZero("Cannot divide 1.0 by zero", 1.0, 0.0);
+        assertDivideByZero("Cannot divide 1.0 by zero", new BigDecimal("1.0"), new BigDecimal("0.0"));
+    }
+
+    private static void assertDivideByZero(String expectedMessage, Number left, Number right)
+    {
+        RuntimeException e = Assert.assertThrows(RuntimeException.class, () -> Library.divide(left, right));
+        Assert.assertEquals(expectedMessage, e.getMessage());
+    }
+
+    @Test
     public void testCopyOneTakesTheChangeOrTheCurrentValue()
     {
         Map<String, Object> set = Library.copyChanges("name", "Rex", "nickname", null);
