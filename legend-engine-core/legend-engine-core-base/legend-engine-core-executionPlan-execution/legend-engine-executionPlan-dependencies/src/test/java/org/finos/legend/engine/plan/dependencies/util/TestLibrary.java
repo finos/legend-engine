@@ -18,6 +18,7 @@ import org.eclipse.collections.api.tuple.Pair;
 import org.finos.legend.engine.plan.dependencies.domain.date.PureDate;
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -189,15 +190,23 @@ public class TestLibrary
     @Test
     public void testDivideByZero()
     {
-        assertDivideByZero("Cannot divide 1 by zero", 1L, 0L);
-        assertDivideByZero("Cannot divide 2.0 by zero", 2.0, 0L);
-        assertDivideByZero("Cannot divide 1.0 by zero", 1.0, 0.0);
-        assertDivideByZero("Cannot divide 1.0 by zero", new BigDecimal("1.0"), new BigDecimal("0.0"));
+        assertDivisionByZero("Cannot divide 1 by zero", () -> Library.divide(1L, 0L));
+        assertDivisionByZero("Cannot divide 2.0 by zero", () -> Library.divide(2.0, 0L));
+        assertDivisionByZero("Cannot divide 1.0 by zero", () -> Library.divide(1.0, 0.0));
+        assertDivisionByZero("Cannot divide 1.0 by zero", () -> Library.divide(new BigDecimal("1.0"), new BigDecimal("0.0")));
     }
 
-    private static void assertDivideByZero(String expectedMessage, Number left, Number right)
+    @Test
+    public void testRemByZero()
     {
-        RuntimeException e = Assert.assertThrows(RuntimeException.class, () -> Library.divide(left, right));
+        assertDivisionByZero("Cannot divide 5 by zero", () -> Library.rem(5L, 0L));
+        assertDivisionByZero("Cannot divide 5.5 by zero", () -> Library.rem(5.5, 0L));
+        assertDivisionByZero("Cannot divide 5.5 by zero", () -> Library.rem(new BigDecimal("5.5"), new BigDecimal("0")));
+    }
+
+    private static void assertDivisionByZero(String expectedMessage, ThrowingRunnable division)
+    {
+        RuntimeException e = Assert.assertThrows(RuntimeException.class, division);
         Assert.assertEquals(expectedMessage, e.getMessage());
     }
 

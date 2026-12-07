@@ -638,7 +638,7 @@ public class Library
     {
         if (right.doubleValue() == 0)
         {
-            throw new RuntimeException("Cannot divide by zero");
+            throw new RuntimeException("Cannot divide " + left + " by zero");
         }
         if (left instanceof Long && right instanceof Long)
         {
