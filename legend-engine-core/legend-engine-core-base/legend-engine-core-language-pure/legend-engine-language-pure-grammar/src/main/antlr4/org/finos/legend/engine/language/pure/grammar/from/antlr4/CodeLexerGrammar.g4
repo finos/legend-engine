@@ -5,7 +5,7 @@ import CoreFragmentGrammar;
 fragment ParserPrefix:             '\n###';
 
 SECTION_START:                      ParserPrefix ValidString;
-NON_HASH:                           ~[#];
+NON_HASH:                           ~[#\n]+ | '\n';
 HASH:                               '#';
 
 

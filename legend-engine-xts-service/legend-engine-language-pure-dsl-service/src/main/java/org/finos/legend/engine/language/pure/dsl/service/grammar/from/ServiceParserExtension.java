@@ -21,6 +21,7 @@ import org.eclipse.collections.api.list.MutableList;
 import org.finos.legend.engine.language.pure.grammar.from.ParserErrorListener;
 import org.finos.legend.engine.language.pure.grammar.from.SectionSourceCode;
 import org.finos.legend.engine.language.pure.grammar.from.SourceCodeParserInfo;
+import org.finos.legend.engine.language.pure.grammar.from.TwoStageParsing;
 import org.finos.legend.engine.language.pure.grammar.from.antlr4.ServiceLexerGrammar;
 import org.finos.legend.engine.language.pure.grammar.from.antlr4.ServiceParserGrammar;
 import org.finos.legend.engine.language.pure.grammar.from.extension.PureGrammarParserExtension;
@@ -64,6 +65,6 @@ public class ServiceParserExtension implements PureGrammarParserExtension
         ServiceParserGrammar parser = new ServiceParserGrammar(new CommonTokenStream(lexer));
         parser.removeErrorListeners();
         parser.addErrorListener(errorListener);
-        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, parser.definition());
+        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, TwoStageParsing.parse(parser, ServiceParserGrammar::definition));
     }
 }
