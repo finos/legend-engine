@@ -44,6 +44,9 @@ import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpa
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceExpertise;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceSupportInfo;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceOperationalMetadata;
+import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceDeploymentEnv;
+import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceDeploymentOwner;
+import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceMcpServer;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceRegion;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceDeliveryFrequency;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.dataSpace.DataSpaceTemplateExecutable;
@@ -167,7 +170,51 @@ public class DataSpaceParseTreeWalker
         DataSpaceParserGrammar.OperationalMetadataContext operationalMetadataContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.operationalMetadata(), "operationalMetadata", dataSpace.sourceInformation);
         dataSpace.operationalMetadata = operationalMetadataContext != null ? this.visitDataSpaceOperationalMetadata(operationalMetadataContext) : null;
 
+        // Owner (optional)
+        dataSpace.owner = ctx.owner() != null ? this.visitDataSpaceOwner(ctx.owner()) : null;
+
+        // MCP server (optional)
+        DataSpaceParserGrammar.McpServerContext mcpServerContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.mcpServer(), "mcpServer", dataSpace.sourceInformation);
+        dataSpace.mcpServer = mcpServerContext != null ? this.visitDataSpaceMcpServer(mcpServerContext) : null;
+
         return dataSpace;
+    }
+
+    private DataSpaceMcpServer visitDataSpaceMcpServer(DataSpaceParserGrammar.McpServerContext ctx)
+    {
+        DataSpaceMcpServer mcpServer = new DataSpaceMcpServer();
+        mcpServer.sourceInformation = this.walkerSourceInformation.getSourceInformation(ctx);
+
+        DataSpaceParserGrammar.McpServerIdContext idContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.mcpServerId(), "id", mcpServer.sourceInformation);
+        mcpServer.id = idContext != null ? PureGrammarParserUtility.fromIdentifier(idContext.identifier()) : null;
+        if (mcpServer.id != null && !mcpServer.id.matches("[a-zA-Z_][a-zA-Z0-9_]*"))
+        {
+            throw new EngineException("Data space mcpServer id should be a valid identifier ([a-zA-Z_][a-zA-Z0-9_]*)", this.walkerSourceInformation.getSourceInformation(idContext), EngineErrorType.PARSER);
+        }
+
+        DataSpaceParserGrammar.SampleQuestionsContext sampleQuestionsContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.sampleQuestions(), "sampleQuestions", mcpServer.sourceInformation);
+        mcpServer.sampleQuestions = sampleQuestionsContext != null ? ListIterate.collect(sampleQuestionsContext.STRING(), val -> PureGrammarParserUtility.fromGrammarString(val.getText(), true)) : null;
+
+        DataSpaceParserGrammar.McpServerUseLatestActivatedGenerationContext useLatestActivatedGenerationContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.mcpServerUseLatestActivatedGeneration(), "useLatestActivatedGeneration", mcpServer.sourceInformation);
+        mcpServer.useLatestActivatedGeneration = useLatestActivatedGenerationContext != null ? useLatestActivatedGenerationContext.TRUE() != null : null;
+
+        return mcpServer;
+    }
+
+    private DataSpaceDeploymentOwner visitDataSpaceOwner(DataSpaceParserGrammar.OwnerContext ctx)
+    {
+        DataSpaceDeploymentOwner owner = new DataSpaceDeploymentOwner();
+        owner.sourceInformation = this.walkerSourceInformation.getSourceInformation(ctx);
+        owner.env = ctx.DATA_SPACE_OWNER_PROD() != null ? DataSpaceDeploymentEnv.PROD : DataSpaceDeploymentEnv.DEV;
+        try
+        {
+            owner.identifier = Integer.parseInt(ctx.INTEGER().getText());
+        }
+        catch (NumberFormatException e)
+        {
+            throw new EngineException("Invalid owner identifier '" + ctx.INTEGER().getText() + "'", owner.sourceInformation, EngineErrorType.PARSER);
+        }
+        return owner;
     }
 
     private DataSpaceOperationalMetadata visitDataSpaceOperationalMetadata(DataSpaceParserGrammar.OperationalMetadataContext ctx)

@@ -250,7 +250,7 @@ public class DataSpaceGrammarComposerExtension implements PureGrammarComposerExt
                 dataSpace.diagrams = featuredDiagrams;
             }
         }
-        return HelperDomainGrammarComposer.renderDeclarationPrefix("DataSpace", dataSpace.stereotypes, dataSpace.taggedValues) + PureGrammarComposerUtility.convertPath(dataSpace.getPath()) + "\n" +
+        return HelperDomainGrammarComposer.renderDeclarationPrefix("DataSpace", dataSpace.stereotypes, dataSpace.taggedValues) + PureGrammarComposerUtility.convertPath(dataSpace.getPath()) + (dataSpace.owner != null ? " " + renderDataSpaceOwner(dataSpace.owner) : "") + "\n" +
                 "{\n" +
                 (dataSpace.executionContexts == null || dataSpace.executionContexts.isEmpty() ? "" : getTabString() + "executionContexts:" + "\n" + getTabString() + "[\n" + ListIterate.collect(dataSpace.executionContexts, executionContext -> DataSpaceGrammarComposerExtension.renderDataSpaceExecutionContext(executionContext, context)).makeString(",\n") + "\n" + getTabString() + "]" + ";\n") +
                 (dataSpace.defaultExecutionContext != null ? getTabString() + "defaultExecutionContext: " + convertString(dataSpace.defaultExecutionContext, true) + ";\n" : "") +
@@ -261,7 +261,36 @@ public class DataSpaceGrammarComposerExtension implements PureGrammarComposerExt
                 (dataSpace.executables != null ? (getTabString() + "executables:" + (dataSpace.executables.isEmpty() ? " []" : "\n" + getTabString() + "[\n" + ListIterate.collect(dataSpace.executables, executable -> DataSpaceGrammarComposerExtension.renderDataSpaceExecutable(executable, context)).makeString(",\n") + "\n" + getTabString() + "]") + ";\n") : "") +
                 (dataSpace.supportInfo != null ? (getTabString() + "supportInfo: " + renderDataSpaceSupportInfo(dataSpace.supportInfo) + ";\n") : "") +
                 (dataSpace.operationalMetadata != null ? (getTabString() + "operationalMetadata: " + renderDataSpaceOperationalMetadata(dataSpace.operationalMetadata) + ";\n") : "") +
+                (dataSpace.mcpServer != null ? (getTabString() + "mcpServer: " + renderDataSpaceMcpServer(dataSpace.mcpServer) + ";\n") : "") +
                 "}";
+    }
+
+    private static String renderDataSpaceMcpServer(DataSpaceMcpServer mcpServer)
+    {
+        StringBuilder builder = new StringBuilder("{\n");
+        if (mcpServer.id != null)
+        {
+            builder.append(getTabString(2)).append("id: ").append(convertIdentifier(mcpServer.id)).append(";\n");
+        }
+        if (mcpServer.sampleQuestions != null)
+        {
+            builder.append(getTabString(2)).append("sampleQuestions:").append(mcpServer.sampleQuestions.isEmpty() ? " []" : "\n" + getTabString(2) + "[\n" + getTabString(3) + ListIterate.collect(mcpServer.sampleQuestions, q -> convertString(q, true)).makeString(",\n" + getTabString(3)) + "\n" + getTabString(2) + "]").append(";\n");
+        }
+        if (mcpServer.useLatestActivatedGeneration != null)
+        {
+            builder.append(getTabString(2)).append("useLatestActivatedGeneration: ").append(mcpServer.useLatestActivatedGeneration).append(";\n");
+        }
+        builder.append(getTabString()).append("}");
+        return builder.toString();
+    }
+
+    private static String renderDataSpaceOwner(DataSpaceDeploymentOwner owner)
+    {
+        if (owner.identifier == null || owner.env == null)
+        {
+            throw new IllegalStateException("Cannot compose a DataSpace owner without both identifier and env");
+        }
+        return "owner(" + owner.env.name().toLowerCase() + "=" + owner.identifier + ")";
     }
 
     private static String renderDataSpaceOperationalMetadata(DataSpaceOperationalMetadata operationalMetadata)

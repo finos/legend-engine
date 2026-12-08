@@ -22,6 +22,7 @@ identifier:                             VALID_STRING | STRING
                                         | SERVICE_TEST_SERIALIZATION_FORMAT | SERVICE_TEST | PARAM_GROUP | ASSERT_FOR_KEYS | SERVICE_POST_VALIDATION | SERVICE_POST_VALIDATION_DESCRIPTION
                                         | SERVICE_POST_VALIDATION_PARAMETERS | SERVICE_POST_VALIDATION_ASSERTIONS
                                         | EXEC_ENV | SERVICE_COMPONENT_BINDING | SERVICE_COMPONENT_CLASS | SERVICE_RUNTIME_COMPONENTS | SERVICE_MCP_SERVER
+                                        | SERVICE_SAMPLE_QUESTIONS
 ;
 
 
@@ -49,6 +50,7 @@ service:                                documentation? SERVICE stereotypes? tagg
                                                     | serviceTestSuites
                                                     | servicePostValidations
                                                     | serviceMcpServer
+                                                    | serviceSampleQuestions
                                                 )*
                                             BRACE_CLOSE
 ;
@@ -88,6 +90,12 @@ serviceDocumentation:                   SERVICE_DOCUMENTATION COLON STRING SEMI_
 serviceAutoActivateUpdates:             SERVICE_AUTO_ACTIVATE_UPDATES COLON BOOLEAN SEMI_COLON
 ;
 serviceMcpServer:                       SERVICE_MCP_SERVER COLON identifier SEMI_COLON
+;
+serviceSampleQuestions:                 SERVICE_SAMPLE_QUESTIONS COLON
+                                            BRACKET_OPEN
+                                                (STRING (COMMA STRING)*)?
+                                            BRACKET_CLOSE
+                                        SEMI_COLON
 ;
 
 

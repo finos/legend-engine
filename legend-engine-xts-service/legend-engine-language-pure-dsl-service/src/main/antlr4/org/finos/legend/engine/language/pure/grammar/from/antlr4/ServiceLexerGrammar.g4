@@ -49,6 +49,7 @@ SERVICE_POST_VALIDATION_PARAMETERS: 'params';
 SERVICE_POST_VALIDATION_ASSERTIONS: 'assertions';
 
 SERVICE_MCP_SERVER:                 'mcpServer';
+SERVICE_SAMPLE_QUESTIONS:           'sampleQuestions';
 
 // -------------------------------------- LEGACY --------------------------------------
 
