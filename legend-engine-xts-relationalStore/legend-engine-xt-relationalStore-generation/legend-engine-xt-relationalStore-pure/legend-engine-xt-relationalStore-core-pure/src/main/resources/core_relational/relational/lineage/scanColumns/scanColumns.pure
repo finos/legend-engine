@@ -311,6 +311,7 @@ function <<access.private>> meta::pure::lineage::scanColumns::extractTableAliasC
                               l:Literal[1]|[],
                               l:LiteralList[1]|[],
                               j:JoinStrings[1]|$j.strings->extractTableAliasColumns($nContext),
+                              ac:AggregateFunctionCall[1]|$ac.func->concatenate($ac.sortBy.sortByElement)->concatenate($ac.filter)->extractTableAliasColumns($nContext),
                               d:DynaFunction[1]|$d.parameters->extractTableAliasColumns($nContext),
                               a:Alias[1]|$a.relationalElement->extractTableAliasColumns($nContext),
                               v:VariableArityOperation[1]|$v.args->extractTableAliasColumns($nContext),

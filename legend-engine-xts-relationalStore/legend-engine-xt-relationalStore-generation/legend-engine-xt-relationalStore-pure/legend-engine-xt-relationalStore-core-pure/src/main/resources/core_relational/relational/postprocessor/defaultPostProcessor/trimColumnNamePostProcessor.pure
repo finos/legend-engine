@@ -94,6 +94,7 @@ function  meta::relational::postProcessor::reAliasColumnName::search(q:Relationa
                      d: DynaFunction[1]| $d.parameters->search($maxLength);,
                      b: BinaryOperation[1] |$b.left->search($maxLength)->concatenate($b.right->search($maxLength));,
                      a: Alias[1] | getSanitizedAndOriginalNamePair($a.name, $maxLength)->concatenate($a.relationalElement->search($maxLength));,
+                     ac: AggregateFunctionCall[1]| $ac.func->concatenate($ac.sortBy.sortByElement)->concatenate($ac.filter)->search($maxLength);,
                      js: JoinStrings[1]| $js.strings->search($maxLength)->concatenate($js.prefix->search($maxLength))->concatenate($js.suffix->search($maxLength))->concatenate($js.separator->search($maxLength));,
                      c: Column[1]| getSanitizedAndOriginalNamePair($c.name, $maxLength);,
                      s:SemiStructuredPropertyAccess[1] | $s.operand->concatenate($s.property)->concatenate($s.index)->search($maxLength),
@@ -237,6 +238,13 @@ function meta::relational::postProcessor::reAliasColumnName::replace(r:Relationa
                                                              pair(list($agg.first.values->add(^$p(sortByElement = $se.first))), $se.second);
                                                           }, pair(^List<meta::relational::metamodel::SortByInfo>(), $partResult.second));
                                                           pair(^$w(partition=$partResult.first.values, sortBy=$sortResult.first.values), $sortResult.second);,
+                ac:AggregateFunctionCall[1] | let f = $ac.func->replace($m, $cache);
+                                              let sortResult = $ac.sortBy->fold({p, agg |
+                                                 let se = $p.sortByElement->replace($m, $agg.second);
+                                                 pair(list($agg.first.values->add(^$p(sortByElement = $se.first))), $se.second);
+                                              }, pair(^List<meta::relational::metamodel::SortByInfo>(), $f.second));
+                                              let fl = $ac.filter->replaceList($m, $sortResult.second);
+                                              pair(^$ac(func = $f.first, sortBy = $sortResult.first.values, filter = $fl.first.values->first()), $fl.second);,
                 j:JoinStrings[1] |  let stringsResult = $j.strings->replaceList($m, $cache);
                                     let pfx = $j.prefix->replaceList($m, $stringsResult.second);
                                     let sep = $j.separator->replaceList($m, $pfx.second);

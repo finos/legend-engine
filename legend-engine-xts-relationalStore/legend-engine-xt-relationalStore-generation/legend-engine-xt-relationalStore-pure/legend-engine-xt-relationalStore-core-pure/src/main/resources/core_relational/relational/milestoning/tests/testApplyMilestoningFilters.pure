@@ -57,6 +57,33 @@ function <<test.Test>> meta::relational::tests::milestoning::applyMilestoningFil
    meta::relational::milestoning::applyMilestoningFilters($jtn, {t|[]}, {t|$t}, false, $extensions);
 }
 
+function <<test.Test>> meta::relational::tests::milestoning::applyMilestoningFilters::testMilestoningFilterApplicationOnAggregateFunctionCall():Any[*]
+{
+   let extensions = meta::relational::extension::relationalExtensions();
+   let table = ^Table(name = 't', schema = ^Schema(name = 's', database = ^Database(name = 'd', package = ::)));
+   let alias = ^TableAlias(name = 'root', relationalElement = $table);
+   let col = ^TableAliasColumn(alias = $alias, column = ^Column(name = 'c', type = ^meta::relational::metamodel::datatype::Varchar(size = 10)));
+   let sortCol = ^TableAliasColumn(alias = $alias, column = ^Column(name = 'o', type = ^meta::relational::metamodel::datatype::Integer()));
+   let filterOp = ^DynaFunction(name = 'isNotNull', parameters = $table);
+   let agg = ^AggregateFunctionCall(
+      func = ^DynaFunction(name = 'joinStrings', parameters = [$col, ^Literal(value = '\', \'')]),
+      sortBy = ^SortByInfo(sortByElement = $sortCol, sortDirection = meta::relational::metamodel::SortDirection.ASC),
+      filter = $filterOp
+   );
+   let result = meta::relational::milestoning::applyMilestoningFilters($agg, {t|[]}, {t|^$t(name = 'mapped')}, false, $extensions)->cast(@AggregateFunctionCall);
+   assertEquals($agg.func->cast(@DynaFunction).name, $result.func->cast(@DynaFunction).name);
+   assertEquals(1, $result.sortBy->size());
+   assertEquals(meta::relational::metamodel::SortDirection.ASC, $result.sortBy->toOne().sortDirection);
+   assertEquals('o', $result.sortBy->toOne().sortByElement->cast(@TableAliasColumn).column.name);
+   assertEquals('isNotNull', $result.filter->toOne()->cast(@DynaFunction).name);
+   assertEquals('mapped', $result.filter->toOne()->cast(@DynaFunction).parameters->toOne()->cast(@Table).name);
+
+   let noFilter = ^$agg(filter = []);
+   let result2 = meta::relational::milestoning::applyMilestoningFilters($noFilter, {t|[]}, {t|$t}, false, $extensions)->cast(@AggregateFunctionCall);
+   assertEmpty($result2.filter);
+   assertEquals(1, $result2.sortBy->size());
+}
+
 function <<test.Test, test.ExcludeAlloy>> meta::relational::tests::milestoning::projection::testMileStoningWithNewTDSFilterAndPostProcessor():Boolean[1]
 {
 
@@ -79,4 +106,23 @@ function <<test.Test, test.ExcludeAlloy>> meta::relational::tests::milestoning::
     'Relational(type=TDS[(ID,Integer,INT,""),(Name,String,VARCHAR(200),"")]resultColumns=[("ID",INT),("Name",VARCHAR(200))]sql=select"root".idas"ID","root".nameas"Name"fromProductTableas"root"where"root".from_z<=TIMESTAMP\'2015-10-1600:00:00\'and"root".thru_z>TIMESTAMP\'2015-10-1600:00:00\'and"root".id=\'1\'and"root".thru_z=TIMESTAMP\'9999-12-3100:00:00.000\'connection=TestDatabaseConnection(type="H2"))',
     $result -> meta::pure::executionPlan::toString::planToStringWithoutFormatting(meta::relational::extension::relationalExtensions()));
 
+}
+
+function <<test.Test>> meta::relational::tests::milestoning::applyMilestoningFilters::testGetTablesOnAggregateFunctionCallSeesSortByAndFilterTables():Any[*]
+{
+   let db = ^Database(name = 'd', package = ::);
+   let schema = ^Schema(name = 's', database = $db);
+   let t1 = ^Table(name = 't1', schema = $schema);
+   let t2 = ^Table(name = 't2', schema = $schema);
+   let t3 = ^Table(name = 't3', schema = $schema);
+   let col = ^TableAliasColumn(alias = ^TableAlias(name = 'a1', relationalElement = $t1), column = ^Column(name = 'c', type = ^meta::relational::metamodel::datatype::Varchar(size = 10)));
+   let sortCol = ^TableAliasColumn(alias = ^TableAlias(name = 'a2', relationalElement = $t2), column = ^Column(name = 'o', type = ^meta::relational::metamodel::datatype::Integer()));
+   let filterCol = ^TableAliasColumn(alias = ^TableAlias(name = 'a3', relationalElement = $t3), column = ^Column(name = 'f', type = ^meta::relational::metamodel::datatype::Integer()));
+   let agg = ^AggregateFunctionCall(
+      func = ^DynaFunction(name = 'joinStrings', parameters = $col),
+      sortBy = ^SortByInfo(sortByElement = $sortCol, sortDirection = meta::relational::metamodel::SortDirection.ASC),
+      filter = ^DynaFunction(name = 'isNotNull', parameters = $filterCol)
+   );
+   let tables = meta::relational::validation::functions::getTables($agg)->map(t | $t.name)->sort();
+   assertEquals(['t1', 't2', 't3'], $tables);
 }
