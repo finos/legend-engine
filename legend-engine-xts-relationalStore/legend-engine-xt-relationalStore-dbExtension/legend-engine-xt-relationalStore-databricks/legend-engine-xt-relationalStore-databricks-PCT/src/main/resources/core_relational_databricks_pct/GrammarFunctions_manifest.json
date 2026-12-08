@@ -100,6 +100,9 @@
     "test" : "meta::pure::functions::math::tests::divide::testDecimalDivide_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.5238095238095238\nactual:   0.52381\""
   }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Unexpected error executing function with params [Anonymous_Lambda]"
+  }, {
     "test" : "meta::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion_Function_1__Boolean_1_",
     "expectedError" : "\nexpected: 0.010416666666666666\nactual:   0.010417"
   }, {

@@ -142,6 +142,9 @@
     "test" : "meta::pure::functions::lang::tests::letFn::testLetWithParam_Function_1__Boolean_1_",
     "expectedError" : "\"No SQL translation exists for the PURE function 'letFunction_String_1__T_m__T_m_'. \nIf you would like to add a SQL translation for the function then follow the step-by-step guide on the PURE wiki.\""
   }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
+  }, {
     "test" : "meta::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.010416666666666666\nactual:   0.01042\""
   }, {
