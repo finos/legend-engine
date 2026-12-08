@@ -10,6 +10,7 @@ options
 // -------------------------------------- IDENTIFIER --------------------------------------
 
 identifier:                         VALID_STRING | STRING
+                                    | TRUE | FALSE
                                     | ALL | LET | ALL_VERSIONS | ALL_VERSIONS_IN_RANGE | TO_BYTES_FUNCTION      // from M3Parser
                                     | STEREOTYPES | TAGS
                                     | DATA_SPACE
@@ -51,6 +52,14 @@ identifier:                         VALID_STRING | STRING
                                     | DATA_SPACE_OM_COVERAGE_REGIONS
                                     | DATA_SPACE_OM_UPDATE_FREQUENCY
 
+                                    | DATA_SPACE_OWNER
+                                    | DATA_SPACE_OWNER_PROD
+                                    | DATA_SPACE_OWNER_DEV
+
+                                    | DATA_SPACE_MCP_SERVER
+                                    | DATA_SPACE_SAMPLE_QUESTIONS
+                                    | DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION
+
                                     // deprecated
                                     | DATA_SPACE_GROUP_ID
                                     | DATA_SPACE_ARTIFACT_ID
@@ -63,7 +72,7 @@ identifier:                         VALID_STRING | STRING
 definition:                         (dataSpaceElement)*
                                     EOF
 ;
-dataSpaceElement:                   documentation? DATA_SPACE stereotypes? taggedValues? qualifiedName
+dataSpaceElement:                   documentation? DATA_SPACE stereotypes? taggedValues? qualifiedName owner?
                                         BRACE_OPEN
                                             (
                                                 executionContexts
@@ -75,6 +84,7 @@ dataSpaceElement:                   documentation? DATA_SPACE stereotypes? tagge
                                                 | executables
                                                 | supportInfo
                                                 | operationalMetadata
+                                                | mcpServer
 
                                                 // deprecated
                                                 | groupId
@@ -288,6 +298,39 @@ operationalMetadata:                DATA_SPACE_OPERATIONAL_METADATA COLON
 omCoverageRegions:                  DATA_SPACE_OM_COVERAGE_REGIONS COLON BRACKET_OPEN ( identifier (COMMA identifier)* )? BRACKET_CLOSE SEMI_COLON
 ;
 omUpdateFrequency:                  DATA_SPACE_OM_UPDATE_FREQUENCY COLON identifier SEMI_COLON
+;
+
+
+// -------------------------------------- OWNER --------------------------------------
+
+owner:                              DATA_SPACE_OWNER PAREN_OPEN
+                                        (DATA_SPACE_OWNER_PROD | DATA_SPACE_OWNER_DEV) EQUAL INTEGER
+                                    PAREN_CLOSE
+;
+
+
+// -------------------------------------- MCP --------------------------------------
+
+mcpServer:                          DATA_SPACE_MCP_SERVER COLON
+                                        BRACE_OPEN
+                                            (
+                                                mcpServerId
+                                                | sampleQuestions
+                                                | mcpServerUseLatestActivatedGeneration
+                                            )*
+                                        BRACE_CLOSE
+                                    SEMI_COLON
+;
+mcpServerId:                        DATA_SPACE__EXECUTABLE__ID COLON identifier SEMI_COLON
+;
+mcpServerUseLatestActivatedGeneration:
+                                    DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION COLON (TRUE | FALSE) SEMI_COLON
+;
+sampleQuestions:                    DATA_SPACE_SAMPLE_QUESTIONS COLON
+                                        BRACKET_OPEN
+                                            ( STRING (COMMA STRING)* )?
+                                        BRACKET_CLOSE
+                                    SEMI_COLON
 ;
 
 
