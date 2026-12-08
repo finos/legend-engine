@@ -23,6 +23,7 @@ import org.finos.legend.engine.language.pure.grammar.from.ParserErrorListener;
 import org.finos.legend.engine.language.pure.grammar.from.PureGrammarParserContext;
 import org.finos.legend.engine.language.pure.grammar.from.SectionSourceCode;
 import org.finos.legend.engine.language.pure.grammar.from.SourceCodeParserInfo;
+import org.finos.legend.engine.language.pure.grammar.from.TwoStageParsing;
 import org.finos.legend.engine.language.pure.grammar.from.antlr4.DataQualityLexerGrammar;
 import org.finos.legend.engine.language.pure.grammar.from.antlr4.DataQualityParserGrammar;
 import org.finos.legend.engine.language.pure.grammar.from.extension.PureGrammarParserExtension;
@@ -78,6 +79,6 @@ public class DataQualityGrammarParserExtension implements PureGrammarParserExten
                 sectionSourceCode.walkerSourceInformation,
                 lexer,
                 parser,
-                parser.definition());
+                TwoStageParsing.parse(parser, DataQualityParserGrammar::definition));
     }
 }

@@ -136,7 +136,7 @@ public class RelationalGrammarParserExtension implements IRelationalGrammarParse
         RelationalMapperParserGrammar parser = new RelationalMapperParserGrammar(new CommonTokenStream(lexer));
         parser.removeErrorListeners();
         parser.addErrorListener(errorListener);
-        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, parser.definition());
+        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, TwoStageParsing.parse(parser, RelationalMapperParserGrammar::definition));
     }
 
 
@@ -398,7 +398,7 @@ public class RelationalGrammarParserExtension implements IRelationalGrammarParse
         RelationalParserGrammar parser = new RelationalParserGrammar(new CommonTokenStream(lexer));
         parser.removeErrorListeners();
         parser.addErrorListener(errorListener);
-        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, parser.definition());
+        return new SourceCodeParserInfo(sectionSourceCode.code, input, sectionSourceCode.sourceInformation, sectionSourceCode.walkerSourceInformation, lexer, parser, TwoStageParsing.parse(parser, RelationalParserGrammar::definition));
     }
 
     private static SourceCodeParserInfo getRelationalMappingElementParserInfo(MappingElementSourceCode mappingElementSourceCode)
@@ -427,7 +427,7 @@ public class RelationalGrammarParserExtension implements IRelationalGrammarParse
         RelationalDatabaseConnectionParserGrammar parser = new RelationalDatabaseConnectionParserGrammar(new CommonTokenStream(lexer));
         parser.removeErrorListeners();
         parser.addErrorListener(errorListener);
-        return new SourceCodeParserInfo(connectionValueSourceCode.code, input, connectionValueSourceCode.sourceInformation, connectionValueSourceCode.walkerSourceInformation, lexer, parser, parser.definition());
+        return new SourceCodeParserInfo(connectionValueSourceCode.code, input, connectionValueSourceCode.sourceInformation, connectionValueSourceCode.walkerSourceInformation, lexer, parser, TwoStageParsing.parse(parser, RelationalDatabaseConnectionParserGrammar::definition));
     }
 
     public static RelationalOperationElement parseRelationalOperationElement(String code, String sourceId, int lineOffset, int columnOffset, boolean returnSourceInfo)
