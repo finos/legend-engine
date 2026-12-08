@@ -213,6 +213,7 @@ function meta::relational::validation::functions::getTables(r:RelationalOperatio
                 b:BinaryOperation[1] | $b.left->getTables()->concatenate($b.right->getTables()),
                 va:VariableArityOperation[1] | $va.args->map(e | $e->getTables()),
                 d:DynaFunction[1] | $d.parameters->map(p | $p->getTables()),
+                ac:AggregateFunctionCall[1] | $ac.func->concatenate($ac.sortBy.sortByElement)->concatenate($ac.filter)->map(e | $e->getTables()),
                 j:JoinStrings[1] | $j.strings->map(v | $v->getTables())
                                              ->concatenate(if($j.prefix->isEmpty(), | [], | $j.prefix->toOne()->getTables()))
                                              ->concatenate(if($j.separator->isEmpty(), | [], | $j.separator->toOne()->getTables()))

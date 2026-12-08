@@ -368,6 +368,9 @@ function <<access.private>> meta::relational::functions::pureToSqlQuery::union::
                                                       ),
                                                     | $res
                                               );,
+                        ac:AggregateFunctionCall[1]|^$ac(func = modifyColumnNameInOperation($ac.func, $sourceIndex, $targetIndex, $srcMap, $targetMap, $newSourceAlias, $newTargetAlias, $sourceTable, $targetTable, $targetForSelfJoinFromJoin, $processingSide),
+                                                         sortBy = $ac.sortBy->map(s | ^$s(sortByElement = modifyColumnNameInOperation($s.sortByElement, $sourceIndex, $targetIndex, $srcMap, $targetMap, $newSourceAlias, $newTargetAlias, $sourceTable, $targetTable, $targetForSelfJoinFromJoin, $processingSide))),
+                                                         filter = $ac.filter->map(f | modifyColumnNameInOperation($f, $sourceIndex, $targetIndex, $srcMap, $targetMap, $newSourceAlias, $newTargetAlias, $sourceTable, $targetTable, $targetForSelfJoinFromJoin, $processingSide)));,
                         l:Literal[1]|$l,
                         ll:LiteralList[1]|$ll,
                         j:JoinStrings[1]|^$j(strings=$j.strings->map(s | modifyColumnNameInOperation($s, $sourceIndex, $targetIndex, $srcMap, $targetMap, $newSourceAlias, $newTargetAlias, $sourceTable, $targetTable, $targetForSelfJoinFromJoin, $processingSide)));,
