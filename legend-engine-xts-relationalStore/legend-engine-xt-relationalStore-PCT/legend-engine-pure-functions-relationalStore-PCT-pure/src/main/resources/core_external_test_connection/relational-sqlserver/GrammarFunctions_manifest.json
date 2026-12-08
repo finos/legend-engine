@@ -145,6 +145,9 @@
     "test" : "meta::pure::functions::math::tests::divide::testDecimalDivide_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.5238095238095238\nactual:   0.523809\""
   }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Failed to execute plan - RuntimeException - com.microsoft.sqlserver.jdbc.SQLServerException: Divide by zero error encountered."
+  }, {
     "test" : "meta::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.010416666666666666\nactual:   0.010416\""
   }, {

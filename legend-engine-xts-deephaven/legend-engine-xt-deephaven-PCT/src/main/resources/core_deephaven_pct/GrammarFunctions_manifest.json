@@ -301,6 +301,9 @@
     "test" : "meta::pure::functions::math::tests::divide::testComplexDivide_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 3.0\nactual:   0.08333333333333333\""
   }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Cast exception: String cannot be cast to Number"
+  }, {
     "test" : "meta::pure::functions::math::tests::minus::testComplexMinus_Function_1__Boolean_1_",
     "expectedError" : "\"Cannot cast a collection of size 3 to multiplicity [1]\""
   }, {
