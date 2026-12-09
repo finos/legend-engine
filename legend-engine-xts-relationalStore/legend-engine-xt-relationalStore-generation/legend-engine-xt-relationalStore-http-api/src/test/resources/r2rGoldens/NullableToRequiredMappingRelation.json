@@ -1,0 +1,124 @@
+{
+  "diagnostics" : [ {
+    "code" : "NULLABLE_TO_REQUIRED",
+    "message" : "A nullable value is mapped to a required property; ->toOne() added (no-op in SQL)",
+    "property" : "middleName",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_PersonName",
+    "severity" : "WARNING"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "PersonName__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::NullableToRequiredMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PersonName",
+        "id" : "meta_relational_tests_transform_toRelationMapping_PersonName",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonName",
+            "property" : "firstName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonName",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonName",
+            "property" : "middleName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonName",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "toOne",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "row"
+                } ],
+                "property" : "MIDDLE_NAME"
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::NullableToRequiredMappingFunctions::PersonName():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "NullableToRequiredMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::NullableToRequiredMappingFunctions::PersonName__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::NullableToRequiredMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

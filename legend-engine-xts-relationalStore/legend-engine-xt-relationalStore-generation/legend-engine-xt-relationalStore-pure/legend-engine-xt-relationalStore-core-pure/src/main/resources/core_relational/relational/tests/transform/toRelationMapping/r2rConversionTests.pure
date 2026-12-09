@@ -1,0 +1,458 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+import meta::relational::transform::toRelationMapping::*;
+import meta::relational::tests::transform::toRelationMapping::*;
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSimpleColumnsStrictDiagnostics():Boolean[1]
+{
+  let result = SimpleColumnsMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsStrictDiagnostics():Boolean[1]
+{
+  let result = DynaFunctionsMapping->convert();
+  assertEquals(
+    'ERROR SEMANTIC_CHANGE [meta_relational_tests_transform_toRelationMapping_PersonDerived.fullName] concat: string + generates a dialect joinStrings expression whose null handling can differ from concat\n' +
+    'ERROR SEMANTIC_CHANGE [meta_relational_tests_transform_toRelationMapping_PersonDerived.sortName] concat: string + generates a dialect joinStrings expression whose null handling can differ from concat',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testFilterStrictDiagnostics():Boolean[1]
+{
+  let result = FilterMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testFilterWithJoinStrictDiagnostics():Boolean[1]
+{
+  let result = FilterWithJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testFilterWithInnerJoinStrictDiagnostics():Boolean[1]
+{
+  let result = FilterWithInnerJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testJoinedPrimitiveStrictDiagnostics():Boolean[1]
+{
+  let result = JoinedPrimitiveMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testToManyPrimitiveStrictDiagnostics():Boolean[1]
+{
+  let result = ToManyPrimitiveMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEmbeddedStrictDiagnostics():Boolean[1]
+{
+  let result = EmbeddedMapping->convert();
+  assertEquals(
+    'WARNING EMBEDDED_NESTED_BLOCK [meta_relational_tests_transform_toRelationMapping_PersonWithAddress.address_country] The embedded mapping [country] nested in another embedded mapping cannot be routed by the engine; this needs manual modelling: map the inner block as a separate class mapping and reach it with Inline; the property is not mapped',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInlineEmbeddedStrictDiagnostics():Boolean[1]
+{
+  let result = InlineEmbeddedMapping->convert();
+  assertEquals(
+    'INFO INLINE_EMBEDDED [meta_relational_tests_transform_toRelationMapping_PersonWithAddress.address] The inline target [addressSet] is evaluated against this class mapping\'s relation; both must read the same columns',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testOtherwiseEmbeddedStrictDiagnostics():Boolean[1]
+{
+  let result = OtherwiseEmbeddedMapping->convert();
+  assertEquals(
+    'INFO OTHERWISE_AS_ASSOCIATION [meta_relational_tests_transform_toRelationMapping_PersonWithFirm.firm] The embedded part of the Otherwise mapping is dropped; the property is navigated through its join',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEnumerationStrictDiagnostics():Boolean[1]
+{
+  let result = EnumerationMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testLocalPropertyStrictDiagnostics():Boolean[1]
+{
+  let result = LocalPropertyMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testPrimaryKeyStrictDiagnostics():Boolean[1]
+{
+  let result = PrimaryKeyMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testGroupByStrictDiagnostics():Boolean[1]
+{
+  let result = GroupByMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testDistinctStrictDiagnostics():Boolean[1]
+{
+  let result = DistinctMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testExtendsStrictDiagnostics():Boolean[1]
+{
+  let result = ExtendsMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testUnionStrictDiagnostics():Boolean[1]
+{
+  let result = UnionMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testAssociationStrictDiagnostics():Boolean[1]
+{
+  let result = AssociationMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testViewStrictDiagnostics():Boolean[1]
+{
+  let result = ViewMapping->convert();
+  assertEquals(
+    'WARNING NULLABLE_TO_REQUIRED [meta_relational_tests_transform_toRelationMapping_AccountTotal.account] A nullable value is mapped to a required property; ->toOne() added (no-op in SQL)\n' +
+    'WARNING NULLABLE_TO_REQUIRED [meta_relational_tests_transform_toRelationMapping_AccountTotal.totalQuantity] A nullable value is mapped to a required property; ->toOne() added (no-op in SQL)',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testMilestoningStrictDiagnostics():Boolean[1]
+{
+  let result = MilestoningMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testNullableToRequiredStrictDiagnostics():Boolean[1]
+{
+  let result = NullableToRequiredMapping->convert();
+  assertEquals(
+    'WARNING NULLABLE_TO_REQUIRED [meta_relational_tests_transform_toRelationMapping_PersonName.middleName] A nullable value is mapped to a required property; ->toOne() added (no-op in SQL)',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testChainedClassJoinStrictDiagnostics():Boolean[1]
+{
+  let result = ChainedClassJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInnerChainedClassJoinStrictDiagnostics():Boolean[1]
+{
+  let result = InnerChainedClassJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testExtendsChainStrictDiagnostics():Boolean[1]
+{
+  let result = ExtendsChainMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testNullKeyJoinStrictDiagnostics():Boolean[1]
+{
+  let result = NullKeyJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testJoinOperandStrictDiagnostics():Boolean[1]
+{
+  let result = JoinOperandMapping->convert();
+  assertEquals(
+    'INFO INLINE_EMBEDDED [meta_relational_tests_transform_toRelationMapping_JoinOperand.holder] The inline target [holderSet] is evaluated against this class mapping\'s relation; both must read the same columns',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEnumEntriesStrictDiagnostics():Boolean[1]
+{
+  let result = EnumEntriesMapping->convert();
+  assertEquals(
+    'INFO ENUMERATION_ENTRIES_REDUCED [KindCodes] Entries repeated for an enum value or source value are reduced to the last one, as Relational decodes them\n' +
+    'INFO ENUMERATION_EMPTY_SOURCE [KindCodes] The empty string is a source value: a null source maps to it, so the property reads null as the empty string',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInlineFilterStrictDiagnostics():Boolean[1]
+{
+  let result = InlineFilterMapping->convert();
+  assertEquals(
+    'INFO INLINE_EMBEDDED [meta_relational_tests_transform_toRelationMapping_PersonWithAddress.address] The inline target [addressSet] is evaluated against this class mapping\'s relation; both must read the same columns',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInlineFilterBothTablesStrictDiagnostics():Boolean[1]
+{
+  let result = InlineFilterBothTablesMapping->convert();
+  assertEquals(
+    'INFO INLINE_EMBEDDED [meta_relational_tests_transform_toRelationMapping_PersonWithAddress.address] The inline target [addressSet] is evaluated against this class mapping\'s relation; both must read the same columns',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInlineFilterMainTableStrictDiagnostics():Boolean[1]
+{
+  let result = InlineFilterMainTableMapping->convert();
+  assertEquals(
+    'INFO INLINE_EMBEDDED [meta_relational_tests_transform_toRelationMapping_PersonWithAddress.address] The inline target [addressSet] is evaluated against this class mapping\'s relation; both must read the same columns',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSubclassTargetStrictDiagnostics():Boolean[1]
+{
+  let result = SubclassTargetMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEmbeddedJoinStrictDiagnostics():Boolean[1]
+{
+  let result = EmbeddedJoinMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testNestedEmbeddedJoinStrictDiagnostics():Boolean[1]
+{
+  let result = NestedEmbeddedJoinMapping->convert();
+  assertEquals(
+    'WARNING EMBEDDED_NESTED_BLOCK [meta_relational_tests_transform_toRelationMapping_PersonNested.address_country] The embedded mapping [country] nested in another embedded mapping cannot be routed by the engine; this needs manual modelling: map the inner block as a separate class mapping and reach it with Inline; the property is not mapped',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testJoinInExpressionStrictDiagnostics():Boolean[1]
+{
+  let result = JoinInExpressionMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testNotEqualNullableStrictDiagnostics():Boolean[1]
+{
+  let result = NotEqualNullableMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testInnerKeyNameStrictDiagnostics():Boolean[1]
+{
+  let result = InnerKeyNameMapping->convert();
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testModelJoinTargetColumnsStrictDiagnostics():Boolean[1]
+{
+  let result = ModelJoinTargetColumnsMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_TARGET_COLUMNS [meta_relational_tests_transform_toRelationMapping_PersonWithFirm.firm] The target class mapping \'includedFirm\' maps no property to the join column ID; add a local +<name> key property on it; the property is not mapped; classic expression: @Person_Firm\n' +
+    'WARNING INCLUDES_NOT_CONVERTED [meta::relational::tests::transform::toRelationMapping::ModelJoinTargetColumnsMapping] Included mappings are not converted; convert them separately',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testModelJoinTargetNotRootStrictDiagnostics():Boolean[1]
+{
+  let result = ModelJoinTargetNotRootMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_TARGET_NOT_ROOT [meta_relational_tests_transform_toRelationMapping_PersonWithFirm.firm] The target [secondaryFirm] is not the root class mapping of meta::relational::tests::transform::toRelationMapping::Firm (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of meta::relational::tests::transform::toRelationMapping::Firm a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping); the property is not mapped; classic expression: @Person_Firm',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testModelJoinAmbiguousRootStrictDiagnostics():Boolean[1]
+{
+  let result = ModelJoinAmbiguousRootMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_AMBIGUOUS_ROOT [meta_relational_tests_transform_toRelationMapping_PersonWithFirm.firm] Found 2 root class mappings of meta::relational::tests::transform::toRelationMapping::Firm (meta_relational_tests_transform_toRelationMapping_Firm, includedFirm) (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of meta::relational::tests::transform::toRelationMapping::Firm a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping); the property is not mapped; classic expression: @Person_Firm\n' +
+    'WARNING INCLUDES_NOT_CONVERTED [meta::relational::tests::transform::toRelationMapping::ModelJoinAmbiguousRootMapping] Included mappings are not converted; convert them separately',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testModelJoinInnerStrictDiagnostics():Boolean[1]
+{
+  let result = ModelJoinInnerMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_INNER [meta_relational_tests_transform_toRelationMapping_NickAccount.nicks] The (INNER) on join AccountBook_NickPrefix is dropped: modelJoin has no join kind',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testExtendsParentUnconvertedStrictDiagnostics():Boolean[1]
+{
+  let result = ExtendsParentUnconvertedMapping->convert();
+  assertEquals(
+    'ERROR UNSUPPORTED_DYNA_FUNCTION [vehicleBase.id] No Pure equivalent for bitAnd/2\n' +
+    'ERROR EXTENDS_PARENT_UNCONVERTED [carChild] The extended class mapping [vehicleBase] is not converted',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testJoinInExpressionDistinctStrictDiagnostics():Boolean[1]
+{
+  let result = JoinInExpressionDistinctMapping->convert();
+  assertEquals(
+    'WARNING JOIN_IN_EXPRESSION [meta_relational_tests_transform_toRelationMapping_PersonFirmFacts.isCorp] The ~func of a ~groupBy or ~distinct class mapping keeps only the property columns, which the joins and columns of this expression read; the property is not mapped; classic expression: case(equal(@Person_Firm | R2R_FIRM.FIRM_TYPE, \'CORP\'), \'true\', \'false\')',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSubclassTargetWithRootStrictDiagnostics():Boolean[1]
+{
+  let result = SubclassTargetWithRootMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_TARGET_NOT_ROOT [meta_relational_tests_transform_toRelationMapping_PersonEmployer.employer] The target [corpFirmSet] is not the root class mapping of meta::relational::tests::transform::toRelationMapping::SuperFirm (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of meta::relational::tests::transform::toRelationMapping::SuperFirm a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping); the property is not mapped; classic expression: @Person_Firm',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSubclassTargetWithIncludedRootStrictDiagnostics():Boolean[1]
+{
+  let result = SubclassTargetWithIncludedRootMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_TARGET_NOT_ROOT [meta_relational_tests_transform_toRelationMapping_PersonEmployer.employer] The target [corpFirmSet] is not the root class mapping of meta::relational::tests::transform::toRelationMapping::SuperFirm (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of meta::relational::tests::transform::toRelationMapping::SuperFirm a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping); the property is not mapped; classic expression: @Person_Firm\n' +
+    'WARNING INCLUDES_NOT_CONVERTED [meta::relational::tests::transform::toRelationMapping::SubclassTargetWithIncludedRootMapping] Included mappings are not converted; convert them separately',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEmbeddedJoinIncludedRootStrictDiagnostics():Boolean[1]
+{
+  let result = EmbeddedJoinIncludedRootMapping->convert();
+  assertEquals(
+    'WARNING INCLUDES_NOT_CONVERTED [meta::relational::tests::transform::toRelationMapping::EmbeddedJoinIncludedRootMapping] Included mappings are not converted; convert them separately',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEmbeddedJoinUnconvertibleStrictDiagnostics():Boolean[1]
+{
+  let result = EmbeddedJoinUnconvertibleMapping->convert();
+  assertEquals(
+    'WARNING MODEL_JOIN_TARGET_NOT_ROOT [meta_relational_tests_transform_toRelationMapping_PersonProfile.address_firm] The target [secondaryFirm] is not the root class mapping of meta::relational::tests::transform::toRelationMapping::Firm (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of meta::relational::tests::transform::toRelationMapping::Firm a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping); the property is not mapped; classic expression: @Person_Firm',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsLenientDiagnostics():Boolean[1]
+{
+  let result = DynaFunctionsMapping->convert(^ConversionConfig(mode = ConversionMode.LENIENT, mappingPath = DynaFunctionsMapping->elementToPath() + 'Lenient', functionPackage = DynaFunctionsMapping->elementToPath() + 'LenientFunctions'));
+  assertEquals(
+    'WARNING SEMANTIC_CHANGE [meta_relational_tests_transform_toRelationMapping_PersonDerived.fullName] concat: string + generates a dialect joinStrings expression whose null handling can differ from concat\n' +
+    'WARNING SEMANTIC_CHANGE [meta_relational_tests_transform_toRelationMapping_PersonDerived.sortName] concat: string + generates a dialect joinStrings expression whose null handling can differ from concat',
+    $result->diagnosticsText()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testToManyPrimitiveLenientDiagnostics():Boolean[1]
+{
+  let result = ToManyPrimitiveMapping->convert(^ConversionConfig(mode = ConversionMode.LENIENT, mappingPath = ToManyPrimitiveMapping->elementToPath() + 'Lenient', functionPackage = ToManyPrimitiveMapping->elementToPath() + 'LenientFunctions'));
+  assertEquals(
+    '',
+    $result->diagnosticsText()
+  );
+}

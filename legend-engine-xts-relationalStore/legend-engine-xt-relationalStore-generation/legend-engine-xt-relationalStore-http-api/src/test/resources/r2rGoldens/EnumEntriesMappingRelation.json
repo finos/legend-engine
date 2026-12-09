@@ -1,0 +1,185 @@
+{
+  "diagnostics" : [ {
+    "code" : "ENUMERATION_ENTRIES_REDUCED",
+    "message" : "Entries repeated for an enum value or source value are reduced to the last one, as Relational decodes them",
+    "setId" : "KindCodes",
+    "severity" : "INFO"
+  }, {
+    "code" : "ENUMERATION_EMPTY_SOURCE",
+    "message" : "The empty string is a source value: a null source maps to it, so the property reads null as the empty string",
+    "setId" : "KindCodes",
+    "severity" : "INFO"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ENUMS" ]
+        }
+      } ],
+      "name" : "EnumRow__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::EnumEntriesMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::EnumRow",
+        "id" : "meta_relational_tests_transform_toRelationMapping_EnumRow",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::EnumRow",
+            "property" : "id"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_EnumRow",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "enumMappingId" : "KindCodes",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::EnumRow",
+            "property" : "kind"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_EnumRow",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "isEmpty",
+                "parameters" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "ST"
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "string",
+                  "value" : ""
+                } ],
+                "parameters" : [ ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "toOne",
+                  "parameters" : [ {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "row"
+                    } ],
+                    "property" : "ST"
+                  } ]
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::EnumEntriesMappingFunctions::EnumRow():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ {
+        "enumValueMappings" : [ {
+          "enumValue" : "Pending",
+          "sourceValues" : [ {
+            "_type" : "stringSourceValue",
+            "value" : "ITR"
+          } ]
+        }, {
+          "enumValue" : "Pad",
+          "sourceValues" : [ {
+            "_type" : "stringSourceValue",
+            "value" : "PAD"
+          } ]
+        }, {
+          "enumValue" : "Unknown",
+          "sourceValues" : [ {
+            "_type" : "stringSourceValue",
+            "value" : ""
+          } ]
+        }, {
+          "enumValue" : "Other",
+          "sourceValues" : [ {
+            "_type" : "stringSourceValue",
+            "value" : "OTH3"
+          } ]
+        } ],
+        "enumeration" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::EnumKind"
+        },
+        "id" : "KindCodes"
+      } ],
+      "includedMappings" : [ ],
+      "name" : "EnumEntriesMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::EnumEntriesMappingFunctions::EnumRow__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::EnumEntriesMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

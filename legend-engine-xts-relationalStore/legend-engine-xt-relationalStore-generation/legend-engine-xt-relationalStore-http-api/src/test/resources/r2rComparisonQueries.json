@@ -1,0 +1,374 @@
+[
+  {
+    "name": "SimpleColumnsProject",
+    "mapping": "SimpleColumnsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age, nickName: x | $x.nickName])"
+  },
+  {
+    "name": "SimpleColumnsFilter",
+    "mapping": "SimpleColumnsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->filter(x | $x.age > 30)->project(~[firstName: x | $x.firstName, age: x | $x.age])"
+  },
+  {
+    "name": "DynaFunctionsProject",
+    "mapping": "DynaFunctionsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonDerived.all()->project(~[fullName: x | $x.fullName, upperName: x | $x.upperName, ageInMonths: x | $x.ageInMonths, ageNextYear: x | $x.ageNextYear, surnameGroup: x | $x.surnameGroup, isSmith: x | $x.isSmith])"
+  },
+  {
+    "name": "DynaFunctionsNestedConcat",
+    "mapping": "DynaFunctionsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonDerived.all()->project(~[sortName: x | $x.sortName])"
+  },
+  {
+    "name": "DynaFunctionsFilterOnDerivedProperties",
+    "mapping": "DynaFunctionsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonDerived.all()->filter(x | $x.isSmith && ($x.ageNextYear > 40))->project(~[fullName: x | $x.fullName])"
+  },
+  {
+    "name": "DynaFunctionsMultiBranchCase",
+    "mapping": "DynaFunctionsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonDerived.all()->project(~[fullName: x | $x.fullName, ageBand: x | $x.ageBand, ageExtreme: x | $x.ageExtreme])"
+  },
+  {
+    "name": "FilterProject",
+    "mapping": "FilterMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age])"
+  },
+  {
+    "name": "MultiGrainFilterProject",
+    "mapping": "FilterMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::LegalEntity.all()->project(~[name: x | $x.name])"
+  },
+  {
+    "name": "FilterWithJoinProject",
+    "mapping": "FilterWithJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age])"
+  },
+  {
+    "name": "FilterWithInnerJoinProject",
+    "mapping": "FilterWithInnerJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age])"
+  },
+  {
+    "name": "FilterWithJoinAndQueryFilter",
+    "mapping": "FilterWithJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->filter(x | $x.age >= 18)->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "JoinedPrimitiveProject",
+    "mapping": "JoinedPrimitiveMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmInfo.all()->project(~[firstName: x | $x.firstName, firmName: x | $x.firmName, firmCity: x | $x.firmCity])"
+  },
+  {
+    "name": "JoinedPrimitiveInnerHopProject",
+    "mapping": "JoinedPrimitiveMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmInfo.all()->project(~[firstName: x | $x.firstName, firmCityInner: x | $x.firmCityInner])"
+  },
+  {
+    "name": "JoinedPrimitiveFilter",
+    "mapping": "JoinedPrimitiveMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmInfo.all()->filter(x | $x.firmCity == 'Paris')->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "JoinInExpressionProject",
+    "mapping": "JoinInExpressionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmFacts.all()->project(~[firstName: x | $x.firstName, isCorp: x | $x.isCorp, hasFirmAddress: x | $x.hasFirmAddress, cityOrFirm: x | $x.cityOrFirm, nickNameOrFirm: x | $x.nickNameOrFirm, firmLabel: x | $x.firmLabel])"
+  },
+  {
+    "name": "JoinInExpressionGuardedByRowCondition",
+    "mapping": "JoinInExpressionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmFacts.all()->project(~[firstName: x | $x.firstName, firmWhenCorporate: x | $x.firmWhenCorporate, firmWhenNicknamed: x | $x.firmWhenNicknamed])"
+  },
+  {
+    "name": "JoinInExpressionFilter",
+    "mapping": "JoinInExpressionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmFacts.all()->filter(x | $x.isCorp && $x.hasFirmAddress)->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "EmbeddedProject",
+    "mapping": "EmbeddedMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city])"
+  },
+  {
+    "name": "EmbeddedFilter",
+    "mapping": "EmbeddedMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->filter(x | $x.address.city == 'Paris')->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "InlineEmbeddedProject",
+    "mapping": "InlineEmbeddedMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city])"
+  },
+  {
+    "name": "InlineEmbeddedTargetSetProject",
+    "mapping": "InlineEmbeddedMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Address.all()->project(~[street: x | $x.street, city: x | $x.city])"
+  },
+  {
+    "name": "EnumerationProject",
+    "mapping": "EnumerationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Worker.all()->project(~[firstName: x | $x.firstName, employmentType: x | $x.employmentType])"
+  },
+  {
+    "name": "EnumerationFilter",
+    "mapping": "EnumerationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Worker.all()->filter(x | $x.employmentType == meta::relational::tests::transform::toRelationMapping::EmploymentType.FULL_TIME)->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "LocalPropertyProject",
+    "mapping": "LocalPropertyMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age])"
+  },
+  {
+    "name": "PrimaryKeyProject",
+    "mapping": "PrimaryKeyMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName])"
+  },
+  {
+    "name": "CompositePrimaryKeyProject",
+    "mapping": "PrimaryKeyMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Position.all()->project(~[account: x | $x.account, product: x | $x.product, quantity: x | $x.quantity])"
+  },
+  {
+    "name": "GroupByProject",
+    "mapping": "GroupByMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::AccountSummary.all()->project(~[account: x | $x.account, quantity: x | $x.quantity, tradeCount: x | $x.tradeCount])"
+  },
+  {
+    "name": "GroupByFilterOnAggregate",
+    "mapping": "GroupByMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::AccountSummary.all()->filter(x | $x.quantity > 0)->project(~[account: x | $x.account])"
+  },
+  {
+    "name": "DistinctProject",
+    "mapping": "DistinctMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::LegalEntity.all()->project(~[name: x | $x.name])",
+    "classicRuntimeFailure": "the engine compiles a ~distinct class mapping over a table without a primary key but cannot plan a project on it (addPkForAggregation); the classic result is asserted by testDistinctProject in r2rClassicTests.pure",
+    "expectedRows": [
+      [
+        "Acme"
+      ],
+      [
+        "Bolt"
+      ],
+      [
+        "Core"
+      ]
+    ]
+  },
+  {
+    "name": "ExtendsChildProject",
+    "mapping": "ExtendsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Employee.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age, employmentCode: x | $x.employmentCode])"
+  },
+  {
+    "name": "ExtendsParentProject",
+    "mapping": "ExtendsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName])"
+  },
+  {
+    "name": "UnionProject",
+    "mapping": "UnionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age])"
+  },
+  {
+    "name": "UnionFilter",
+    "mapping": "UnionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->filter(x | $x.age < 30)->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "InheritanceUnionProject",
+    "mapping": "UnionMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Vehicle.all()->project(~[id: x | $x.id, name: x | $x.name])"
+  },
+  {
+    "name": "AssociationPersonToFirm",
+    "mapping": "AssociationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->project(~[firstName: x | $x.firstName, employer: x | $x.employer.legalName])"
+  },
+  {
+    "name": "AssociationFirmToEmployees",
+    "mapping": "AssociationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Firm.all()->project(~[legalName: x | $x.legalName, employee: x | $x.employees.firstName])"
+  },
+  {
+    "name": "AssociationFilterThroughNavigation",
+    "mapping": "AssociationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Person.all()->filter(x | $x.employer.firmType == 'CORP')->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "SelfJoinParent",
+    "mapping": "AssociationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::OrgUnit.all()->project(~[name: x | $x.name, parent: x | $x.parent.name])"
+  },
+  {
+    "name": "SelfJoinChildren",
+    "mapping": "AssociationMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::OrgUnit.all()->project(~[name: x | $x.name, child: x | $x.children.name])"
+  },
+  {
+    "name": "ViewProject",
+    "mapping": "ViewMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::AccountTotal.all()->project(~[account: x | $x.account, totalQuantity: x | $x.totalQuantity])"
+  },
+  {
+    "name": "MilestoningCurrent",
+    "mapping": "MilestoningMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Product.all(%2024-01-01)->project(~[name: x | $x.name])"
+  },
+  {
+    "name": "MilestoningHistoric",
+    "mapping": "MilestoningMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Product.all(%2022-06-01)->project(~[name: x | $x.name])"
+  },
+  {
+    "name": "NullableToRequiredProject",
+    "mapping": "NullableToRequiredMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonName.all()->project(~[firstName: x | $x.firstName, middleName: x | $x.middleName])"
+  },
+  {
+    "name": "ChainedClassJoinBooks",
+    "mapping": "ChainedClassJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccount.all()->project(~[account: x | $x.name, book: x | $x.books.name])"
+  },
+  {
+    "name": "InnerChainedClassJoinDesks",
+    "mapping": "InnerChainedClassJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccount.all()->project(~[account: x | $x.name, desk: x | $x.desks.name])"
+  },
+  {
+    "name": "InnerChainedClassJoinWithoutDesks",
+    "mapping": "InnerChainedClassJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccount.all()->filter(x | $x.desks->isEmpty())->project(~[account: x | $x.name])"
+  },
+  {
+    "name": "InnerChainedClassJoinBooks",
+    "mapping": "InnerChainedClassJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccount.all()->project(~[account: x | $x.name, book: x | $x.books.name])"
+  },
+  {
+    "name": "ExtendsChainUnionInherited",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Equity.all()->project(~[id: x | $x.id, name: x | $x.name, equityClass: x | $x.equityClass, issuerName: x | $x.issuerName])"
+  },
+  {
+    "name": "ExtendsChainUnionModelJoin",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Equity.all()->project(~[id: x | $x.id, amount: x | $x.holdings.amount])->filter(r | $r.amount->isNotEmpty())"
+  },
+  {
+    "name": "ExtendsChainSubTypeModelJoin",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Instrument.all()->project(~[id: x | $x.id, amount: x | $x->subType(@meta::relational::tests::transform::toRelationMapping::Equity).holdings.amount])->filter(r | $r.amount->isNotEmpty())"
+  },
+  {
+    "name": "ExtendsChainUnionFilter",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Equity.all()->filter(x | $x.holdings.amount == 200)->project(~[id: x | $x.id, name: x | $x.name])"
+  },
+  {
+    "name": "ExtendsChainLeafModelJoin",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PreferredEquity.all()->project(~[name: x | $x.name, issuer: x | $x.issuer.name])"
+  },
+  {
+    "name": "ExtendsChainInheritedChain",
+    "mapping": "ExtendsChainMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::Equity.all()->project(~[id: x | $x.id, firmType: x | $x.issuerFirmType])"
+  },
+  {
+    "name": "NullKeyJoinMatchesNothing",
+    "mapping": "NullKeyJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::NickAccount.all()->filter(x | $x.nicks->isEmpty())->project(~[account: x | $x.name])"
+  },
+  {
+    "name": "JoinOperandSourceArithmetic",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, viaAdd: x | $x.viaAdd])"
+  },
+  {
+    "name": "JoinOperandTargetFunction",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, viaSubstring: x | $x.viaSubstring])"
+  },
+  {
+    "name": "JoinOperandMixedAliases",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, viaMixed: x | $x.viaMixed])"
+  },
+  {
+    "name": "JoinOperandSourceArithmeticClassJoin",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.addTarget.label])"
+  },
+  {
+    "name": "JoinOperandTargetFunctionClassJoin",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.subTarget.label])"
+  },
+  {
+    "name": "JoinOperandInlineClassJoin",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.holder.addTarget.label])"
+  },
+  {
+    "name": "EnumEntriesProject",
+    "mapping": "EnumEntriesMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::EnumRow.all()->project(~[id: x | $x.id, kind: x | $x.kind])"
+  },
+  {
+    "name": "InlineFilterProject",
+    "mapping": "InlineFilterMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city])"
+  },
+  {
+    "name": "InlineFilterBothTablesProject",
+    "mapping": "InlineFilterBothTablesMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city])"
+  },
+  {
+    "name": "InlineFilterMainTableProject",
+    "mapping": "InlineFilterMainTableMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city])"
+  },
+  {
+    "name": "JoinOperandNullKeyClassJoin",
+    "mapping": "JoinOperandMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.plainTarget.label])"
+  },
+  {
+    "name": "SubclassTargetEmployer",
+    "mapping": "SubclassTargetMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonEmployer.all()->project(~[firstName: x | $x.firstName, employer: x | $x.employer.legalName])"
+  },
+  {
+    "name": "SubclassTargetNoEmployer",
+    "mapping": "SubclassTargetMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonEmployer.all()->filter(x | $x.employer->isEmpty())->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "EmbeddedJoinFirm",
+    "mapping": "EmbeddedJoinMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonProfile.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, firm: x | $x.address.firm.legalName])"
+  },
+  {
+    "name": "NotEqualNullableFilter",
+    "mapping": "NotEqualNullableMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonNickChecks.all()->filter(x | $x.nickNotAl == true)->project(~[firstName: x | $x.firstName])"
+  },
+  {
+    "name": "InnerKeyNameDesks",
+    "mapping": "InnerKeyNameMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccountDesks.all()->filter(x | $x.name == 'Beta')->project(~[account: x | $x.name, desk: x | $x.desks.name])"
+  },
+  {
+    "name": "InnerKeyNameInnerDesks",
+    "mapping": "InnerKeyNameMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::BookAccountDesks.all()->filter(x | $x.name == 'Beta')->project(~[account: x | $x.name, innerDesk: x | $x.innerDesks.name])"
+  },
+  {
+    "name": "GuardsDifferingOnlyInConstants",
+    "mapping": "GuardConstantsMapping",
+    "query": "|meta::relational::tests::transform::toRelationMapping::PersonFirmFacts.all()->project(~[firstName: x | $x.firstName, firmWhenCorporate: x | $x.firmWhenCorporate, firmWhenNicknamed: x | $x.firmWhenNicknamed])"
+  }
+]

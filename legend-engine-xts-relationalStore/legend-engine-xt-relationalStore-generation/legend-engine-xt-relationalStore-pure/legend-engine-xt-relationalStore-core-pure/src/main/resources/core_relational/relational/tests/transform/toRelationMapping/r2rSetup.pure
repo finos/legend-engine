@@ -1,0 +1,219 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::relational::tests::transform::toRelationMapping::*;
+
+function <<meta::pure::profiles::test.BeforePackage>> meta::relational::tests::transform::toRelationMapping::setUp():Boolean[1]
+{
+  meta::relational::tests::transform::toRelationMapping::createTablesAndFillDb();
+}
+
+function meta::relational::tests::transform::toRelationMapping::r2rRuntime():meta::core::runtime::Runtime[1]
+{
+  meta::external::store::relational::tests::testRuntime(meta::relational::tests::transform::toRelationMapping::R2RDB);
+}
+
+function <<access.private>> meta::relational::tests::transform::toRelationMapping::tableStatements(table: String[1], columns: String[1], rows: String[*]):String[*]
+{
+  ('drop table if exists ' + $table + ';')->concatenate('create table ' + $table + '(' + $columns + ');')->concatenate($rows->map(r | 'insert into ' + $table + ' values (' + $r + ');'));
+}
+
+function meta::relational::tests::transform::toRelationMapping::createTablesAndFillDb():Boolean[1]
+{
+  let db = meta::relational::tests::transform::toRelationMapping::R2RDB;
+  let c = meta::relational::tests::transform::toRelationMapping::r2rRuntime().connectionByElement($db)->cast(@meta::external::store::relational::runtime::TestDatabaseConnection);
+  meta::relational::tests::transform::toRelationMapping::r2rSetupStatements()->map(s | meta::relational::metamodel::execute::executeInDb($s, $c));
+  true;
+}
+
+function meta::relational::tests::transform::toRelationMapping::r2rSetupStatements():String[*]
+{
+  tableStatements('R2R_PERSON',
+    'ID INT NOT NULL PRIMARY KEY, FIRST_NAME VARCHAR(100) NOT NULL, LAST_NAME VARCHAR(100) NOT NULL, AGE INT NOT NULL, NICKNAME VARCHAR(100), MIDDLE_NAME VARCHAR(100), FIRM_ID INT NOT NULL, FIRM_NAME VARCHAR(100) NOT NULL, STREET VARCHAR(100) NOT NULL, CITY VARCHAR(100) NOT NULL, COUNTRY VARCHAR(100) NOT NULL, EMP_TYPE VARCHAR(10) NOT NULL',
+    [
+      '1, \'Alice\', \'Smith\', 34, \'Al\', \'Ann\', 1, \'Acme\', \'5 Oak Rd\', \'London\', \'UK\', \'FT\'',
+      '2, \'Bob\', \'Jones\', 17, NULL, \'Ben\', 1, \'Acme\', \'7 Elm St\', \'London\', \'UK\', \'F\'',
+      '3, \'Carol\', \'Smith\', 45, \'Caz\', \'Cat\', 2, \'Bolt\', \'9 Pine Ave\', \'Paris\', \'FR\', \'C\'',
+      '4, \'Dave\', \'Brown\', 22, NULL, \'Dan\', 3, \'Core\', \'3 Ash Ln\', \'Berlin\', \'DE\', \'I\'',
+      '5, \'Eve\', \'Davis\', 51, \'Evie\', \'Eva\', 2, \'Bolt\', \'1 Birch Rd\', \'Paris\', \'FR\', \'C\''
+    ])
+    ->concatenate(tableStatements('R2R_FIRM',
+    'ID INT NOT NULL PRIMARY KEY, LEGAL_NAME VARCHAR(100) NOT NULL, FIRM_TYPE VARCHAR(10) NOT NULL, ADDRESS_ID INT',
+    [
+      '1, \'Acme\', \'CORP\', 10',
+      '2, \'Bolt\', \'LLC\', 11',
+      '3, \'Core\', \'CORP\', NULL',
+      '4, \'Dyno\', \'LLC\', 10'
+    ]))
+    ->concatenate(tableStatements('R2R_ADDRESS',
+    'ID INT NOT NULL PRIMARY KEY, STREET VARCHAR(100) NOT NULL, CITY VARCHAR(100) NOT NULL',
+    [
+      '10, \'1 Main St\', \'London\'',
+      '11, \'2 High St\', \'Paris\''
+    ]))
+    ->concatenate(tableStatements('R2R_ENTITY',
+    'ID INT NOT NULL PRIMARY KEY, GRAIN VARCHAR(1) NOT NULL, NAME VARCHAR(100) NOT NULL',
+    [
+      '1, \'F\', \'Acme\'',
+      '2, \'P\', \'Alice\'',
+      '3, \'F\', \'Bolt\'',
+      '4, \'P\', \'Bob\''
+    ]))
+    ->concatenate(tableStatements('R2R_FIRM_ALIAS',
+    'ID INT NOT NULL, NAME VARCHAR(100) NOT NULL',
+    [
+      '1, \'Acme\'',
+      '2, \'Acme\'',
+      '3, \'Bolt\'',
+      '4, \'Bolt\'',
+      '5, \'Core\''
+    ]))
+    ->concatenate(tableStatements('R2R_TRADE',
+    'ID INT NOT NULL PRIMARY KEY, ACCOUNT VARCHAR(10) NOT NULL, QTY INT NOT NULL',
+    [
+      '1, \'A1\', 10',
+      '2, \'A1\', 20',
+      '3, \'A2\', 5',
+      '4, \'A3\', -3',
+      '5, \'A2\', 15'
+    ]))
+    ->concatenate(tableStatements('R2R_POSITION',
+    'ACCOUNT VARCHAR(10) NOT NULL, PRODUCT VARCHAR(10) NOT NULL, QTY INT NOT NULL',
+    [
+      '\'A1\', \'P1\', 100',
+      '\'A1\', \'P2\', 50',
+      '\'A2\', \'P1\', 75'
+    ]))
+    ->concatenate(tableStatements('R2R_PERSON_EU',
+    'ID INT NOT NULL PRIMARY KEY, FIRST_NAME VARCHAR(100) NOT NULL, LAST_NAME VARCHAR(100) NOT NULL, AGE INT NOT NULL',
+    [
+      '1, \'Hans\', \'Muller\', 40',
+      '2, \'Ines\', \'Silva\', 29'
+    ]))
+    ->concatenate(tableStatements('R2R_PERSON_US',
+    'ID INT NOT NULL PRIMARY KEY, FIRST_NAME VARCHAR(100) NOT NULL, LAST_NAME VARCHAR(100) NOT NULL, AGE INT NOT NULL',
+    [
+      '1, \'John\', \'Doe\', 33',
+      '2, \'Kate\', \'Lee\', 27'
+    ]))
+    ->concatenate(tableStatements('R2R_CAR',
+    'ID INT NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL, DOORS INT NOT NULL',
+    [
+      '1, \'Saloon\', 4',
+      '2, \'Coupe\', 2'
+    ]))
+    ->concatenate(tableStatements('R2R_BIKE',
+    'ID INT NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL, GEARS INT NOT NULL',
+    [
+      '3, \'Racer\', 21',
+      '4, \'BMX\', 1'
+    ]))
+    ->concatenate(tableStatements('R2R_ORG',
+    'ID INT NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL, PARENT_ID INT',
+    [
+      '1, \'Root\', NULL',
+      '2, \'Sales\', 1',
+      '3, \'Tech\', 1',
+      '4, \'Platform\', 3'
+    ]))
+    ->concatenate(tableStatements('R2R_PRODUCT',
+    'ID INT NOT NULL, NAME VARCHAR(100) NOT NULL, FROM_Z DATE NOT NULL, THRU_Z DATE NOT NULL',
+    [
+      '1, \'Widget\', \'2020-01-01\', \'2023-06-01\'',
+      '1, \'Widget v2\', \'2023-06-01\', \'9999-12-31\'',
+      '2, \'Gadget\', \'2021-01-01\', \'2023-01-01\'',
+      '3, \'Gizmo\', \'2022-01-01\', \'9999-12-31\''
+    ]))
+    ->concatenate(tableStatements('R2R_BOOK_ACCOUNT',
+    'ID INT NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL',
+    [
+      '1, \'Alpha\'',
+      '2, \'Beta\'',
+      '3, \'Gamma\''
+    ]))
+    ->concatenate(tableStatements('R2R_ACCOUNT_BOOK',
+    'ACCOUNT_ID INT NOT NULL, DESK VARCHAR(10) NOT NULL, BOOK VARCHAR(10) NOT NULL',
+    [
+      '1, \'D1\', \'B1\'',
+      '1, \'D2\', \'B2\'',
+      '2, \'D1\', \'B2\'',
+      '2, \'D9\', \'B9\''
+    ]))
+    ->concatenate(tableStatements('R2R_BOOK',
+    'DESK VARCHAR(10) NOT NULL, BOOK VARCHAR(10) NOT NULL, NAME VARCHAR(100) NOT NULL, PRIMARY KEY (DESK, BOOK)',
+    [
+      '\'D1\', \'B1\', \'One\'',
+      '\'D1\', \'B2\', \'Cross\'',
+      '\'D2\', \'B1\', \'Other\'',
+      '\'D2\', \'B2\', \'Two\''
+    ]))
+    ->concatenate(tableStatements('R2R_JA',
+    'ID INT NOT NULL PRIMARY KEY, A INT, C VARCHAR(20), NAME VARCHAR(50) NOT NULL',
+    [
+      '1, 1, \'ab\', \'one\'',
+      '2, 2, \'cd\', \'two\'',
+      '3, NULL, \'ee\', \'three\'',
+      '4, 5, \'zz\', \'four\'',
+      '5, 7, NULL, \'five\''
+    ]))
+    ->concatenate(tableStatements('R2R_JB',
+    'ID INT NOT NULL PRIMARY KEY, B INT, TXT VARCHAR(20), LABEL VARCHAR(50) NOT NULL',
+    [
+      '10, 2, \'abXY\', \'ten\'',
+      '11, 3, \'cdZZ\', \'eleven\'',
+      '12, NULL, \'ef\', \'twelve\'',
+      '13, 6, \'abQQ\', \'thirteen\'',
+      '14, 8, NULL, \'fourteen\''
+    ]))
+    ->concatenate(tableStatements('R2R_ENUMS',
+    'ID INT NOT NULL PRIMARY KEY, ST VARCHAR(10), NOTE VARCHAR(20) NOT NULL',
+    [
+      '1, \'OTH\', \'one\'',
+      '2, \'OTH2\', \'two\'',
+      '3, \'OTH3\', \'three\'',
+      '4, \'ITR\', \'four\'',
+      '5, \'PAD\', \'five\'',
+      '6, NULL, \'six\''
+    ]))
+    ->concatenate(tableStatements('R2R_DESK',
+    'CODE VARCHAR(10) NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL',
+    [
+      '\'D1\', \'Desk One\''
+    ]))
+    ->concatenate(tableStatements('R2R_INSTRUMENT',
+    'ID INT NOT NULL PRIMARY KEY, TYPE VARCHAR(10) NOT NULL, NAME VARCHAR(100) NOT NULL, EQUITY_CLASS VARCHAR(10), ISSUER_ID INT',
+    [
+      '1, \'COMMON\', \'Alpha\', \'A\', 10',
+      '2, \'PREFERRED\', \'Bravo\', \'B\', 20',
+      '3, \'BOND\', \'Charlie\', NULL, 10',
+      '4, \'COMMON\', \'Delta\', \'D\', NULL',
+      '5, \'PREFERRED\', \'Echo\', \'E\', 10'
+    ]))
+    ->concatenate(tableStatements('R2R_ISSUER',
+    'ID INT NOT NULL PRIMARY KEY, NAME VARCHAR(100) NOT NULL',
+    [
+      '10, \'Acme\'',
+      '20, \'Beta\''
+    ]))
+    ->concatenate(tableStatements('R2R_HOLDING',
+    'ID INT NOT NULL PRIMARY KEY, INSTRUMENT_ID INT NOT NULL, AMOUNT INT NOT NULL',
+    [
+      '1, 1, 100',
+      '2, 1, 150',
+      '3, 2, 200',
+      '4, 3, 300',
+      '5, 5, 50'
+    ]));
+}
