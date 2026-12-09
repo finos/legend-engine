@@ -14,9 +14,36 @@
 
 package org.finos.legend.engine.query.graphQL.api.execute.model;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+
+import java.io.IOException;
+
 public class Query
 {
     public String operationName;
     public String query;
+    @JsonDeserialize(using = VariablesDeserializer.class)
     public String variables;
+
+    public static class VariablesDeserializer extends JsonDeserializer<String>
+    {
+        @Override
+        public String deserialize(JsonParser parser, DeserializationContext context) throws IOException
+        {
+            JsonNode node = context.readTree(parser);
+            if (node.isTextual())
+            {
+                return node.textValue();
+            }
+            if (node.isObject() || node.isNull())
+            {
+                return node.toString();
+            }
+            return (String) context.handleUnexpectedToken(String.class, parser.currentToken(), parser, "'variables' must be a JSON object or a string but was %s", node.getNodeType());
+        }
+    }
 }
