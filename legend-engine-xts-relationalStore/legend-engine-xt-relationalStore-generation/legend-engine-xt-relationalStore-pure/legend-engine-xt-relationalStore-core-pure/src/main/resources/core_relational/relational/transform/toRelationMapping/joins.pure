@@ -1,0 +1,143 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::join::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::Hop
+{
+  join: Join[1];
+  inner: Boolean[1];
+  source: TableAlias[1];
+  target: TableAlias[1];
+  previousPrefix: String[0..1];
+  prefix: String[1];
+}
+
+function meta::relational::transform::toRelationMapping::targetRelation(hop: Hop[1]):NamedRelation[1]
+{
+  $hop.target.relationalElement->cast(@NamedRelation);
+}
+
+function meta::relational::transform::toRelationMapping::columnName(prefix: String[0..1], column: String[1]):String[1]
+{
+  if($prefix->isEmpty(), | $column, | $prefix->toOne() + '__' + $column);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::hopChain(node: JoinTreeNode[0..1], start: NamedRelation[1], startPrefix: String[0..1], setId: String[1], property: String[0..1]):Res<List<Hop>>[1]
+{
+  if($node->isEmpty(),
+    | ^Res<List<Hop>>(value = ^List<Hop>()),
+    | let join = $node.join->toOne();
+      let target = if($join.target->isEmpty(), | $join->otherTable($start), | $join.target);
+      if($target->isEmpty(),
+        | ^Res<List<Hop>>(diagnostics = diagnostic('JOIN_NOT_APPLICABLE', Severity.ERROR, $setId, $property, 'Join ' + $join.name + ' does not reach from ' + $start.name)),
+        | let source = $join->otherTableFromAlias($target->toOne());
+          let inner = $node.joinType == JoinType.INNER;
+          let prefix = columnName($startPrefix, $join.name + if($inner, | '_inner', | ''));
+          let hop = ^Hop(join = $join, inner = $inner, source = $source->toOne(), target = $target->toOne(), previousPrefix = $startPrefix, prefix = $prefix);
+          let rest = hopChain($node->toOne()->children()->first(), $hop->targetRelation(), $prefix, $setId, $property);
+          if($rest->isOk(),
+            | ^Res<List<Hop>>(value = ^List<Hop>(values = $hop->concatenate($rest.value.values)), diagnostics = $rest.diagnostics),
+            | $rest
+          );
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::hops(node: JoinTreeNode[0..1], start: NamedRelation[1], startPrefix: String[0..1], setId: String[1], property: String[0..1]):Res<List<Hop>>[1]
+{
+  let chain = hopChain($node, $start, $startPrefix, $setId, $property);
+  if(!$chain->isOk(), | $chain, | ^$chain(value = ^List<Hop>(values = $chain.value.values->isolateInnerChain($startPrefix))));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isolateInnerChain(chain: Hop[*], startPrefix: String[0..1]):Hop[*]
+{
+  let lastNestedInner = $chain->size()->range()->filter(i | $i > 0 && $chain->at($i).inner)->reverse()->first();
+  if($lastNestedInner->isEmpty(),
+    | $chain,
+    | let segments = $chain->size()->range()->map(i | $chain->at($i).join.name + if($chain->at($i).inner, | '_inner', | '') + if($i < $lastNestedInner->toOne(), | '_innerChain', | ''));
+      let prefixes = $chain->size()->range()->map(i | columnName($startPrefix, $segments->take($i + 1)->joinStrings('__')));
+      $chain->size()->range()->map({i | let hop = $chain->at($i); ^$hop(prefix = $prefixes->at($i), previousPrefix = if($i == 0, | $startPrefix, | $prefixes->at($i - 1)));});
+  );
+}
+
+function meta::relational::transform::toRelationMapping::primaryKeyColumns(relation: NamedRelation[1]):Column[*]
+{
+  $relation->match([
+    t: Table[1] | $t.primaryKey,
+    v: View[1] | $v.primaryKey,
+    r: NamedRelation[1] | []
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::conjuncts(op: RelationalOperationElement[1]):RelationalOperationElement[*]
+{
+  $op->match([
+    d: DynaFunction[1] | if($d.name->in(['and', 'group']), | $d.parameters->map(p | $p->conjuncts()), | $d),
+    r: RelationalOperationElement[1] | $r
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::referencesAlias(op: RelationalOperationElement[1], aliasName: String[1]):Boolean[1]
+{
+  $op->match([
+    t: TableAliasColumn[1] | $t.alias.name == $aliasName,
+    d: DynaFunction[1] | $d.parameters->exists(p | $p->referencesAlias($aliasName)),
+    r: RelationalOperationElement[1] | false
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::bindsColumn(side: RelationalOperationElement[1], other: RelationalOperationElement[1], aliasName: String[1], column: String[1]):Boolean[1]
+{
+  $side->match([
+    t: TableAliasColumn[1] | $t.alias.name == $aliasName && $t.column.name == $column && !$other->referencesAlias($aliasName),
+    r: RelationalOperationElement[1] | false
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::isToOne(hop: Hop[1]):Boolean[1]
+{
+  let pk = $hop->targetRelation()->primaryKeyColumns();
+  let equalities = $hop.join.operation->conjuncts()->filter(c | $c->instanceOf(DynaFunction) && $c->cast(@DynaFunction).name == 'equal' && $c->cast(@DynaFunction).parameters->size() == 2)->cast(@DynaFunction);
+  !$pk->isEmpty() && $pk->forAll(c | $equalities->exists(e |
+    bindsColumn($e.parameters->at(0), $e.parameters->at(1), $hop.target.name, $c.name) ||
+    bindsColumn($e.parameters->at(1), $e.parameters->at(0), $hop.target.name, $c.name)
+  ));
+}
+
+function meta::relational::transform::toRelationMapping::accessor(relation: NamedRelation[1], database: Database[0..1], setId: String[1]):Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>[1]
+{
+  $relation->match([
+    t: Table[1] | ok($t.schema->accessorOf($t.name, $database)),
+    v: View[1] | ok($v.schema->accessorOf($v.name, $database)),
+    r: NamedRelation[1] | ^Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>(diagnostics = diagnostic('UNSUPPORTED_RELATION', Severity.ERROR, $setId, [], 'Only tables and views can be converted to a relation accessor: ' + $r.name))
+  ]);
+}
+
+// The accessor names the database the class mapping refers to, not the (possibly included) one defining the table:
+// runtimes connect the referring database, and the accessor resolves the table through its includes.
+function <<access.private>> meta::relational::transform::toRelationMapping::accessorOf(schema: Schema[1], name: String[1], database: Database[0..1]):meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1]
+{
+  let owner = if($database->isNotEmpty() && $database->toOne()->includesDatabase($schema.database), | $database->toOne(), | $schema.database);
+  vsAccessor($owner->elementToPath()->concatenate(if($schema.name == 'default', | [], | $schema.name))->concatenate($name));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::includesDatabase(database: Database[1], other: Database[1]):Boolean[1]
+{
+  $database == $other || $database.includes->filter(i | $i->instanceOf(Database))->cast(@Database)->exists(i | $i->includesDatabase($other));
+}

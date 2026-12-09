@@ -1,0 +1,810 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::mapping::*;
+import meta::pure::metamodel::multiplicity::*;
+import meta::relational::mapping::*;
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::Body
+{
+  operations: Step[*];
+  outputs: Pair<String, PExpr>[*];
+  localColumns: Pair<String, String>[*];
+  primaryKey: String[*];
+  expressions: PExpr[*];
+}
+
+Class meta::relational::transform::toRelationMapping::RenderedSet
+{
+  setId: String[1];
+  function: meta::protocols::pure::vX_X_X::metamodel::m3::function::Function[1];
+  classMapping: meta::protocols::pure::vX_X_X::metamodel::mapping::relation::RelationFunctionClassMapping[1];
+}
+
+Class meta::relational::transform::toRelationMapping::Segments
+{
+  start: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1];
+  steps: Step[*];
+}
+
+Class meta::relational::transform::toRelationMapping::MappingOwner
+{
+  classPath: String[1];
+  sourceId: String[0..1];
+}
+
+function meta::relational::transform::toRelationMapping::convert(mapping: Mapping[1]):ConversionResult[1]
+{
+  $mapping->convert($mapping->defaultConfig());
+}
+
+function meta::relational::transform::toRelationMapping::convert(mapping: Mapping[1], config: ConversionConfig[1]):ConversionResult[1]
+{
+  let sets = $mapping.classMappings->filter(s | !$s->instanceOf(EmbeddedSetImplementation));
+  let ownPlans = $sets->filter(s | $s->instanceOf(RootRelationalInstanceSetImplementation))->cast(@RootRelationalInstanceSetImplementation)->map(s | $s->planSet($config.mode));
+  let hoistedPlans = $ownPlans->hoistEmbeddedBlocks($mapping, $config.mode);
+  let promotedPlans = $hoistedPlans->promotedTargetPlans($mapping, $config.mode);
+  let extraPlans = $hoistedPlans->drop($ownPlans->size())->concatenate($promotedPlans);
+  let plans = $hoistedPlans->concatenate($promotedPlans);
+  let requests = $plans.associations->concatenate($mapping->associationRequests())->removeDuplicatesBy(r | $r.property.name->toOne() + '|' + $r.sourceSetId + '|' + $r.targetSetId);
+  let unplannedSources = $requests->filter(r | $plans->filter(p | $p.set.id == $r.sourceSetId)->isEmpty())
+    ->map(r | diagnostic('ASSOCIATION_SOURCE_NOT_CONVERTED', Severity.WARNING, $r.sourceSetId, $r.property->propertyName(), 'The source [' + $r.sourceSetId + '] of this association property is not a relational class mapping of this mapping; the property is not mapped'));
+  let associationLines = $requests->map(r | $plans->filter(p | $p.set.id == $r.sourceSetId)->first()->map(plan |
+      ^PlannedProperty(property = $r.property, name = $r.property->propertyName(), path = $r.property->propertyName(), kind = 'modelJoin', local = false, element = $r.element, targetSetId = $r.targetSetId)
+        ->convertModelJoin($plan, $plans, $mapping, $config.mode)
+    ));
+  let modelJoins = $plans->convertModelJoins($mapping, $config.mode)->concatenate($associationLines);
+  let locals = $modelJoins.value.locals;
+  let renderedBySet = $plans->map(p | ^Pair<String, Res<RenderedSet>>(first = $p.set.id, second = $p->renderSet($locals, $modelJoins.value, [], $config)));
+  let rendered = $renderedBySet.second;
+  let otherDiagnostics = $sets
+    ->filter(s | !$s->instanceOf(RootRelationalInstanceSetImplementation) && !($s->instanceOf(OperationSetImplementation) && !$s->instanceOf(MergeOperationSetImplementation) && $s->cast(@OperationSetImplementation)->isSupportedOperation()))
+    ->map(s | diagnostic('UNSUPPORTED_SET_TYPE', Severity.ERROR, $s.id, [], 'Class mappings of type ' + $s->type()->elementToPath() + ' are not converted'))
+    ->concatenate(if($mapping.includes->isEmpty(), | [], | diagnostic('INCLUDES_NOT_CONVERTED', Severity.WARNING, $mapping->elementToPath(), [], 'Included mappings are not converted; convert them separately')))
+    ->concatenate($mapping.includes->filter(i | $i.storeSubstitutions->size() > 1)->map(i | diagnostic('INCLUDE_SUBSTITUTIONS_DROPPED', Severity.WARNING, $mapping->elementToPath(), [], 'The include of ' + $i.included->elementToPath() + ' substitutes several stores; only the first substitution is kept')));
+  let byNameProperties = $plans.properties->allPlannedProperties()->filter(p | $p.transformer->isNotEmpty() && $p.transformer->toOne()->endsWith('_byName'));
+  let byNameEnumerations = $byNameProperties->map(p | $p.property->functionReturnType().rawType->toOne())->removeDuplicates();
+  let byNameDiagnostics = $plans->map(pl | $pl.properties->ownProperties()->allPlannedProperties()->filter(p | $p.transformer->isNotEmpty() && $p.transformer->toOne()->endsWith('_byName'))
+    ->map(p | diagnostic('ENUMERATION_BY_NAME', Severity.WARNING, $pl.set.id, $p.path, 'No EnumerationMapping on an enum property; generated ' + $p.transformer->toOne()->substring('EnumerationMapping '->length()) + ', mapping each value from its own name')));
+  let functionNames = $plans->map(p | ^Pair<String, String>(first = $p.set.id, second = $p.set->functionName()));
+  let nameCollisions = $functionNames->filter(n | $functionNames->filter(o | $o.second == $n.second)->first()->toOne().first != $n.first)
+    ->map(n | diagnostic('FUNCTION_NAME_COLLISION', Severity.ERROR, $n.first, [], 'The function name ' + $config.functionPackage + '::' + $n.second + ' is already used by the set [' + $functionNames->filter(o | $o.second == $n.second)->first()->toOne().first + '], so the set [' + $n.first + '] is not converted'));
+  let setDiagnostics = $byNameDiagnostics->concatenate($plans.diagnostics)->concatenate($nameCollisions)->concatenate($modelJoins.diagnostics)->concatenate($rendered.diagnostics)->concatenate($otherDiagnostics);
+  let failedSets = $setDiagnostics->filter(d | $d.severity == Severity.ERROR).setId->concatenate($renderedBySet->filter(r | !$r.second->isOk()).first)->removeDuplicates();
+  let failedChildren = $plans->failedExtensions($failedSets);
+  let extendsDiagnostics = $failedChildren->map(p | diagnostic('EXTENDS_PARENT_UNCONVERTED', Severity.ERROR, $p.set.id, [], 'The extended class mapping [' + $p.parentId->toOne() + '] is not converted'));
+  let failedLeaves = $failedSets->concatenate($failedChildren.set.id);
+  let failedOperations = $sets->filter(s | $s->instanceOf(OperationSetImplementation) && $mapping->leafSetIdsOf($s.id)->exists(id | $id->in($failedLeaves)))->map(s | $s.id);
+  let failed = $failedLeaves->concatenate($failedOperations)->removeDuplicates();
+  let operationDiagnostics = $extendsDiagnostics->concatenate($failedOperations->map(id | diagnostic('OPERATION_LEAF_UNCONVERTED', Severity.ERROR, $id, [], 'At least one set of this operation could not be converted')));
+  let droppedModelJoins = $modelJoins.value->filter(m | $m.targetSetId->isNotEmpty() && $m.condition->isNotEmpty() && $mapping->leafSetIdsOf($m.targetSetId->toOne())->exists(id | $id->in($failed)));
+  let finalModelJoins = $modelJoins.value->map(m | if($droppedModelJoins->contains($m), | ^$m(condition = [], locals = []), | $m));
+  let droppedInlines = $plans->map(pl | $pl.properties->ownProperties()->allPlannedProperties()->filter(p | $p.kind == 'inline' && $p.inlineSetId->toOne()->in($failed))
+    ->map(p | diagnostic('INLINE_DROPPED', Severity.WARNING, $pl.set.id, $p.path, 'The inline target [' + $p.inlineSetId->toOne() + '] was not converted; the property is not mapped')));
+  let finalRendered = if($droppedModelJoins->isEmpty() && $droppedInlines->isEmpty(), | $rendered, | $plans->map(p | $p->renderSet($finalModelJoins.locals, $finalModelJoins, $failed, $config)));
+  let droppedModelJoinDiagnostics = $droppedModelJoins->map(m | diagnostic('MODEL_JOIN_DROPPED', Severity.WARNING, $m.setId, $m.path, notMapped('The target [' + $m.targetSetId->toOne() + '] was not converted', $m.classic)));
+  let convertedRendered = $finalRendered.value->filter(r | !$r.setId->in($failed));
+  let nameParts = $config.mappingPath->split('::');
+  ^ConversionResult(
+    config = $config,
+    functions = $convertedRendered.function,
+    mapping = ^meta::protocols::pure::vX_X_X::metamodel::mapping::Mapping(
+      _type = 'mapping',
+      name = $nameParts->last()->toOne(),
+      package = if($nameParts->size() > 1, | $nameParts->init()->joinStrings('::'), | []),
+      includedMappings = $mapping.includes->map(i | $i->renderInclude()),
+      classMappings = $sets->filter(s | !$s.id->in($failed))->map(s | $s->match([
+          o: OperationSetImplementation[1] | $o->renderOperation(),
+          r: SetImplementation[1] | $convertedRendered->filter(x | $x.setId == $r.id)->toOne()->classMapping()
+        ]))->concatenate($extraPlans->filter(p | !$p.set.id->in($failed))->map(p | $convertedRendered->filter(x | $x.setId == $p.set.id)->toOne()->classMapping())),
+      enumerationMappings = $mapping.enumerationMappings->map(e | $e->renderEnumerationMapping())
+        ->concatenate($byNameEnumerations->map(e | $e->renderByNameEnumerationMapping()))
+    ),
+    diagnostics = $setDiagnostics->concatenate($operationDiagnostics)->concatenate($droppedModelJoinDiagnostics)->concatenate($droppedInlines)->concatenate($unplannedSources)->concatenate($mapping->enumerationDiagnostics())->onePerProperty(),
+    unconvertedSetIds = $failed
+  );
+}
+
+function meta::relational::transform::toRelationMapping::convert(mapping: Mapping[1], mode: String[0..1], mappingPath: String[0..1], functionPackage: String[0..1]):ConversionResult[1]
+{
+  $mapping->convert($mapping->conversionConfig($mode, $mappingPath, $functionPackage));
+}
+
+function meta::relational::transform::toRelationMapping::elements(result: ConversionResult[1]):meta::protocols::pure::vX_X_X::metamodel::m3::PackageableElement[*]
+{
+  $result.functions->cast(@meta::protocols::pure::vX_X_X::metamodel::m3::PackageableElement)->concatenate($result.mapping);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::classMapping(rendered: RenderedSet[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::ClassMapping[1]
+{
+  $rendered.classMapping;
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isSupportedOperation(o: OperationSetImplementation[1]):Boolean[1]
+{
+  let name = $o.operation->cast(@PackageableElement).name->toOne();
+  $name->startsWith('special_union') || $name->startsWith('inheritance') || $name->startsWith('union');
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::renderInclude(include: MappingInclude[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::MappingInclude[1]
+{
+  let substitution = $include.storeSubstitutions->first();
+  ^meta::protocols::pure::vX_X_X::metamodel::mapping::MappingInclude(
+    includedMapping = $include.included->elementToPath(),
+    sourceDatabasePath = $substitution.original->map(o | $o->elementToPath()),
+    targetDatabasePath = $substitution.substitute->map(s | $s->elementToPath())
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::failedExtensions(plans: SetPlan[*], failed: String[*]):SetPlan[*]
+{
+  let children = $plans->filter(p | $p.parentId->isNotEmpty() && $p.parentId->toOne()->in($failed) && !$p.set.id->in($failed));
+  if($children->isEmpty(), | [], | $children->concatenate($plans->failedExtensions($failed->concatenate($children.set.id))));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::onePerProperty(diagnostics: Diagnostic[*]):Diagnostic[*]
+{
+  $diagnostics->fold({d, acc | if($d.code == 'SEMANTIC_CHANGE' && $acc.values->exists(a | $a.code == $d.code && $a.setId == $d.setId && $a.property == $d.property && $a.message == $d.message),
+      | $acc,
+      | ^$acc(values = $acc.values->concatenate($d))
+    )}, ^List<Diagnostic>()).values;
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::leafSetIdsOf(mapping: Mapping[1], setId: String[1]):String[*]
+{
+  let set = $mapping->_classMappingByIdRecursive($setId)->first();
+  $set->match([
+    o: OperationSetImplementation[1] | $o.parameters.id->map(id | $mapping->leafSetIdsOf($id)),
+    s: SetImplementation[0..1] | $setId
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::coerce(expr: PExpr[1], property: AbstractProperty<Any>[1], hasTransformer: Boolean[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  let expected = $property->functionReturnType().rawType->toOne();
+  let conversions = [pair(Integer, Float), pair(Integer, Decimal), pair(Float, Decimal), pair(Decimal, Float)];
+  let typed = if($hasTransformer || isCompatible($expr.type, $expected),
+    | ok($expr),
+    | if($conversions->exists(c | $c.first == $expr.type && $c.second == $expected),
+        | ok($expr->castTo($expected)),
+        | if(($expected == StrictDate || $expected == DateTime) && $expr.type == Date,
+            | ok($expr->castTo($expected)),
+        | if($expected == String && $expr.type->in([Integer, Float, Decimal, Number]),
+            | ok($expr->required()->arrow('toString', [], String, PureOne)),
+        | if($expected == Boolean && $expr.type == String && $expr->isTrueFalseCase(),
+            | ok($expr->trueFalseCaseAsBoolean()),
+        | if($expected == Boolean && ($expr.type == String || $expr.type == Integer),
+            | let trueValue = if($expr.type == String, | literal('true'), | literal(1));
+              ^Res<PExpr>(
+                value = infix('==', $expr->required(), $trueValue, Boolean, PureOne),
+                diagnostics = diagnostic('BOOLEAN_COERCION', Severity.WARNING, $context.setId, $context.property, 'A ' + $expr.type->elementToPath() + ' value is mapped to a Boolean property; compared with ' + if($expr.type == String, | '\'true\'', | '1') + ' as the relational result conversion would')
+              );,
+            | ^Res<PExpr>(diagnostics = diagnostic('TYPE_MISMATCH', Severity.ERROR, $context.setId, $context.property, 'Expression of type ' + $expr.type->elementToPath() + ' cannot be mapped to a property of type ' + $expected->elementToPath()))
+          )
+        )
+        ))
+      )
+  );
+  if(!$typed->isOk(),
+    | $typed,
+    | let value = $typed.value->toOne();
+      if($property->functionReturnMultiplicity()->getLowerBound() >= 1 && $value.multiplicity->getLowerBound() == 0,
+        | ^Res<PExpr>(
+            value = if($value.multiplicity->hasToOneUpperBound(), | $value->required(), | $value->arrow('toOneMany', [], $value.type, OneMany)),
+            diagnostics = $typed.diagnostics->concatenate(diagnostic('NULLABLE_TO_REQUIRED', Severity.WARNING, $context.setId, $context.property, 'A nullable value is mapped to a required property; ->toOne() added (no-op in SQL)'))
+          ),
+        | $typed
+      );
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isTrueFalseCase(expr: PExpr[1]):Boolean[1]
+{
+  $expr.value->match([
+    f: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::AppliedFunction[1] |
+      $f.function == 'if' && $f.parameters->size() == 3 && $f.parameters->at(1)->lambdaString() == 'true' && $f.parameters->at(2)->lambdaString() == 'false',
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | false
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::lambdaString(value: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1]):String[0..1]
+{
+  $value->match([
+    l: meta::protocols::pure::vX_X_X::metamodel::m3::function::LambdaFunction[1] |
+      if($l.body->size() == 1,
+        | $l.body->toOne()->match([
+            s: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CString[1] | $s.value,
+            v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | []
+          ]),
+        | []
+      ),
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | []
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::trueFalseCaseAsBoolean(expr: PExpr[1]):PExpr[1]
+{
+  let applied = $expr.value->cast(@meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::AppliedFunction);
+  ^$expr(
+    value = vsFunction('if', [$applied.parameters->at(0), vsLambda([], literal(true).value), vsLambda([], literal(false).value)]),
+    type = Boolean
+  );
+}
+
+function meta::relational::transform::toRelationMapping::allOk<T>(results: Res<T>[*]):Boolean[1]
+{
+  $results->forAll(r | $r->isOk());
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::enumMappingId(transformer: String[0..1]):String[0..1]
+{
+  $transformer->map(t | $t->substring('EnumerationMapping '->length()));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::localInfo(p: PlannedProperty[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::LocalMappingPropertyInfo[0..1]
+{
+  if($p.local,
+    | ^meta::protocols::pure::vX_X_X::metamodel::mapping::LocalMappingPropertyInfo(type = $p.property->functionReturnType().rawType->toOne()->elementToPath(), multiplicity = vsMultiplicity($p.property->functionReturnMultiplicity())),
+    | []
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::valueMapping(p: PlannedProperty[1], expr: PExpr[1], owner: MappingOwner[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping[1]
+{
+  vsExpressionMapping($owner.classPath, $owner.sourceId, $p.name, $expr, $p.transformer->enumMappingId(), $p->localInfo());
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::unmappedProperty():Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>[1]
+{
+  ok(^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>());
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::mapped(mappings: meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping[*]):Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>[1]
+{
+  ok(^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(values = $mappings));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::renderProperty(p: PlannedProperty[1], outputs: Pair<String, PExpr>[*], modelJoins: ModelJoinLine[*], owner: MappingOwner[1], context: TranslationContext[1]):Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>[1]
+{
+  let propertyContext = ^$context(property = $p.path);
+  if($p.kind == 'inline',
+    | if($p.inlineSetId->toOne()->in($context.unconverted),
+        | unmappedProperty(),
+        | mapped(vsInlineMapping($owner.classPath, $owner.sourceId, $p.name, $p.inlineSetId->toOne()))
+      ),
+  | if($p.kind == 'unmapped',
+    | unmappedProperty(),
+  | if($p.kind == 'modelJoin',
+    | mapped($modelJoins->filter(m | $m.setId == $context.setId && $m.path == $p.path && $m.targetSetId == $p.targetSetId)->first().condition
+        ->map(c | vsModelJoinMapping($owner.classPath, $owner.sourceId, $p.name, $c))),
+  | if($p.kind == 'navigation',
+    | let rendered = $p->renderNavigation($propertyContext);
+      ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(
+        value = $rendered.value->map(v | ^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(values = $p->valueMapping($v, $owner))),
+        diagnostics = $rendered.diagnostics
+      );,
+  | if($p.kind == 'joinExpression',
+    | let coerced = $p.expr->toOne()->coerce($p.property, $p.transformer->isNotEmpty(), $propertyContext);
+      ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(
+        value = $coerced.value->map(v | ^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(values = $p->valueMapping($v, $owner))),
+        diagnostics = $coerced.diagnostics
+      );,
+  | if($p.kind == 'embedded',
+    | let embeddedOwner = ^MappingOwner(classPath = $p.property->functionReturnType().rawType->toOne()->elementToPath());
+      let children = $p.children->map(c | $c->renderProperty($outputs, $modelJoins, $embeddedOwner, $context));
+      let embeddedLocals = $modelJoins.locals->filter(l | $l.setId == $context.setId && $l.embeddedPath == $p.path)->removeDuplicatesBy(l | $l.name)
+        ->map(l | $l->localMapping($embeddedOwner, $context, []));
+      if(!$children->allOk(),
+        | ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(diagnostics = $children.diagnostics),
+        | let childMappings = $children.value.values->concatenate($embeddedLocals);
+          if($childMappings->isEmpty(),
+            | ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(
+                value = ^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(),
+                diagnostics = $children.diagnostics->concatenate(diagnostic('EMBEDDED_NOT_MAPPED', Severity.WARNING, $context.setId, $p.path, 'No property of this embedded mapping converts; the embedded property [' + $p.name + '] is not mapped'))
+              ),
+            | ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(
+                value = ^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(values = vsEmbeddedMapping($owner.classPath, $owner.sourceId, $p.name, $owner.sourceId->toOne() + '_' + $p.name, $childMappings)),
+                diagnostics = $children.diagnostics
+              )
+          );
+      );,
+    | let output = $outputs->filter(o | $o.first == $p.path)->first();
+      if($output->isEmpty(),
+        | ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(diagnostics = diagnostic('UNMAPPED_OUTPUT', Severity.ERROR, $context.setId, $p.path, 'No relation column was produced for this property')),
+        | let coerced = $output.second->toOne()->coerce($p.property, $p.transformer->isNotEmpty(), $propertyContext);
+          if(!$coerced->isOk(),
+            | ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(diagnostics = $coerced.diagnostics),
+            | let value = $coerced.value->toOne();
+              let finalValue = if($p.transformer->isNotEmpty() && $p.transformer->toOne()->in($context.emptySourceEnums) && $value->isOptional(),
+                | ifThenElse($value->arrow('isEmpty', [], Boolean, PureOne), literal(''), $value->required()),
+                | $value
+              );
+              ^Res<List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>>(
+                value = ^List<meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping>(values = $p->valueMapping($finalValue, $owner)),
+                diagnostics = $coerced.diagnostics
+              );
+          );
+      );
+  ))))));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::localMapping(l: LocalPropertyRequest[1], owner: MappingOwner[1], context: TranslationContext[1], bodyColumns: Pair<String, String>[*]):meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping[1]
+{
+  if($l.rhs->isNotEmpty(),
+    | vsLocalMapping($owner.classPath, $owner.sourceId, $l.name, $l.localType->toOne()->elementToPath(), ZeroOne, [], vsLambda([], $l.rhs->toOne())),
+    | vsLocalMapping($owner.classPath, $owner.sourceId, $l.name, $l.column->columnPureType($context)->elementToPath(), $l.column->columnMultiplicity(), $bodyColumns->filter(c | $c.first == $l.name)->toOne().second, [])
+  );
+}
+
+function meta::relational::transform::toRelationMapping::aggregateFunction(element: RelationalOperationElement[0..1]):Pair<String, RelationalOperationElement>[0..1]
+{
+  $element->match([
+    d: DynaFunction[1] | if($d.parameters->size() == 1 && $d.name->in(['sum', 'count', 'average', 'avg', 'max', 'min']),
+        | pair(if($d.name == 'avg', | 'average', | $d.name), $d.parameters->toOne()),
+        | if($d.name == 'joinStrings' && $d.parameters->size() == 2 && $d.parameters->at(1)->instanceOf(Literal) && $d.parameters->at(1)->cast(@Literal).value->instanceOf(String),
+            | pair('joinStrings', $d.parameters->at(0)),
+            | [])),
+    r: RelationalOperationElement[0..1] | []
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::aggregateCall(element: RelationalOperationElement[1]):meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1]
+{
+  let function = $element->aggregateFunction().first->toOne();
+  let separator = if($function == 'joinStrings', | literal($element->cast(@DynaFunction).parameters->at(1)->cast(@Literal).value->toOne()).value, | []);
+  vsFunction($function, vsVariable('y')->concatenate($separator));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::printed(element: RelationalOperationElement[1]):String[1]
+{
+  meta::relational::grammar::serialization::printRelationalOperationElement($element, false);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::columnSpec(name: String[1], expr: PExpr[1]):meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec[1]
+{
+  vsColSpec($name, vsLambda(['x'], $expr.value), []);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::plainBody(plan: SetPlan[1], locals: LocalPropertyRequest[*], context: TranslationContext[1]):Res<Body>[1]
+{
+  let pk = $plan.set->resolvePrimaryKey();
+  let pkExprs = $pk->map(e | $e->match([
+      t: TableAliasColumn[1] | [],
+      r: RelationalOperationElement[1] | $r
+    ]))->map(e | $e->translate(scope($plan.main, [], 'x'), $context));
+  let pkNames = $pk->size()->range()->map(i | $pk->at($i)->match([
+      t: TableAliasColumn[1] | $t.column.name,
+      r: RelationalOperationElement[1] | '_pk' + ($i + 1)->toString()
+    ]));
+  let extendNames = $pkNames->filter(n | $n->startsWith('_pk'));
+  ^Res<Body>(
+    value = if(!$pkExprs->allOk(), | [], | ^Body(
+      operations = if($extendNames->isEmpty(), | [], | step('extend', vsColSpecArray($extendNames->zip($pkExprs.value)->map(p | columnSpec($p.first, $p.second))))),
+      outputs = $plan.properties->allValueProperties()->map(p | pair($p.path, $p.expr->toOne())),
+      localColumns = $locals->map(l | pair($l.name, $l.column.name)),
+      primaryKey = $pkNames,
+      expressions = $plan.properties->allValueProperties().expr->concatenate($pkExprs.value)
+    )),
+    diagnostics = $pkExprs.diagnostics
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::groupByBody(plan: SetPlan[1], locals: LocalPropertyRequest[*], context: TranslationContext[1]):Res<Body>[1]
+{
+  let keys = $plan.set->resolveGroupBy().columns;
+  let keyExprs = $keys->map(k | $k->translate(scope($plan.main, [], 'x'), $context));
+  let keyNames = $keys->size()->range()->map(i | $keys->at($i)->match([
+      t: TableAliasColumn[1] | $t.column.name,
+      r: RelationalOperationElement[1] | '_key' + ($i + 1)->toString()
+    ]));
+  let printedKeys = $keys->map(k | $k->printed());
+  let values = $plan.properties->allValueProperties();
+  let classified = $values->map(p |
+    let keyIndex = $printedKeys->indexOf($p.element->toOne()->printed());
+    let aggregate = $p.element->aggregateFunction();
+    if($keyIndex >= 0,
+      | ^Res<Pair<String, String>>(value = pair($p.path, 'key:' + $keyNames->at($keyIndex))),
+      | if($aggregate->isEmpty(),
+          | ^Res<Pair<String, String>>(diagnostics = diagnostic('NON_AGGREGATED_PROPERTY', Severity.ERROR, $context.setId, $p.path, 'With ~groupBy, a property must be a group-by column or an aggregate')),
+          | ^Res<Pair<String, String>>(value = pair($p.path, 'agg:' + $aggregate.first->toOne()))
+        )
+    );
+  );
+  let aggregates = $values->filter(p | $p.element->aggregateFunction()->isNotEmpty() && !$printedKeys->contains($p.element->toOne()->printed()))->map(p |
+    let agg = $p.element->aggregateFunction()->toOne();
+    let mapExpr = $agg.second->translate(scope($plan.main, [], 'x'), $context);
+    ^Res<Pair<PlannedProperty, PExpr>>(value = if($mapExpr->isOk(), | pair($p, $mapExpr.value->toOne()), | []), diagnostics = $mapExpr.diagnostics);
+  );
+  let localKeys = $locals->map(l | if($l.column.name->in($keyNames),
+      | ^Res<Pair<String, String>>(value = pair($l.name, $l.column.name)),
+      | ^Res<Pair<String, String>>(diagnostics = diagnostic('ASSOCIATION_COLUMN_NOT_GROUPED', Severity.ERROR, $context.setId, $l.name, 'Column ' + $l.column.name + ' is needed by an association but is not a group-by column'))
+    ));
+  if(!$keyExprs->allOk() || !$classified->allOk() || !$aggregates->allOk() || !$localKeys->allOk(),
+    | ^Res<Body>(diagnostics = $keyExprs.diagnostics->concatenate($classified.diagnostics)->concatenate($aggregates.diagnostics)->concatenate($localKeys.diagnostics)),
+    | let keyPairs = $keyNames->zip($keyExprs.value);
+      let extendKeys = $keyPairs->filter(p | $p.first->startsWith('_key'));
+      let aggregateColumns = $aggregates.value->map(a |
+        vsColSpec($a.first.path, vsLambda(['x'], $a.second.value), vsLambda(['y'], $a.first.element->toOne()->aggregateCall()));
+      );
+      let outputs = $classified.value->map(c |
+        let kind = $c.second->substring(0, 4);
+        let target = $c.second->substring(4);
+        if($kind == 'key:',
+          | let key = $keyPairs->filter(k | $k.first == $target)->toOne();
+            pair($c.first, column('row', $target, $key.second.type, $key.second.multiplicity, []));,
+          | let source = $aggregates.value->filter(a | $a.first.path == $c.first)->toOne().second;
+            pair($c.first, column('row', $c.first, if($target == 'count', | Integer, | if($target == 'average', | Float, | $source.type)), if($target->in(['max', 'min']), | ZeroOne, | PureOne), []));
+        );
+      );
+      ^Res<Body>(value = ^Body(
+        operations = if($extendKeys->isEmpty(), | [], | step('extend', vsColSpecArray($extendKeys->map(p | columnSpec($p.first, $p.second)))))
+          ->concatenate($keyNames->groupByOperations($aggregateColumns)),
+        outputs = $outputs,
+        localColumns = $localKeys.value,
+        primaryKey = $keyNames,
+        expressions = $keyExprs.value->concatenate($aggregates.value.second)
+      ));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::distinctBody(plan: SetPlan[1], locals: LocalPropertyRequest[*], context: TranslationContext[1]):Res<Body>[1]
+{
+  let values = $plan.properties->allValueProperties();
+  let inline = $plan.properties->filter(p | $p.kind == 'inline');
+  let projected = $values->map(p |
+    let e = $p.element->toOne()->translate(scope($plan.main, [], 'x'), $context);
+    ^Res<Pair<String, PExpr>>(value = if($e->isOk(), | pair($p.path, $e.value->toOne()), | []), diagnostics = $e.diagnostics);
+  );
+  let localColumns = $locals->map(l | pair($l.name, column('x', $l.column.name, pureType($l.column.type), $l.column->columnMultiplicity(), ^ColumnRef(var = 'x', column = $l.column))));
+  if(!$projected->allOk() || $inline->isNotEmpty(),
+    | ^Res<Body>(diagnostics = $projected.diagnostics->concatenate($inline->map(i | diagnostic('UNSUPPORTED_INLINE_WITH_DISTINCT', Severity.ERROR, $context.setId, $i.path, 'Inline embedded mappings cannot be combined with ~distinct')))),
+    | let named = $projected.value->concatenate($localColumns);
+      let columns = $named->map(c | pair($c.second->passthroughColumn()->defaultIfEmpty($c.first)->toOne(), $c.second));
+      let available = $plan.main.columns->filter(c | $c->instanceOf(Column))->cast(@Column).name->concatenate($columns.second.references->map(r | columnName($r.prefix, $r.column.name)));
+      let projection = $columns->removeDuplicatesBy(c | $c.first)->projection($available, $context);
+      ^Res<Body>(value = if(!$projection->isOk(), | [], | ^Body(
+        operations = $projection.value.values->concatenate(step('distinct')),
+        outputs = $named->zip($columns)->map(p | pair($p.first.first, column('row', $p.second.first, $p.second.second.type, $p.second.second.multiplicity, []))),
+        localColumns = $named->zip($columns)->filter(p | $p.first.first->in($locals.name))->map(p | pair($p.first.first, $p.second.first)),
+        primaryKey = $columns.first->removeDuplicates(),
+        expressions = $projected.value.second
+      )), diagnostics = $projection.diagnostics);
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::passthroughColumn(expr: PExpr[1]):String[0..1]
+{
+  if($expr.references->size() == 1,
+    | let name = columnName($expr.references.prefix->first(), $expr.references.column->toOne().name);
+      if($expr->columnOf('x') == $name, | $name, | []);,
+    | []
+  );
+}
+
+function meta::relational::transform::toRelationMapping::projection(columns: Pair<String, PExpr>[*], available: String[*], context: TranslationContext[1]):Res<List<Step>>[1]
+{
+  let computed = $columns->filter(c | $c.second->passthroughColumn() != $c.first);
+  let clashes = $computed.first->filter(n | $n->in($available))->removeDuplicates();
+  if($clashes->isNotEmpty(),
+    | ^Res<List<Step>>(diagnostics = diagnostic('COLUMN_NAME_COLLISION', Severity.ERROR, $context.setId, $context.property, 'Projected column names collide with existing columns: ' + $clashes->joinStrings(', '))),
+    | let extend = if($computed->isEmpty(), | [], | step('extend', vsColSpecArray($computed->map(c | columnSpec($c.first, $c.second)))));
+      ok(^List<Step>(values = $extend->concatenate(step('select', vsColSpecs($columns.first->removeDuplicates())))));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isNested(hop: Hop[1]):Boolean[1]
+{
+  $hop.inner && $hop.previousPrefix->isNotEmpty();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::rightSide(hop: Hop[1], joins: Pair<Hop, PExpr>[*], expressions: PExpr[*], context: TranslationContext[1]):Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>[1]
+{
+  let referenced = $expressions.references->filter(r | $r.prefix == $hop.prefix).column.name->removeDuplicates();
+  let columns = $hop->targetRelation().columns->filter(c | $c->instanceOf(Column))->cast(@Column)->filter(c | $c.name->in($referenced));
+  let source = $hop->targetRelation()->relationSegments($context);
+  let nested = $joins->filter(j | $j.first->isNested() && $j.first.previousPrefix == $hop.prefix)->map(j | $j->joinOperation($joins, $expressions, $context));
+  if(!$source->isOk() || !$nested->allOk(),
+    | ^Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>(diagnostics = $source.diagnostics->concatenate($nested.diagnostics)),
+    | let projected = step('project', vsColSpecArray($columns->map(c | vsColSpec(columnName($hop.prefix, $c.name), vsLambda(['x'], vsProperty(vsVariable('x'), $c.name)), []))));
+      ok(applySteps($source.value->toOne().start, $source.value->toOne().steps->concatenate($projected)->concatenate($nested.value)));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::joinOperation(join: Pair<Hop, PExpr>[1], joins: Pair<Hop, PExpr>[*], expressions: PExpr[*], context: TranslationContext[1]):Res<Step>[1]
+{
+  let right = $join.first->rightSide($joins, $expressions, $context);
+  if(!$right->isOk(),
+    | ^Res<Step>(diagnostics = $right.diagnostics),
+    | ok(step('join', [$right.value->toOne(), joinKind(if($join.first.inner, | 'INNER', | 'LEFT')), vsLambda(['l', 'r'], $join.second.value)]))
+  );
+}
+
+Class meta::relational::transform::toRelationMapping::ViewColumn
+{
+  name: String[1];
+  element: RelationalOperationElement[1];
+  hops: Hop[*];
+}
+
+function meta::relational::transform::toRelationMapping::relationSegments(relation: NamedRelation[1], context: TranslationContext[1]):Res<Segments>[1]
+{
+  $relation->match([
+    v: View[1] | $v->viewSegments($context),
+    r: NamedRelation[1] | let accessor = $r->accessor($context.database, $context.setId);
+                          ^Res<Segments>(value = $accessor.value->map(a | ^Segments(start = $a)), diagnostics = $accessor.diagnostics);
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::viewColumn(mapping: meta::relational::mapping::ColumnMapping[1], main: NamedRelation[1], context: TranslationContext[1]):Res<ViewColumn>[1]
+{
+  $mapping.relationalOperationElement->match([
+    w: RelationalOperationElementWithJoin[1] |
+      let hops = $w.joinTreeNode->hops($main, [], $context.setId, $mapping.columnName);
+      if(!$hops->isOk() || $w.relationalOperationElement->isEmpty(),
+        | ^Res<ViewColumn>(diagnostics = $hops.diagnostics->concatenate(if($hops->isOk(), | diagnostic('UNSUPPORTED_VIEW_COLUMN', Severity.ERROR, $context.setId, $mapping.columnName, 'View column without a value'), | []))),
+        | ok(^ViewColumn(name = $mapping.columnName, element = $w.relationalOperationElement->toOne(), hops = $hops.value.values))
+      );,
+    e: RelationalOperationElement[1] |
+      let hops = $e->nestedJoins()->map(w | $w.joinTreeNode->hops($main, [], $context.setId, $mapping.columnName));
+      if(!$hops->allOk(),
+        | ^Res<ViewColumn>(diagnostics = $hops.diagnostics),
+        | ok(^ViewColumn(name = $mapping.columnName, element = $e, hops = $hops.value.values))
+      );
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::groupByOperations(keys: String[*], aggregates: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec[*]):Step[*]
+{
+  if($aggregates->isEmpty(),
+    | [step('select', vsColSpecs($keys)), step('distinct')],
+    | step('groupBy', [vsColSpecs($keys), vsColSpecArray($aggregates)])
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::translateViewValue(element: RelationalOperationElement[1], main: NamedRelation[1], hops: Hop[*], name: String[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  if($element->nestedJoins()->isEmpty(),
+    | $element->translate(scope($main, $hops, 'x'), $context),
+    | $element->translateWithJoins($main, $context.setId, $name, $context, 'x')
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::viewSegments(view: View[1], context: TranslationContext[1]):Res<Segments>[1]
+{
+  let main = $view.mainTableAlias.relationalElement->cast(@NamedRelation);
+  let base = $main->relationSegments($context);
+  let columns = $view.columnMappings->map(m | $m->viewColumn($main, $context));
+  let filterHops = if($view.filter.joinTreeNode->isEmpty(), | ^Res<List<Hop>>(value = ^List<Hop>()), | $view.filter.joinTreeNode->hops($main, [], $context.setId, []));
+  if(!$base->isOk() || !$columns->allOk() || !$filterHops->isOk(),
+    | ^Res<Segments>(diagnostics = $base.diagnostics->concatenate($columns.diagnostics)->concatenate($filterHops.diagnostics)),
+    | let viewColumns = $columns.value;
+      let grouped = $view.groupBy->isNotEmpty();
+      let keys = $view.groupBy.columns;
+      let keyNames = $keys->size()->range()->map(i | '_key' + ($i + 1)->toString());
+      let printedKeys = $keys->map(k | $k->printed());
+      let keyExprs = $keys->map(k | $k->translate(scope($main, [], 'x'), $context));
+      let filterExpr = $view.filter->map(f | $f.filter.operation->translate(scope($main, $filterHops.value.values, 'x'), $context));
+      let valueExprs = $viewColumns->map(c | if($grouped && $c.element->aggregateFunction()->isNotEmpty(),
+          | $c.element->aggregateFunction().second->toOne()->translateViewValue($main, $c.hops, $c.name, $context),
+          | $c.element->translateViewValue($main, $c.hops, $c.name, $context)
+        ));
+      let hops = $filterHops.value.values->concatenate($viewColumns.hops)->removeDuplicatesBy(h | $h.prefix);
+      let conditions = $hops->map(h | $h.join.operation->translate($h->hopScope(), $context));
+      let ungrouped = $viewColumns->filter(c | $grouped && $c.element->aggregateFunction()->isEmpty() && !$printedKeys->contains($c.element->printed()));
+      if(!$keyExprs->allOk() || $filterExpr->exists(f | !$f->isOk()) || !$valueExprs->allOk() || !$conditions->allOk() || $ungrouped->isNotEmpty(),
+        | ^Res<Segments>(diagnostics = $keyExprs.diagnostics->concatenate($filterExpr.diagnostics)->concatenate($valueExprs.diagnostics)->concatenate($conditions.diagnostics)
+            ->concatenate($ungrouped->map(c | diagnostic('NON_AGGREGATED_PROPERTY', Severity.ERROR, $context.setId, $view.name + '.' + $c.name, 'With ~groupBy, a view column must be a group-by column or an aggregate')))),
+        | let hopConditions = $hops->zip($conditions.value);
+          let allExpressions = $valueExprs.value->concatenate($keyExprs.value)->concatenate($filterExpr.value)->concatenate($conditions.value);
+          let joins = $hopConditions->filter(p | !$p.first->isNested())->map(p | $p->joinOperation($hopConditions, $allExpressions, $context));
+          let named = $viewColumns.name->zip($valueExprs.value);
+          let aggregates = $viewColumns->filter(c | $c.element->aggregateFunction()->isNotEmpty() && !$printedKeys->contains($c.element->printed()));
+          let extendKeys = step('extend', vsColSpecArray($keyNames->zip($keyExprs.value)->map(p | columnSpec($p.first, $p.second))));
+          let groupBy = $keyNames->groupByOperations($aggregates->map(a | vsColSpec($a.name, vsLambda(['x'], $named->filter(n | $n.first == $a.name)->toOne().second.value), vsLambda(['y'], $a.element->aggregateCall()))));
+          let available = $main.columns->filter(c | $c->instanceOf(Column))->cast(@Column).name->concatenate($valueExprs.value.references->map(r | columnName($r.prefix, $r.column.name)));
+          let finalColumns = if($grouped,
+            | $viewColumns->map(c | pair($c.name, if($printedKeys->contains($c.element->printed()),
+                | column('x', $keyNames->at($printedKeys->indexOf($c.element->printed())), Any, ZeroOne, [])->withReference($keyNames->at($printedKeys->indexOf($c.element->printed()))),
+                | column('x', $c.name, Any, ZeroOne, [])->withReference($c.name)
+              ))),
+            | $named
+          );
+          let projection = $finalColumns->projection(if($grouped, | $keyNames->concatenate($aggregates.name), | $available), $context);
+          let shaped = if($grouped, | $extendKeys->concatenate($groupBy), | [])->concatenate($projection.value.values)->concatenate(if(!$grouped && $view.distinct == true, | step('distinct'), | []));
+          if(!$joins->allOk() || !$projection->isOk(),
+            | ^Res<Segments>(diagnostics = $joins.diagnostics->concatenate($projection.diagnostics)),
+            | ^Res<Segments>(value = ^Segments(
+                start = $base.value->toOne().start,
+                steps = $base.value->toOne().steps
+                  ->concatenate($joins.value)
+                  ->concatenate($filterExpr.value->map(f | step('filter', vsLambda(['x'], $f.value))))
+                  ->concatenate($shaped)))
+          );
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::isDefaultId(set: SetImplementation[1]):Boolean[1]
+{
+  $set.id == $set.class->elementToPath()->replace('::', '_');
+}
+
+function meta::relational::transform::toRelationMapping::sanitizedFunctionName(id: String[1]):String[1]
+{
+  $id->replace('::', '_')->chunk(1)->map(c | if($c->matches('[A-Za-z0-9_]'), | $c, | '_'))->joinStrings('');
+}
+
+function meta::relational::transform::toRelationMapping::functionName(set: SetImplementation[1]):String[1]
+{
+  let mappedClassNames = $set.parent.classMappings->filter(s | !$s->instanceOf(EmbeddedSetImplementation)).class.name;
+  let generated = $set.parent.classMappings->filter(s | $s.id == $set.id && $s.class == $set.class)->isEmpty();
+  if(!$generated && $set->isDefaultId() && $mappedClassNames->filter(n | $n == $set.class.name)->size() == 1,
+    | $set.class.name->toOne(),
+    | sanitizedFunctionName($set.id)
+  );
+}
+
+function meta::relational::transform::toRelationMapping::renderSet(plan: SetPlan[1], locals: LocalPropertyRequest[*], modelJoins: ModelJoinLine[*], unconverted: String[*], config: ConversionConfig[1]):Res<RenderedSet>[1]
+{
+  let set = $plan.set;
+  let context = ^TranslationContext(setId = $set.id, mode = $config.mode, database = $set.mainTableAlias.database, unconverted = $unconverted,
+    emptySourceEnums = $set.parent.enumerationMappings->filter(e | $e->hasEmptySource()).name->map(n | 'EnumerationMapping ' + $n));
+  let setLocals = $locals->filter(l | $l.setId == $set.id && $l.embeddedPath->isEmpty())->removeDuplicatesBy(l | $l.name);
+  let accessor = $plan.main->relationSegments($context);
+  let filterExpr = $set->filterOperation()->map(o | $o->translate(scope($plan.main, $plan.filterHops, 'x'), $context));
+  let body = if($plan.shape == 'groupBy', | $plan->groupByBody($setLocals, $context), | if($plan.shape == 'distinct', | $plan->distinctBody($setLocals, $context), | $plan->plainBody($setLocals, $context)));
+  let hops = $plan.filterHops->removeDuplicatesBy(h | $h.prefix);
+  let conditions = $hops->map(h | $h.join.operation->translate($h->hopScope(), $context));
+  if(!$accessor->isOk() || $filterExpr->exists(f | !$f->isOk()) || !$body->isOk() || !$conditions->allOk(),
+    | ^Res<RenderedSet>(diagnostics = $accessor.diagnostics->concatenate($filterExpr.diagnostics)->concatenate($body.diagnostics)->concatenate($conditions.diagnostics)),
+    | let b = $body.value->toOne();
+      let allExpressions = $b.expressions->concatenate($filterExpr.value)->concatenate($conditions.value);
+      let hopConditions = $hops->zip($conditions.value);
+      let joins = $hopConditions->filter(p | !$p.first->isNested())->map(p | $p->joinOperation($hopConditions, $allExpressions, $context));
+      let navigationContext = ^$context(navigationExtends = $plan.properties->ownProperties()->sharedNavigationExtends($context));
+      let owner = ^MappingOwner(classPath = $set.class->elementToPath(), sourceId = $set.id);
+      let properties = $plan.properties->ownProperties()->map(p | $p->renderProperty($b.outputs, $modelJoins, $owner, $navigationContext));
+      let extraMappings = $modelJoins->filter(m | $m.setId == $set.id && !$plan.properties->allPlannedProperties().path->contains($m.path))->map(m | $m.condition->map(c | vsModelJoinMapping($owner.classPath, $owner.sourceId, $m.name, $c)));
+      if(!$joins->allOk() || !$properties->allOk(),
+        | ^Res<RenderedSet>(diagnostics = $joins.diagnostics->concatenate($properties.diagnostics)),
+        | let operations = $accessor.value->toOne().steps
+            ->concatenate($joins.value)
+            ->concatenate($filterExpr.value->map(f | step('filter', vsLambda(['x'], $f.value))))
+            ->concatenate($b.operations);
+          let name = $set->functionName();
+          let path = $config.functionPackage + '::' + $name;
+          let function = ^meta::protocols::pure::vX_X_X::metamodel::m3::function::Function(
+            _type = 'function',
+            name = $name + '__Relation_1_',
+            package = $config.functionPackage,
+            returnGenericType = vsGenericType('meta::pure::metamodel::relation::Relation', vsGenericType('Any', [])),
+            returnMultiplicity = vsMultiplicity(1, 1),
+            body = applySteps($accessor.value->toOne().start, $operations)
+          );
+          let localMappings = $setLocals->map(l | $l->localMapping($owner, $context, $b.localColumns));
+          let mappedProperties = $properties.value.values->concatenate($extraMappings)->concatenate($localMappings);
+          let allMappings = $mappedProperties->concatenate(if($plan.parentId->isNotEmpty() && $mappedProperties->isEmpty(), | $plan->anchorLocalMapping($b, $owner), | []));
+          ^Res<RenderedSet>(
+            value = ^RenderedSet(
+              setId = $set.id,
+              function = $function,
+              classMapping = ^meta::protocols::pure::vX_X_X::metamodel::mapping::relation::RelationFunctionClassMapping(
+                _type = 'relation',
+                id = $set.id,
+                class = $owner.classPath,
+                root = $set.root,
+                extendsClassMappingId = $plan.parentId,
+                relationFunction = ^meta::protocols::pure::vX_X_X::metamodel::m3::PackageableElementPointer(type = meta::protocols::pure::vX_X_X::metamodel::m3::PackageableElementType.FUNCTION, path = $path + '():Relation<Any>[1]'),
+                primaryKey = $b.primaryKey,
+                propertyMappings = $allMappings
+              )
+            ),
+            diagnostics = $properties.diagnostics
+          );
+      );
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::anchorLocalMapping(plan: SetPlan[1], body: Body[1], owner: MappingOwner[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::PropertyMapping[1]
+{
+  let columns = $plan.main.columns->filter(c | $c->instanceOf(Column))->cast(@Column);
+  let anchor = $columns->filter(c | $c.name->in($body.primaryKey))->concatenate($columns)->first()->toOne();
+  vsLocalMapping($owner.classPath, $owner.sourceId, '_pk_' + $anchor.name, $anchor->columnPureType(^TranslationContext(setId = $plan.set.id, mode = ConversionMode.STRICT))->elementToPath(), $anchor->columnMultiplicity(), $anchor.name, []);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::renderOperation(o: OperationSetImplementation[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::ClassMapping[1]
+{
+  let operationName = $o.operation->cast(@PackageableElement).name->toOne();
+  ^meta::protocols::pure::vX_X_X::metamodel::mapping::OperationClassMapping(
+    _type = 'operation',
+    id = $o.id,
+    class = $o.class->elementToPath(),
+    root = $o.root,
+    parameters = $o.parameters.id,
+    operation = if($operationName->startsWith('special_union'),
+      | meta::protocols::pure::vX_X_X::metamodel::mapping::MappingOperation.ROUTER_UNION,
+      | if($operationName->startsWith('inheritance'),
+          | meta::protocols::pure::vX_X_X::metamodel::mapping::MappingOperation.INHERITANCE,
+          | meta::protocols::pure::vX_X_X::metamodel::mapping::MappingOperation.STORE_UNION
+        )
+    )
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::renderByNameEnumerationMapping(enumeration: Type[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::EnumerationMapping[1]
+{
+  ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumerationMapping(
+    id = $enumeration->identityEnumerationMappingId(),
+    enumeration = $enumeration->elementToPath(),
+    enumValueMappings = $enumeration->cast(@Enumeration<Any>)->enumValues()->map(v | ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMapping(
+      enumValue = $v->toString(),
+      sourceValues = ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMappingStringSourceValue(_type = 'stringSourceValue', value = $v->toString())
+    ))
+  );
+}
+
+// Relational decodes an enumeration mapping entry by entry: a repeated enum value replaces the whole earlier entry and a
+// source value listed under several enum values belongs to the last one. A Relation mapping matches in SQL, where
+// every entry stays, so the entries are reduced to what Relational ends up with.
+function <<access.private>> meta::relational::transform::toRelationMapping::enumEntries(e: EnumerationMapping<Any>[1]):Pair<String, List<Any>>[*]
+{
+  let none = []->cast(@Pair<String, List<Any>>);
+  $e.enumValueMappings->fold({v, acc |
+    let sources = $v.sourceValues;
+    let later = $acc->filter(p | $p.first != $v.enum->toString())
+      ->map(p | pair($p.first, ^List<Any>(values = $p.second.values->filter(s | !$s->in($sources)))))
+      ->filter(p | $p.second.values->isNotEmpty());
+    $later->concatenate(pair($v.enum->toString(), ^List<Any>(values = $sources)));
+  }, $none);
+}
+
+function meta::relational::transform::toRelationMapping::hasEmptySource(e: EnumerationMapping<Any>[1]):Boolean[1]
+{
+  $e->enumEntries().second.values->exists(s | $s == '');
+}
+
+function meta::relational::transform::toRelationMapping::enumerationDiagnostics(mapping: Mapping[1]):Diagnostic[*]
+{
+  $mapping.enumerationMappings->map(e |
+    let entries = $e->enumEntries();
+    let changed = $entries->size() != $e.enumValueMappings->size() || $entries.second.values->size() != $e.enumValueMappings.sourceValues->size();
+    diagnostic('ENUMERATION_ENTRIES_REDUCED', Severity.INFO, $e.name, [], 'Entries repeated for an enum value or source value are reduced to the last one, as Relational decodes them')->filter(d | $changed)
+      ->concatenate(diagnostic('ENUMERATION_EMPTY_SOURCE', Severity.INFO, $e.name, [], 'The empty string is a source value: a null source maps to it, so the property reads null as the empty string')->filter(d | $e->hasEmptySource()));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::renderEnumerationMapping(e: EnumerationMapping<Any>[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::EnumerationMapping[1]
+{
+  ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumerationMapping(
+    id = $e.name,
+    enumeration = $e.enumeration->elementToPath(),
+    enumValueMappings = $e->enumEntries()->map(v | ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMapping(
+      enumValue = $v.first,
+      sourceValues = $v.second.values->map(s | $s->enumSourceValue())
+    ))
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::enumSourceValue(source: Any[1]):meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMappingSourceValue[1]
+{
+  $source->match([
+    s: String[1] | ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMappingStringSourceValue(_type = 'stringSourceValue', value = $s),
+    i: Integer[1] | ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMappingIntegerSourceValue(_type = 'integerSourceValue', value = $i),
+    e: Enum[1] | ^meta::protocols::pure::vX_X_X::metamodel::mapping::EnumValueMappingEnumSourceValue(_type = 'enumSourceValue', enumeration = $e->type()->elementToPath(), value = $e->toString())
+  ]);
+}

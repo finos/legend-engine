@@ -1,0 +1,974 @@
+{
+  "diagnostics" : [ {
+    "code" : "INLINE_EMBEDDED",
+    "message" : "The inline target [holderSet] is evaluated against this class mapping's relation; both must read the same columns",
+    "property" : "holder",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+    "severity" : "INFO"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JA" ]
+        }
+      } ],
+      "name" : "JoinOperand__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JA" ]
+        }
+      } ],
+      "name" : "holderSet__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JB" ]
+        }
+      } ],
+      "name" : "OperandTarget__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+        "id" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "name"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "viaAdd"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "src"
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JB" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "and",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "isNotEmpty",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "plus",
+                        "parameters" : [ {
+                          "_type" : "collection",
+                          "multiplicity" : {
+                            "lowerBound" : 2,
+                            "upperBound" : 2
+                          },
+                          "values" : [ {
+                            "_type" : "func",
+                            "function" : "toOne",
+                            "parameters" : [ {
+                              "_type" : "property",
+                              "parameters" : [ {
+                                "_type" : "var",
+                                "name" : "l"
+                              } ],
+                              "property" : "A"
+                            } ]
+                          }, {
+                            "_type" : "integer",
+                            "value" : 1
+                          } ]
+                        } ]
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "plus",
+                        "parameters" : [ {
+                          "_type" : "collection",
+                          "multiplicity" : {
+                            "lowerBound" : 2,
+                            "upperBound" : 2
+                          },
+                          "values" : [ {
+                            "_type" : "func",
+                            "function" : "toOne",
+                            "parameters" : [ {
+                              "_type" : "property",
+                              "parameters" : [ {
+                                "_type" : "var",
+                                "name" : "l"
+                              } ],
+                              "property" : "A"
+                            } ]
+                          }, {
+                            "_type" : "integer",
+                            "value" : 1
+                          } ]
+                        } ]
+                      }, {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ],
+                          "property" : "B"
+                        } ]
+                      } ]
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "LABEL"
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "viaSubstring"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "src"
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JB" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "and",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "isNotEmpty",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "l"
+                        } ],
+                        "property" : "C"
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          } ],
+                          "property" : "C"
+                        } ]
+                      }, {
+                        "_type" : "func",
+                        "function" : "substring",
+                        "parameters" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "r"
+                            } ],
+                            "property" : "TXT"
+                          } ]
+                        }, {
+                          "_type" : "integer",
+                          "value" : 0
+                        }, {
+                          "_type" : "integer",
+                          "value" : 2
+                        } ]
+                      } ]
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "LABEL"
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "viaMixed"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "src"
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_JB" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "plus",
+                      "parameters" : [ {
+                        "_type" : "collection",
+                        "multiplicity" : {
+                          "lowerBound" : 2,
+                          "upperBound" : 2
+                        },
+                        "values" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "l"
+                            } ],
+                            "property" : "A"
+                          } ]
+                        }, {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "r"
+                            } ],
+                            "property" : "B"
+                          } ]
+                        } ]
+                      } ]
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "ID"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "LABEL"
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "addTarget"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "and",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "isNotEmpty",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "plus",
+                      "parameters" : [ {
+                        "_type" : "collection",
+                        "multiplicity" : {
+                          "lowerBound" : 2,
+                          "upperBound" : 2
+                        },
+                        "values" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "s"
+                            } ],
+                            "property" : "_fk_A"
+                          } ]
+                        }, {
+                          "_type" : "integer",
+                          "value" : 1
+                        } ]
+                      } ]
+                    } ]
+                  }, {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "plus",
+                      "parameters" : [ {
+                        "_type" : "collection",
+                        "multiplicity" : {
+                          "lowerBound" : 2,
+                          "upperBound" : 2
+                        },
+                        "values" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "s"
+                            } ],
+                            "property" : "_fk_A"
+                          } ]
+                        }, {
+                          "_type" : "integer",
+                          "value" : 1
+                        } ]
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "t"
+                        } ],
+                        "property" : "_fk_B"
+                      } ]
+                    } ]
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "plainTarget"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "and",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "isNotEmpty",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "s"
+                      } ],
+                      "property" : "_fk_A"
+                    } ]
+                  }, {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "s"
+                        } ],
+                        "property" : "_fk_A"
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "t"
+                        } ],
+                        "property" : "_fk_B"
+                      } ]
+                    } ]
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "subTarget"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "and",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "isNotEmpty",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "s"
+                      } ],
+                      "property" : "_fk_C"
+                    } ]
+                  }, {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "s"
+                        } ],
+                        "property" : "_fk_C"
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "substring",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "t"
+                          } ],
+                          "property" : "_fk_TXT"
+                        } ]
+                      }, {
+                        "_type" : "integer",
+                        "value" : 0
+                      }, {
+                        "_type" : "integer",
+                        "value" : 2
+                      } ]
+                    } ]
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionEmbeddedPropertyMapping",
+          "id" : "holderSet",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "holder"
+          },
+          "setImplementationId" : "holderSet",
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "A",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "_fk_A"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "C",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "String"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::JoinOperand",
+            "property" : "_fk_C"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_JoinOperand",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::JoinOperand():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::OperandHolder",
+        "id" : "holderSet",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandHolder",
+            "property" : "name"
+          },
+          "source" : "holderSet",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandHolder",
+            "property" : "addTarget"
+          },
+          "source" : "holderSet",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "and",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "isNotEmpty",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "plus",
+                      "parameters" : [ {
+                        "_type" : "collection",
+                        "multiplicity" : {
+                          "lowerBound" : 2,
+                          "upperBound" : 2
+                        },
+                        "values" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "s"
+                            } ],
+                            "property" : "_fk_A"
+                          } ]
+                        }, {
+                          "_type" : "integer",
+                          "value" : 1
+                        } ]
+                      } ]
+                    } ]
+                  }, {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "plus",
+                      "parameters" : [ {
+                        "_type" : "collection",
+                        "multiplicity" : {
+                          "lowerBound" : 2,
+                          "upperBound" : 2
+                        },
+                        "values" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "s"
+                            } ],
+                            "property" : "_fk_A"
+                          } ]
+                        }, {
+                          "_type" : "integer",
+                          "value" : 1
+                        } ]
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "t"
+                        } ],
+                        "property" : "_fk_B"
+                      } ]
+                    } ]
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "A",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandHolder",
+            "property" : "_fk_A"
+          },
+          "source" : "holderSet",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::holderSet():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::OperandTarget",
+        "id" : "meta_relational_tests_transform_toRelationMapping_OperandTarget",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "LABEL",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandTarget",
+            "property" : "label"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_OperandTarget",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandTarget",
+            "property" : "prefix"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_OperandTarget",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "substring",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "toOne",
+                "parameters" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "TXT"
+                } ]
+              }, {
+                "_type" : "integer",
+                "value" : 0
+              }, {
+                "_type" : "integer",
+                "value" : 2
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "B",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandTarget",
+            "property" : "_fk_B"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_OperandTarget",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "TXT",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "String"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::OperandTarget",
+            "property" : "_fk_TXT"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_OperandTarget",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::OperandTarget():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "JoinOperandMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::JoinOperand__Relation_1_", "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::holderSet__Relation_1_", "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingFunctions::OperandTarget__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::JoinOperandMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

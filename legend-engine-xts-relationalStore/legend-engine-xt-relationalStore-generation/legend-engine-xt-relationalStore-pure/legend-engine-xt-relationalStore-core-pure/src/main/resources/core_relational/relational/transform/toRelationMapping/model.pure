@@ -1,0 +1,100 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::relational::transform::toRelationMapping::*;
+
+Enum meta::relational::transform::toRelationMapping::ConversionMode
+{
+  STRICT,
+  LENIENT
+}
+
+Enum meta::relational::transform::toRelationMapping::Severity
+{
+  ERROR,
+  WARNING,
+  INFO
+}
+
+Class meta::relational::transform::toRelationMapping::ConversionConfig
+{
+  mode: ConversionMode[1];
+  mappingPath: String[1];
+  functionPackage: String[1];
+}
+
+Class meta::relational::transform::toRelationMapping::Diagnostic
+{
+  code: String[1];
+  severity: Severity[1];
+  setId: String[1];
+  property: String[0..1];
+  message: String[1];
+}
+
+Class meta::relational::transform::toRelationMapping::ConversionResult
+{
+  config: ConversionConfig[1];
+  functions: meta::protocols::pure::vX_X_X::metamodel::m3::function::Function[*];
+  mapping: meta::protocols::pure::vX_X_X::metamodel::mapping::Mapping[1];
+  diagnostics: Diagnostic[*];
+  unconvertedSetIds: String[*];
+}
+
+Class meta::relational::transform::toRelationMapping::Res<T>
+{
+  value: T[0..1];
+  diagnostics: Diagnostic[*];
+}
+
+function meta::relational::transform::toRelationMapping::ok<T>(value: T[1]):Res<T>[1]
+{
+  ^Res<T>(value = $value);
+}
+
+function meta::relational::transform::toRelationMapping::isOk<T>(res: Res<T>[1]):Boolean[1]
+{
+  !$res.value->isEmpty();
+}
+
+function meta::relational::transform::toRelationMapping::defaultConfig(mapping: meta::pure::mapping::Mapping[1]):ConversionConfig[1]
+{
+  let path = $mapping->elementToPath();
+  ^ConversionConfig(
+    mode = ConversionMode.STRICT,
+    mappingPath = $path + 'Relation',
+    functionPackage = $path + 'Functions'
+  );
+}
+
+function meta::relational::transform::toRelationMapping::conversionConfig(mapping: meta::pure::mapping::Mapping[1], mode: String[0..1], mappingPath: String[0..1], functionPackage: String[0..1]):ConversionConfig[1]
+{
+  let defaults = $mapping->defaultConfig();
+  ^ConversionConfig(
+    mode = if($mode->isEmpty(), | $defaults.mode, | ConversionMode->enumValues()->cast(@ConversionMode)->filter(v | $v->toString() == $mode->toOne())->toOne()),
+    mappingPath = $mappingPath->filter(p | $p != '')->defaultIfEmpty($defaults.mappingPath)->toOne(),
+    functionPackage = $functionPackage->filter(p | $p != '')->defaultIfEmpty($defaults.functionPackage)->toOne()
+  );
+}
+
+function meta::relational::transform::toRelationMapping::diagnostic(code: String[1], severity: Severity[1], setId: String[1], property: String[0..1], message: String[1]):Diagnostic[1]
+{
+  ^Diagnostic(code = $code, severity = $severity, setId = $setId, property = $property, message = $message);
+}
+
+function meta::relational::transform::toRelationMapping::diagnosticsText(result: ConversionResult[1]):String[1]
+{
+  $result.diagnostics->map(d | $d.severity->toString() + ' ' + $d.code + ' [' + $d.setId + if($d.property->isEmpty(), | '', | '.' + $d.property->toOne()) + '] ' + $d.message)->joinStrings('\n');
+}

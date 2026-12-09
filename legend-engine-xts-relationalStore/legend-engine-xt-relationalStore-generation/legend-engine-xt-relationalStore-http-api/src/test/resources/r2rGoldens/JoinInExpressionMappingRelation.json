@@ -1,0 +1,925 @@
+{
+  "diagnostics" : [ ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "PersonFirmFacts__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::JoinInExpressionMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+        "id" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "firstName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "isCorp"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "equal",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "toOne",
+                  "parameters" : [ {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "navigationJoin",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "src"
+                      }, {
+                        "_type" : "classInstance",
+                        "type" : ">",
+                        "value" : {
+                          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                        }
+                      }, {
+                        "_type" : "lambda",
+                        "body" : [ {
+                          "_type" : "func",
+                          "function" : "equal",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "l"
+                            } ],
+                            "property" : "FIRM_ID"
+                          }, {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "r"
+                            } ],
+                            "property" : "ID"
+                          } ]
+                        } ],
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "l"
+                        }, {
+                          "_type" : "var",
+                          "name" : "r"
+                        } ]
+                      } ]
+                    } ],
+                    "property" : "FIRM_TYPE"
+                  } ]
+                }, {
+                  "_type" : "string",
+                  "value" : "CORP"
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "boolean",
+                  "value" : true
+                } ],
+                "parameters" : [ ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "boolean",
+                  "value" : false
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "hasFirmAddress"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "isNotEmpty",
+                "parameters" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "navigationJoin",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "navigationJoin",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "src"
+                      }, {
+                        "_type" : "classInstance",
+                        "type" : ">",
+                        "value" : {
+                          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                        }
+                      }, {
+                        "_type" : "lambda",
+                        "body" : [ {
+                          "_type" : "func",
+                          "function" : "equal",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "l"
+                            } ],
+                            "property" : "FIRM_ID"
+                          }, {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "r"
+                            } ],
+                            "property" : "ID"
+                          } ]
+                        } ],
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "l"
+                        }, {
+                          "_type" : "var",
+                          "name" : "r"
+                        } ]
+                      } ]
+                    }, {
+                      "_type" : "classInstance",
+                      "type" : ">",
+                      "value" : {
+                        "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ADDRESS" ]
+                      }
+                    }, {
+                      "_type" : "lambda",
+                      "body" : [ {
+                        "_type" : "func",
+                        "function" : "equal",
+                        "parameters" : [ {
+                          "_type" : "func",
+                          "function" : "toOne",
+                          "parameters" : [ {
+                            "_type" : "property",
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "l"
+                            } ],
+                            "property" : "ADDRESS_ID"
+                          } ]
+                        }, {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ],
+                          "property" : "ID"
+                        } ]
+                      } ],
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      }, {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ]
+                    } ]
+                  } ],
+                  "property" : "ID"
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "boolean",
+                  "value" : true
+                } ],
+                "parameters" : [ ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "boolean",
+                  "value" : false
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "cityOrFirm"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "coalesce",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "navigationJoin",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "navigationJoin",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "src"
+                    }, {
+                      "_type" : "classInstance",
+                      "type" : ">",
+                      "value" : {
+                        "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                      }
+                    }, {
+                      "_type" : "lambda",
+                      "body" : [ {
+                        "_type" : "func",
+                        "function" : "equal",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          } ],
+                          "property" : "FIRM_ID"
+                        }, {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ],
+                          "property" : "ID"
+                        } ]
+                      } ],
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      }, {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ]
+                    } ]
+                  }, {
+                    "_type" : "classInstance",
+                    "type" : ">",
+                    "value" : {
+                      "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ADDRESS" ]
+                    }
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          } ],
+                          "property" : "ADDRESS_ID"
+                        } ]
+                      }, {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "r"
+                        } ],
+                        "property" : "ID"
+                      } ]
+                    } ],
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "l"
+                    }, {
+                      "_type" : "var",
+                      "name" : "r"
+                    } ]
+                  } ]
+                } ],
+                "property" : "CITY"
+              }, {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "navigationJoin",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "src"
+                  }, {
+                    "_type" : "classInstance",
+                    "type" : ">",
+                    "value" : {
+                      "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                    }
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "l"
+                        } ],
+                        "property" : "FIRM_ID"
+                      }, {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "r"
+                        } ],
+                        "property" : "ID"
+                      } ]
+                    } ],
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "l"
+                    }, {
+                      "_type" : "var",
+                      "name" : "r"
+                    } ]
+                  } ]
+                } ],
+                "property" : "LEGAL_NAME"
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "nickNameOrFirm"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "isEmpty",
+                "parameters" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "NICKNAME"
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "navigationJoin",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "src"
+                    }, {
+                      "_type" : "classInstance",
+                      "type" : ">",
+                      "value" : {
+                        "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                      }
+                    }, {
+                      "_type" : "lambda",
+                      "body" : [ {
+                        "_type" : "func",
+                        "function" : "equal",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          } ],
+                          "property" : "FIRM_ID"
+                        }, {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ],
+                          "property" : "ID"
+                        } ]
+                      } ],
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      }, {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ]
+                    } ]
+                  } ],
+                  "property" : "LEGAL_NAME"
+                } ],
+                "parameters" : [ ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "NICKNAME"
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "firmLabel"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "EMP_TYPE"
+                      }, {
+                        "_type" : "string",
+                        "value" : "C"
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "navigationJoin",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "src"
+                        }, {
+                          "_type" : "classInstance",
+                          "type" : ">",
+                          "value" : {
+                            "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                          }
+                        }, {
+                          "_type" : "lambda",
+                          "body" : [ {
+                            "_type" : "func",
+                            "function" : "equal",
+                            "parameters" : [ {
+                              "_type" : "property",
+                              "parameters" : [ {
+                                "_type" : "var",
+                                "name" : "l"
+                              } ],
+                              "property" : "FIRM_ID"
+                            }, {
+                              "_type" : "property",
+                              "parameters" : [ {
+                                "_type" : "var",
+                                "name" : "r"
+                              } ],
+                              "property" : "ID"
+                            } ]
+                          } ],
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          }, {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ]
+                        } ]
+                      } ],
+                      "property" : "LEGAL_NAME"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                }, {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "EMP_TYPE"
+                      }, {
+                        "_type" : "string",
+                        "value" : "I"
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "navigationJoin",
+                        "parameters" : [ {
+                          "_type" : "func",
+                          "function" : "navigationJoin",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "src"
+                          }, {
+                            "_type" : "classInstance",
+                            "type" : ">",
+                            "value" : {
+                              "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                            }
+                          }, {
+                            "_type" : "lambda",
+                            "body" : [ {
+                              "_type" : "func",
+                              "function" : "equal",
+                              "parameters" : [ {
+                                "_type" : "property",
+                                "parameters" : [ {
+                                  "_type" : "var",
+                                  "name" : "l"
+                                } ],
+                                "property" : "FIRM_ID"
+                              }, {
+                                "_type" : "property",
+                                "parameters" : [ {
+                                  "_type" : "var",
+                                  "name" : "r"
+                                } ],
+                                "property" : "ID"
+                              } ]
+                            } ],
+                            "parameters" : [ {
+                              "_type" : "var",
+                              "name" : "l"
+                            }, {
+                              "_type" : "var",
+                              "name" : "r"
+                            } ]
+                          } ]
+                        }, {
+                          "_type" : "classInstance",
+                          "type" : ">",
+                          "value" : {
+                            "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ADDRESS" ]
+                          }
+                        }, {
+                          "_type" : "lambda",
+                          "body" : [ {
+                            "_type" : "func",
+                            "function" : "equal",
+                            "parameters" : [ {
+                              "_type" : "func",
+                              "function" : "toOne",
+                              "parameters" : [ {
+                                "_type" : "property",
+                                "parameters" : [ {
+                                  "_type" : "var",
+                                  "name" : "l"
+                                } ],
+                                "property" : "ADDRESS_ID"
+                              } ]
+                            }, {
+                              "_type" : "property",
+                              "parameters" : [ {
+                                "_type" : "var",
+                                "name" : "r"
+                              } ],
+                              "property" : "ID"
+                            } ]
+                          } ],
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          }, {
+                            "_type" : "var",
+                            "name" : "r"
+                          } ]
+                        } ]
+                      } ],
+                      "property" : "CITY"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "string",
+                  "value" : "n/a"
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "firmWhenCorporate"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "filter",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "src"
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "x"
+                        } ],
+                        "property" : "EMP_TYPE"
+                      }, {
+                        "_type" : "string",
+                        "value" : "C"
+                      } ]
+                    } ],
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "x"
+                    } ]
+                  } ]
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      } ],
+                      "property" : "FIRM_ID"
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "ID"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "LEGAL_NAME"
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonFirmFacts",
+            "property" : "firmWhenNicknamed"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonFirmFacts",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "filter",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "src"
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "x"
+                          } ],
+                          "property" : "NICKNAME"
+                        } ]
+                      }, {
+                        "_type" : "string",
+                        "value" : "Al"
+                      } ]
+                    } ],
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "x"
+                    } ]
+                  } ]
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      } ],
+                      "property" : "FIRM_ID"
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "ID"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "LEGAL_NAME"
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::JoinInExpressionMappingFunctions::PersonFirmFacts():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "JoinInExpressionMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::JoinInExpressionMappingFunctions::PersonFirmFacts__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::JoinInExpressionMappingRelation" ],
+        "imports" : [ "meta::pure::functions::flow" ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

@@ -82,6 +82,7 @@ import org.finos.legend.engine.language.pure.modelManager.ModelLoader;
 import org.finos.legend.engine.language.pure.modelManager.ModelManager;
 import org.finos.legend.engine.language.pure.modelManager.sdlc.SDLCLoader;
 import org.finos.legend.engine.language.pure.relational.api.relationalElement.RelationalElementAPI;
+import org.finos.legend.engine.language.pure.relational.api.relationMapping.RelationalToRelationMappingApi;
 import org.finos.legend.engine.language.snowflakeApp.api.SnowflakeAppService;
 import org.finos.legend.engine.language.snowflakeM2MUdf.api.SnowflakeM2MUdfService;
 import org.finos.legend.engine.plan.execution.stores.deephaven.plugin.DeephavenStoreExecutor;
@@ -386,6 +387,7 @@ public class Server<T extends ServerConfiguration> extends Application<T>
         environment.jersey().register((DynamicFeature) (resourceInfo, context) -> context.register(new InflateInterceptor()));
         environment.jersey().register(new Compile(modelManager));
         environment.jersey().register(new Autofix(modelManager));
+        environment.jersey().register(new RelationalToRelationMappingApi(modelManager));
 
         // Generation and Import
         MutableList<GenerationExtension> genExtensions = Iterate.addAllTo(ServiceLoader.load(GenerationExtension.class), Lists.mutable.empty());

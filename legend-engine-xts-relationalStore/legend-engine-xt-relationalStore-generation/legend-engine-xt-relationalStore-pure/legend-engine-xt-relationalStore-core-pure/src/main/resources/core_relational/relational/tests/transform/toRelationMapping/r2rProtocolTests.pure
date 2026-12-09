@@ -1,0 +1,147 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::protocols::pure::vX_X_X::metamodel::mapping::relation::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+import meta::relational::tests::transform::toRelationMapping::*;
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testConversionResultIsProtocol():Boolean[1]
+{
+  let result = SimpleColumnsMapping->convert();
+  assertEquals(1, $result.functions->size());
+  assertEquals('Person__Relation_1_', $result.functions->toOne().name);
+  assertEquals('meta::relational::tests::transform::toRelationMapping::SimpleColumnsMappingFunctions', $result.functions->toOne().package);
+  assertEquals('SimpleColumnsMappingRelation', $result.mapping.name);
+  assertEquals('meta::relational::tests::transform::toRelationMapping', $result.mapping.package);
+  assertEquals(1, $result.mapping.classMappings->size());
+  let classMapping = $result.mapping.classMappings->toOne()->cast(@RelationFunctionClassMapping);
+  assertEquals('meta::relational::tests::transform::toRelationMapping::Person', $classMapping.class);
+  assertEquals(['ID'], $classMapping.primaryKey);
+  assertEquals(['firstName', 'lastName', 'age', 'nickName'], $classMapping.propertyMappings.property.property);
+  assertEquals(['FIRST_NAME', 'LAST_NAME', 'AGE', 'NICKNAME'], $classMapping.propertyMappings->cast(@RelationFunctionPropertyMapping).column);
+  assertEmpty($result.diagnostics);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testConversionResultJson():Boolean[1]
+{
+  let result = SimpleColumnsMapping->convert();
+  assertEquals(
+    '{"_type":"function","body":[{"_type":"classInstance","type":">","value":{"path":["meta::relational::tests::transform::toRelationMapping::R2RDB","R2R_PERSON"]}}],"name":"Person__Relation_1_","package":"meta::relational::tests::transform::toRelationMapping::SimpleColumnsMappingFunctions","returnGenericType":{"rawType":{"_type":"packageableType","fullPath":"meta::pure::metamodel::relation::Relation"},"typeArguments":[{"rawType":{"_type":"packageableType","fullPath":"Any"}}]},"returnMultiplicity":{"lowerBound":1,"upperBound":1}}',
+    meta::alloy::metadataServer::alloyToJSON($result.functions->toOne())->canonicalJson()
+  );
+  assertEquals(
+    '{"_type":"mapping","classMappings":[{"_type":"relation","class":"meta::relational::tests::transform::toRelationMapping::Person","id":"meta_relational_tests_transform_toRelationMapping_Person","primaryKey":["ID"],"propertyMappings":[{"_type":"relationFunctionPropertyMapping","column":"FIRST_NAME","property":{"class":"meta::relational::tests::transform::toRelationMapping::Person","property":"firstName"},"source":"meta_relational_tests_transform_toRelationMapping_Person","target":""},{"_type":"relationFunctionPropertyMapping","column":"LAST_NAME","property":{"class":"meta::relational::tests::transform::toRelationMapping::Person","property":"lastName"},"source":"meta_relational_tests_transform_toRelationMapping_Person","target":""},{"_type":"relationFunctionPropertyMapping","column":"AGE","property":{"class":"meta::relational::tests::transform::toRelationMapping::Person","property":"age"},"source":"meta_relational_tests_transform_toRelationMapping_Person","target":""},{"_type":"relationFunctionPropertyMapping","column":"NICKNAME","property":{"class":"meta::relational::tests::transform::toRelationMapping::Person","property":"nickName"},"source":"meta_relational_tests_transform_toRelationMapping_Person","target":""}],"relationFunction":{"path":"meta::relational::tests::transform::toRelationMapping::SimpleColumnsMappingFunctions::Person():Relation<Any>[1]","type":"FUNCTION"},"root":true}],"name":"SimpleColumnsMappingRelation","package":"meta::relational::tests::transform::toRelationMapping"}',
+    meta::alloy::metadataServer::alloyToJSON($result.mapping)->canonicalJson()
+  );
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testUnsupportedRelationDiagnosticCarriesTheSetId():Boolean[1]
+{
+  let result = ^NamedRelation(name = 'NOT_A_TABLE')->accessor([], 'someSet');
+  assertFalse($result->isOk());
+  assertEquals(['UNSUPPORTED_RELATION'], $result.diagnostics.code);
+  assertEquals(['someSet'], $result.diagnostics.setId);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testEmptyPathsUseTheDefaults():Boolean[1]
+{
+  let defaults = SimpleColumnsMapping->defaultConfig();
+  let config = SimpleColumnsMapping->conversionConfig([], '', '');
+  assertEquals($defaults.mappingPath, $config.mappingPath);
+  assertEquals($defaults.functionPackage, $config.functionPackage);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSignatureDistinguishesConstantValues():Boolean[1]
+{
+  let float = {v: Float[1] | vsFunction('f', ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CFloat(_type = 'float', value = $v))};
+  let boolean = {v: Boolean[1] | vsFunction('f', ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CBoolean(_type = 'boolean', value = $v))};
+  assertFalse($float->eval(1.5)->signature() == $float->eval(2.5)->signature());
+  assertFalse($boolean->eval(true)->signature() == $boolean->eval(false)->signature());
+  assertFalse(vsEnumValue('a::E', 'A')->signature() == vsEnumValue('a::E', 'B')->signature());
+  assertFalse(vsTypeInstance('a::X')->signature() == vsTypeInstance('a::Y')->signature());
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testSignatureEscapesQuotesInStrings():Boolean[1]
+{
+  let string = {v: String[1] | ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CString(_type = 'string', value = $v)};
+  assertFalse(vsCollection([$string->eval('a'), $string->eval('b')])->signature() == vsCollection($string->eval('a\', \'b'))->signature());
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testFunctionNameCollisionKeepsTheFirstSetAndRejectsTheLater():Boolean[1]
+{
+  let result = FunctionNameCollisionMapping->convert();
+  assertEquals(['Person__Relation_1_'], $result.functions.name);
+  assertEquals(['Person'], $result.unconvertedSetIds);
+  assertEquals(['FUNCTION_NAME_COLLISION'], $result.diagnostics.code);
+  assertEquals(['ERROR'], $result.diagnostics.severity->map(s | $s->toString()));
+  assertEquals(['Person'], $result.diagnostics.setId);
+  assertEquals(1, $result.diagnostics.message->filter(m | $m->contains('meta_relational_tests_transform_toRelationMapping_Person') && $m->contains('[Person]') && $m->contains('FunctionNameCollisionMappingFunctions::Person'))->size());
+  assertEquals(['meta_relational_tests_transform_toRelationMapping_Person'], $result.mapping.classMappings->cast(@RelationFunctionClassMapping).id);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testFunctionNamesContainOnlyIdentifierCharacters():Boolean[1]
+{
+  assertEquals('a_b_c_d_e_f', sanitizedFunctionName('a::b.c-d e/f'));
+  assertEquals('plain_Name1', sanitizedFunctionName('plain_Name1'));
+}
+
+function <<access.private>> meta::relational::tests::transform::toRelationMapping::canonicalJson(json: String[1]):String[1]
+{
+  meta::json::parseJSON($json)->canonicalJson();
+}
+
+function <<access.private>> meta::relational::tests::transform::toRelationMapping::canonicalJson(element: meta::json::JSONElement[1]):String[1]
+{
+  $element->match([
+    o: meta::json::JSONObject[1] | '{' + $o.keyValuePairs->sortBy(k | $k.key.value)->map(k | '"' + $k.key.value + '":' + $k.value->canonicalJson())->joinStrings(',') + '}',
+    a: meta::json::JSONArray[1] | '[' + $a.values->map(v | $v->canonicalJson())->joinStrings(',') + ']',
+    s: meta::json::JSONString[1] | '"' + $s.value + '"',
+    n: meta::json::JSONNumber[1] | $n.value->toString(),
+    b: meta::json::JSONBoolean[1] | $b.value->toString(),
+    z: meta::json::JSONNull[1] | 'null'
+  ]);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testUnconvertedSetIsAbsentFromTheMapping():Boolean[1]
+{
+  let result = DynaFunctionsMapping->convert();
+  assertEmpty($result.mapping.classMappings);
+  assertEmpty($result.functions);
+  assertEquals(['meta_relational_tests_transform_toRelationMapping_PersonDerived'], $result.unconvertedSetIds);
+  assertEquals([Severity.ERROR, Severity.ERROR], $result.diagnostics.severity);
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testUnconvertedPropertyIsAbsentAndReportedWithItsClassicExpression():Boolean[1]
+{
+  let result = ModelJoinTargetColumnsMapping->convert();
+  let classMapping = $result.mapping.classMappings->toOne()->cast(@RelationFunctionClassMapping);
+  assertEquals(['firstName'], $classMapping.propertyMappings.property.property);
+  let diagnostic = $result.diagnostics->filter(d | $d.code == 'MODEL_JOIN_TARGET_COLUMNS')->toOne();
+  assertEquals(Severity.WARNING, $diagnostic.severity);
+  assertEquals('firm', $diagnostic.property);
+  assertEquals(true, $diagnostic.message->contains('the property is not mapped; classic expression: @Person_Firm'));
+}
+
+function <<test.Test>> meta::relational::tests::transform::toRelationMapping::testNestedEmbeddedPropertyIsAbsentAndReported():Boolean[1]
+{
+  let result = NestedEmbeddedJoinMapping->convert();
+  let classMapping = $result.mapping.classMappings->at(0)->cast(@RelationFunctionClassMapping);
+  let embedded = $classMapping.propertyMappings->filter(p | $p->instanceOf(EmbeddedRelationFunctionPropertyMapping))->cast(@EmbeddedRelationFunctionPropertyMapping)->toOne();
+  assertEquals(['street'], $embedded.propertyMappings.property.property);
+  let diagnostic = $result.diagnostics->toOne();
+  assertEquals('EMBEDDED_NESTED_BLOCK', $diagnostic.code);
+  assertEquals(true, $diagnostic.message->contains('the property is not mapped'));
+}
