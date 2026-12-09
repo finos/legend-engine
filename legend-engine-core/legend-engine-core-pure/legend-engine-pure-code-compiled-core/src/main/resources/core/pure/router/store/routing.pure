@@ -477,7 +477,8 @@ function <<access.private>> meta::pure::router::store::routing::potentiallyRoute
       a:SetImplementation[1] | $a
   ]));
   let updatedClassMappings = $routedNonRelFuncMappings->concatenate($alreadyRoutedRelFuncMappings)->concatenate($newlyRoutedRelFuncMappings)->removeDuplicatesBy(x|$x.id);
-  let updatedMappingsFromCache = $mappingsFromCache->map(mappingFromCache | $alreadyRoutedRelFuncMappings->concatenate($newlyRoutedRelFuncMappings)->concatenate($routedNonRelFuncMappings)->filter(rm|$rm.id == $mappingFromCache.id)->defaultIfEmpty($mappingFromCache))->removeDuplicatesBy(x|$x.id);
+  let routedMappingsById = $alreadyRoutedRelFuncMappings->concatenate($newlyRoutedRelFuncMappings)->concatenate($routedNonRelFuncMappings)->groupBy(rm | $rm.id);
+  let updatedMappingsFromCache = $mappingsFromCache->map(mappingFromCache | $routedMappingsById->get($mappingFromCache.id)->map(l | $l.values)->defaultIfEmpty($mappingFromCache))->removeDuplicatesBy(x|$x.id);
   let updatedRoutingStrategy = ^$strategy(classMappingsByClass = $strategy.classMappingsByClass->put($c, list($updatedMappingsFromCache)));
   pair(list($updatedClassMappings), $updatedRoutingStrategy);
 }
