@@ -34,6 +34,7 @@ import org.finos.legend.pure.m3.navigation.PackageableElement.PackageableElement
 import org.finos.legend.pure.m3.navigation.generictype.GenericType;
 import org.finos.legend.pure.m4.ModelRepository;
 import org.finos.legend.pure.m4.coreinstance.CoreInstance;
+import org.finos.legend.pure.runtime.java.extension.external.variant.VariantConversion;
 import org.finos.legend.pure.runtime.java.extension.external.variant.VariantInstanceImpl;
 import org.finos.legend.pure.runtime.java.interpreted.ExecutionSupport;
 import org.finos.legend.pure.runtime.java.interpreted.FunctionExecutionInterpreted;
@@ -120,6 +121,7 @@ public abstract class AbstractTo extends NativeFunction
 
                 return listCoreInstance;
             }
+            throw cannotConvert(jsonNode, targetGenericType, null, functionExpressionCallStack, processorSupport);
         }
         else if (targetRawType == processorSupport.package_getByUserPath(M3Paths.Map))
         {
@@ -144,6 +146,7 @@ public abstract class AbstractTo extends NativeFunction
 
                     return mapCoreInstance;
                 }
+                throw cannotConvert(jsonNode, targetGenericType, null, functionExpressionCallStack, processorSupport);
             }
         }
         else if (targetRawType == processorSupport.package_getByUserPath(M3Paths.Integer))
@@ -154,8 +157,16 @@ public abstract class AbstractTo extends NativeFunction
             }
             else if (jsonNode.isTextual())
             {
-                return this.repository.newIntegerCoreInstance(jsonNode.textValue());
+                try
+                {
+                    return this.repository.newIntegerCoreInstance(jsonNode.textValue());
+                }
+                catch (NumberFormatException e)
+                {
+                    throw cannotConvert(jsonNode, targetGenericType, e, functionExpressionCallStack, processorSupport);
+                }
             }
+            throw cannotConvert(jsonNode, targetGenericType, null, functionExpressionCallStack, processorSupport);
         }
         else if (targetRawType == processorSupport.package_getByUserPath(M3Paths.Float))
         {
@@ -165,8 +176,16 @@ public abstract class AbstractTo extends NativeFunction
             }
             else if (jsonNode.isTextual())
             {
-                return this.repository.newFloatCoreInstance(jsonNode.textValue());
+                try
+                {
+                    return this.repository.newFloatCoreInstance(jsonNode.textValue());
+                }
+                catch (NumberFormatException e)
+                {
+                    throw cannotConvert(jsonNode, targetGenericType, e, functionExpressionCallStack, processorSupport);
+                }
             }
+            throw cannotConvert(jsonNode, targetGenericType, null, functionExpressionCallStack, processorSupport);
         }
         else if (targetRawType == processorSupport.package_getByUserPath(M3Paths.StrictDate))
         {
@@ -197,8 +216,18 @@ public abstract class AbstractTo extends NativeFunction
             }
             else if (jsonNode.isTextual())
             {
-                return this.repository.newBooleanCoreInstance(jsonNode.textValue());
+                boolean value;
+                try
+                {
+                    value = ModelRepository.getBooleanValue(jsonNode.textValue());
+                }
+                catch (IllegalArgumentException e)
+                {
+                    throw cannotConvert(jsonNode, targetGenericType, e, functionExpressionCallStack, processorSupport);
+                }
+                return this.repository.newBooleanCoreInstance(value);
             }
+            throw cannotConvert(jsonNode, targetGenericType, null, functionExpressionCallStack, processorSupport);
         }
         else if (processorSupport.instance_instanceOf(targetRawType, M3Paths.Class))
         {
@@ -221,5 +250,10 @@ public abstract class AbstractTo extends NativeFunction
         }
 
         throw new PureExecutionException(functionExpressionCallStack.peek().getSourceInformation(), GenericType.print(targetGenericType, processorSupport) + " is not managed yet!", functionExpressionCallStack);
+    }
+
+    private static PureExecutionException cannotConvert(JsonNode jsonNode, CoreInstance targetGenericType, Throwable cause, MutableStack<CoreInstance> functionExpressionCallStack, ProcessorSupport processorSupport)
+    {
+        return new PureExecutionException(functionExpressionCallStack.peek().getSourceInformation(), VariantConversion.getCannotConvertMessage(jsonNode, GenericType.print(targetGenericType, processorSupport)), cause, functionExpressionCallStack);
     }
 }

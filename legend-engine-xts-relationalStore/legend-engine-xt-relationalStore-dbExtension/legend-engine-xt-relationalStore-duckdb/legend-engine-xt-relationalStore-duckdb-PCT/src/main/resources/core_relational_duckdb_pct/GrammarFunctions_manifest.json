@@ -51,7 +51,7 @@
     },
     {
       "test": "meta::pure::functions::collection::tests::first::testFirstComplex_Function_1__Boolean_1_",
-      "expectedError": "Expected at most one object, but found many"
+      "expectedError": "Cannot cast a collection of size 2 to multiplicity [0..1]"
     },
     {
       "test": "meta::pure::functions::collection::tests::getAll::testBasic_Function_1__Boolean_1_",
@@ -128,6 +128,10 @@
     {
       "test": "meta::pure::functions::lang::tests::letFn::testLetWithParam_Function_1__Boolean_1_",
       "expectedError": "No SQL translation exists for the PURE function 'letFunction_String_1__T_m__T_m_'."
+    },
+    {
+      "test": "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+      "expectedError": "Cannot cast a collection of size 0 to multiplicity [1]"
     },
     {
       "test": "meta::pure::functions::math::tests::minus::testDecimalMinus_Function_1__Boolean_1_",

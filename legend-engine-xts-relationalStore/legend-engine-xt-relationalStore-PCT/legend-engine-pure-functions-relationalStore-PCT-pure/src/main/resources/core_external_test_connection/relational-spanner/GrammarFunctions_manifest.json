@@ -56,7 +56,7 @@
     "expectedError" : "[unsupported-api] relational lambda processing not supported for Database Type: Spanner"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstComplex_Function_1__Boolean_1_",
-    "expectedError" : "Expected at most one object, but found many"
+    "expectedError" : "Cannot cast a collection of size 2 to multiplicity [0..1]"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstOnEmptySet_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'array_first' (state: [Select, false]) is not supported yet\""
@@ -153,6 +153,9 @@
   }, {
     "test" : "meta::pure::functions::math::tests::divide::testDecimalDivide_Function_1__Boolean_1_",
     "expectedError" : "ERROR] function round(numeric, bigint) does not exist"
+  }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Unexpected error executing function with params [Anonymous_Lambda]"
   }, {
     "test" : "meta::pure::functions::math::tests::minus::testDecimalMinus_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: -4.0D\nactual:   -4.0\""

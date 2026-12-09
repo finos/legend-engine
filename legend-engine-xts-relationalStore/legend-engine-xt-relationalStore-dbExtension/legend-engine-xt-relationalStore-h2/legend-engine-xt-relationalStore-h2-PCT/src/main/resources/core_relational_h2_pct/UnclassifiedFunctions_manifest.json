@@ -5,7 +5,7 @@
     "expectedError" : "\"Couldn't find DynaFunction to Postgres model translation for currentUserId().\""
   }, {
     "test" : "meta::pure::functions::string::tests::ascii::testAsciiEmptyChar_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [0]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::regexpCount::testRegexpCount_CaseInsensitive_Function_1__Boolean_1_",
     "expectedError" : "\"Couldn't find DynaFunction to Postgres model translation for regexpCount().\""

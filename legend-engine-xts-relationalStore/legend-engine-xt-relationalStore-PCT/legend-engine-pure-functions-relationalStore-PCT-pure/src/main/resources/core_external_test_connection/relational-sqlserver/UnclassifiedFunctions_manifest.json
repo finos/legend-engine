@@ -14,7 +14,7 @@
     "expectedError" : "com.microsoft.sqlserver.jdbc.SQLServerException: Incorrect syntax near ')'."
   }, {
     "test" : "meta::pure::functions::string::tests::ascii::testAsciiEmptyChar_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [0]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::base64::testDecodeBase64NoPadding_Function_1__Boolean_1_",
     "expectedError" : "com.microsoft.sqlserver.jdbc.SQLServerException: 'base64_decode' is not a recognized built-in function name."
@@ -44,7 +44,7 @@
     "expectedError" : "\"[unsupported-api] The function 'levenshteinDistance' (state: [Select, false]) is not supported yet\""
   }, {
     "test" : "meta::pure::functions::string::tests::lpad::testLpadStringLongerThanLength_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: ['abc']\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::matches::testMatchesNoMatch_Function_1__Boolean_1_",
     "expectedError" : "[unsupported-api] The function 'matches' (state: [Select, true]) is not supported yet"
@@ -119,7 +119,7 @@
     "expectedError" : "\"\nexpected: 'ppxox'\nactual:   'ppxoxoxo'\""
   }, {
     "test" : "meta::pure::functions::string::tests::rpad::testRpadStringLongerThanLength_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: ['abc']\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::splitPart::testSplitPartEmptyString_Function_1__Boolean_1_",
     "expectedError" : "com.microsoft.sqlserver.jdbc.SQLServerException: Procedure or function string_split has too many arguments specified."

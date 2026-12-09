@@ -18,6 +18,7 @@ import org.eclipse.collections.api.tuple.Pair;
 import org.finos.legend.engine.plan.dependencies.domain.date.PureDate;
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -140,6 +141,20 @@ public class TestLibrary
     }
 
     @Test
+    public void testMonthNumber()
+    {
+        Assert.assertEquals(12L, Library.monthNumber(PureDate.parsePureDate("2018-12-31")));
+        Assert.assertEquals(2L, Library.monthNumber(PureDate.parsePureDate("1973-02")));
+    }
+
+    @Test
+    public void testMonthNumberOfYearOnlyDate()
+    {
+        IllegalArgumentException e = Assert.assertThrows(IllegalArgumentException.class, () -> Library.monthNumber(PureDate.parsePureDate("2017")));
+        Assert.assertEquals("Cannot get month for 2017", e.getMessage());
+    }
+
+    @Test
     public void testMinusOfLongList()
     {
         Assert.assertEquals(2L, Library.minus(Arrays.asList(7L, 5L)));
@@ -170,6 +185,29 @@ public class TestLibrary
         // generated code never takes this path for unary minus (it uses plain negation instead),
         // so this exercises the method's own fallback, which widens through double
         Assert.assertEquals(-7.0, Library.minus(Arrays.asList(7L)));
+    }
+
+    @Test
+    public void testDivideByZero()
+    {
+        assertDivisionByZero("Cannot divide 1 by zero", () -> Library.divide(1L, 0L));
+        assertDivisionByZero("Cannot divide 2.0 by zero", () -> Library.divide(2.0, 0L));
+        assertDivisionByZero("Cannot divide 1.0 by zero", () -> Library.divide(1.0, 0.0));
+        assertDivisionByZero("Cannot divide 1.0 by zero", () -> Library.divide(new BigDecimal("1.0"), new BigDecimal("0.0")));
+    }
+
+    @Test
+    public void testRemByZero()
+    {
+        assertDivisionByZero("Cannot divide 5 by zero", () -> Library.rem(5L, 0L));
+        assertDivisionByZero("Cannot divide 5.5 by zero", () -> Library.rem(5.5, 0L));
+        assertDivisionByZero("Cannot divide 5.5 by zero", () -> Library.rem(new BigDecimal("5.5"), new BigDecimal("0")));
+    }
+
+    private static void assertDivisionByZero(String expectedMessage, ThrowingRunnable division)
+    {
+        RuntimeException e = Assert.assertThrows(RuntimeException.class, division);
+        Assert.assertEquals(expectedMessage, e.getMessage());
     }
 
     @Test

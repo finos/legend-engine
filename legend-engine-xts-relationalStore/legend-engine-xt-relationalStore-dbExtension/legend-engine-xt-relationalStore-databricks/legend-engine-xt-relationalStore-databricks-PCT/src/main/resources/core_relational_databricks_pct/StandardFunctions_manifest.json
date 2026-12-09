@@ -14,7 +14,7 @@
     "expectedError" : "[WRONG_NUM_ARGS.WITHOUT_SUGGESTION] The `greatest` requires > 1 parameters but the actual number is 1."
   }, {
     "test" : "meta::pure::functions::collection::tests::in::testInIsEmpty_Function_1__Boolean_1_",
-    "expectedError" : "NullPointer exception"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::collection::tests::in::testInNonPrimitive_Function_1__Boolean_1_",
     "expectedError" : "\"Parameter to IN operation isn't a literal!\""

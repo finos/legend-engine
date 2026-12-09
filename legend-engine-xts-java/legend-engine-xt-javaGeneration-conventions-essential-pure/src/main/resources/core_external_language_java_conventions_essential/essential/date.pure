@@ -43,7 +43,7 @@ function meta::external::language::java::generation::essential::pureDate::regist
          fc1(dayOfMonth_Date_1__Integer_1_,                                                          {ctx,dt                                 | $library->j_invoke('dayOfMonth', [$dt], javaLong())}),
          fc1(hour_Date_1__Integer_1_,                                                                {ctx,dt                                 | $dt->j_invoke('getHour', [], javaInt())}),
          fc1(minute_Date_1__Integer_1_,                                                              {ctx,dt                                 | $dt->j_invoke('getMinute', [], javaInt())}),
-         fc1(monthNumber_Date_1__Integer_1_,                                                         {ctx,dt                                 | $dt->j_invoke('getMonth', [], javaInt())}),
+         fc1(monthNumber_Date_1__Integer_1_,                                                         {ctx,dt                                 | $library->j_invoke('monthNumber', [$dt], javaLong())}),
          fc1(second_Date_1__Integer_1_,                                                              {ctx,dt                                 | $dt->j_invoke('getSecond', [], javaInt())}),
          fc1(year_Date_1__Integer_1_,                                                                {ctx,dt                                 | $dt->j_invoke('getYear', [], javaInt())}),
 

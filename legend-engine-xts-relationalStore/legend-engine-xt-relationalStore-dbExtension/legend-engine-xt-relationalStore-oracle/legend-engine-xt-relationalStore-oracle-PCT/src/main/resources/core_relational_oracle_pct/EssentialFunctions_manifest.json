@@ -439,6 +439,9 @@
     "test" : "meta::pure::functions::date::tests::testMinuteError_Function_1__Boolean_1_",
     "expectedError" : "Ensure the target system understands Year or Year-month semantic."
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "Ensure the target system understands Year or Year-month semantic."
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2015-04"
   }, {
@@ -518,13 +521,13 @@
     "expectedError" : "\"\nexpected: 16\nactual:   17\""
   }, {
     "test" : "meta::pure::functions::math::tests::testSquareRootError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::trigonometry::testArcCosineError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::trigonometry::testArcSineError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::trigonometry::testCoTangent_Function_1__Boolean_1_",
     "expectedError" : "java.sql.SQLSyntaxErrorException: ORA-00904: \"COT\": invalid identifier\n\nhttps://docs.oracle.com/error-help/db/ora-00904/"
@@ -581,13 +584,13 @@
     "expectedError" : "\"[unsupported-api] The function 'array_to_string' (state: [Select, false]) is not supported yet\""
   }, {
     "test" : "meta::pure::functions::string::tests::lastIdxOf::testLastIdxOfEmptyString_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: [-1]\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::left::testLeftEmptyString_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: ['']\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::left::testLeftZeroLength_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: ['']\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::parseBoolean::testParseFalse_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'parseBoolean' (state: [Select, false]) is not supported yet\""
@@ -608,13 +611,13 @@
     "expectedError" : "\"\nexpected: 0.0D\nactual:   0D\""
   }, {
     "test" : "meta::pure::functions::string::tests::reverse::testReverseString_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: ['']\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::right::testRightEmptyString_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: ['']\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::right::testRightZeroLength_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: ['']\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::split::testSplitWithNoSplit_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'split' (state: [Select, false]) is not supported yet\""
@@ -623,7 +626,7 @@
     "expectedError" : "\"[unsupported-api] The function 'split' (state: [Select, false]) is not supported yet\""
   }, {
     "test" : "meta::pure::functions::string::tests::substr::testSubstrEmptyResult_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: ['']\nactual:   []"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::toString::testClassToString_Function_1__Boolean_1_",
     "expectedError" : "\"Match failure: ClassInstanceHolderObject instanceOf ClassInstanceHolder\""
@@ -674,6 +677,6 @@
     "expectedError" : "\"\nexpected: '2014-01-02T01:54:27.352+0000'\nactual:   '02-JAN-14 01.54.27.352000000 AM'\""
   }, {
     "test" : "meta::pure::functions::string::tests::toString::testStringToString_Function_1__Boolean_1_",
-    "expectedError" : "\"Match failure: null\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   } ]
 }

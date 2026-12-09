@@ -47,7 +47,7 @@
     "expectedError" : "[unsupported-api] relational lambda processing not supported for Database Type: SqlServer"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstComplex_Function_1__Boolean_1_",
-    "expectedError" : "Expected at most one object, but found many"
+    "expectedError" : "Cannot cast a collection of size 2 to multiplicity [0..1]"
   }, {
     "test" : "meta::pure::functions::collection::tests::first::testFirstOnEmptySet_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'array_first' (state: [Select, false]) is not supported yet\""
@@ -144,6 +144,9 @@
   }, {
     "test" : "meta::pure::functions::math::tests::divide::testDecimalDivide_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.5238095238095238\nactual:   0.523809\""
+  }, {
+    "test" : "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+    "expectedError" : "Failed to execute plan - RuntimeException - com.microsoft.sqlserver.jdbc.SQLServerException: Divide by zero error encountered."
   }, {
     "test" : "meta::pure::functions::math::tests::divide::testDivideWithNonTerminatingExpansion_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.010416666666666666\nactual:   0.010416\""

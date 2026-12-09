@@ -244,6 +244,9 @@
     "test" : "meta::pure::functions::date::tests::testMinute_Function_1__Boolean_1_",
     "expectedError" : "\nexpected: 9\nactual:   0"
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "DuckDB doesn't support YEAR and YEAR-MONTH"
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2015-04"
   }, {
@@ -302,7 +305,7 @@
     "expectedError" : "\nexpected: 9.0\nactual:   27.0"
   }, {
     "test" : "meta::pure::functions::math::tests::rem::testRemError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::rem::testRemWithDecimals_Function_1__Boolean_1_",
     "expectedError" : "\nexpected: 0.14D\nactual:   0.14"
@@ -365,7 +368,7 @@
     "expectedError" : "No SQL translation exists for the PURE function 'format_String_1__Any_MANY__String_1_'. \nIf you would like to add a SQL translation for the function then follow the step-by-step guide on the PURE wiki."
   }, {
     "test" : "meta::pure::functions::string::tests::joinStrings::testJoinStringsNoStrings_Function_1__Boolean_1_",
-    "expectedError" : "Match failure: null"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::parseBoolean::testParseFalse_Function_1__Boolean_1_",
     "expectedError" : "[unsupported-api] The function 'parseBoolean' (state: [Select, false]) is not supported yet"

@@ -16,6 +16,7 @@
 package org.finos.legend.pure.runtime.java.extension.external.variant.compiled.natives;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigInteger;
 import java.util.Iterator;
 import java.util.Map;
 import org.eclipse.collections.api.RichIterable;
@@ -50,6 +51,7 @@ import org.finos.legend.pure.m4.coreinstance.primitive.date.DateTime;
 import org.finos.legend.pure.m4.coreinstance.primitive.date.PureDate;
 import org.finos.legend.pure.m4.coreinstance.primitive.date.StrictDate;
 import org.finos.legend.pure.m4.exception.PureCompilationException;
+import org.finos.legend.pure.m4.tools.NumberTools;
 import org.finos.legend.pure.runtime.java.compiled.execution.CompiledExecutionSupport;
 import org.finos.legend.pure.runtime.java.compiled.generation.GenericTypeSerializationInCode;
 import org.finos.legend.pure.runtime.java.compiled.generation.ProcessorContext;
@@ -58,6 +60,7 @@ import org.finos.legend.pure.runtime.java.compiled.generation.processors.natives
 import org.finos.legend.pure.runtime.java.compiled.generation.processors.support.map.PureMap;
 import org.finos.legend.pure.runtime.java.compiled.generation.processors.type.FullJavaPaths;
 import org.finos.legend.pure.runtime.java.compiled.generation.processors.type.TypeProcessor;
+import org.finos.legend.pure.runtime.java.extension.external.variant.VariantConversion;
 import org.finos.legend.pure.runtime.java.extension.external.variant.VariantInstanceImpl;
 
 public class To extends AbstractNative
@@ -211,6 +214,7 @@ public class To extends AbstractNative
 
                         return new PureMap(map);
                     }
+                    throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
                 }
             }
             else if (pureGenericType._rawType() == es.getProcessorSupport().package_getByUserPath(M3Paths.List))
@@ -223,6 +227,7 @@ public class To extends AbstractNative
                     list._values(values);
                     return list;
                 }
+                throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
             }
             else if (pureGenericType._rawType() == es.getProcessorSupport().package_getByUserPath(M3Paths.Variant))
             {
@@ -256,8 +261,23 @@ public class To extends AbstractNative
                 }
                 else if (jsonNode.isTextual())
                 {
-                    return Long.parseLong(jsonNode.asText());
+                    Number value;
+                    try
+                    {
+                        value = NumberTools.parsePureInteger(jsonNode.asText());
+                    }
+                    catch (NumberFormatException e)
+                    {
+                        throw cannotConvert(jsonNode, pureGenericType, sourceInformation, e, es);
+                    }
+                    if (value instanceof BigInteger)
+                    {
+                        // Compiled mode returns a Pure Integer as a long
+                        throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
+                    }
+                    return value.longValue();
                 }
+                throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
             }
             else if (pureGenericType._rawType() == es.getProcessorSupport().package_getByUserPath(M3Paths.Float))
             {
@@ -267,8 +287,16 @@ public class To extends AbstractNative
                 }
                 else if (jsonNode.isTextual())
                 {
-                    return Double.parseDouble(jsonNode.asText());
+                    try
+                    {
+                        return Double.parseDouble(jsonNode.asText());
+                    }
+                    catch (NumberFormatException e)
+                    {
+                        throw cannotConvert(jsonNode, pureGenericType, sourceInformation, e, es);
+                    }
                 }
+                throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
             }
             else if (pureGenericType._rawType() == es.getProcessorSupport().package_getByUserPath(M3Paths.Boolean))
             {
@@ -278,8 +306,16 @@ public class To extends AbstractNative
                 }
                 else if (jsonNode.isTextual())
                 {
-                    return ModelRepository.getBooleanValue(jsonNode.asText());
+                    try
+                    {
+                        return ModelRepository.getBooleanValue(jsonNode.asText());
+                    }
+                    catch (IllegalArgumentException e)
+                    {
+                        throw cannotConvert(jsonNode, pureGenericType, sourceInformation, e, es);
+                    }
                 }
+                throw cannotConvert(jsonNode, pureGenericType, sourceInformation, null, es);
             }
             else if (pureGenericType._rawType() == es.getProcessorSupport().package_getByUserPath(M3Paths.String))
             {
@@ -304,5 +340,10 @@ public class To extends AbstractNative
         }
 
         throw new PureExecutionException(sourceInformation, GenericType.print(pureGenericType, es.getProcessorSupport()) + " is not managed yet!");
+    }
+
+    private static PureExecutionException cannotConvert(JsonNode jsonNode, org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.type.generics.GenericType pureGenericType, SourceInformation sourceInformation, Throwable cause, CompiledExecutionSupport es)
+    {
+        return new PureExecutionException(sourceInformation, VariantConversion.getCannotConvertMessage(jsonNode, GenericType.print(pureGenericType, es.getProcessorSupport())), cause);
     }
 }

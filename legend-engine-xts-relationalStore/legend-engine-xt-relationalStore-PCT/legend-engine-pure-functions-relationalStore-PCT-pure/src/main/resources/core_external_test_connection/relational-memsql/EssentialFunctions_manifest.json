@@ -326,10 +326,10 @@
     "expectedError" : "No SQL translation exists for the PURE function 'zip_T_MANY__U_MANY__Pair_MANY_'."
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByDaysBigNumber_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [%33803336-12-17]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByHoursBigNumber_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [%1410404-07-12T00:00:00+0000]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByHours_Function_1__Boolean_1_",
     "expectedError" : "Invalid date string: '2015-04-15 13:12:11'"
@@ -347,13 +347,13 @@
     "expectedError" : "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'MILLISECOND)' at line 1"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByMinutesBigNumber_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [%25489-04-20T03:12:00+0000]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByMinutes_Function_1__Boolean_1_",
     "expectedError" : "Invalid date string: '2015-04-15 13:12:11'"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByMonthsBigNumber_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [%800002016-02-29]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByMonths_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2012-03"
@@ -365,7 +365,7 @@
     "expectedError" : "Invalid date string: '2015-04-15 13:11:12'"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByWeeksBigNumber_Function_1__Boolean_1_",
-    "expectedError" : "\"\nexpected: [%236611261-10-03]\nactual:   []\""
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::date::tests::testAdjustByYears_Function_1__Boolean_1_",
     "expectedError" : "\"Ensure the target system understands Year or Year-month semantic.\""
@@ -442,6 +442,9 @@
     "test" : "meta::pure::functions::date::tests::testMinute_Function_1__Boolean_1_",
     "expectedError" : "Invalid DATE/TIME in type conversion"
   }, {
+    "test" : "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+    "expectedError" : "Ensure the target system understands Year or Year-month semantic."
+  }, {
     "test" : "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
     "expectedError" : "Date has no day: 2015-04"
   }, {
@@ -500,7 +503,7 @@
     "expectedError" : "\"\nexpected: 9.0\nactual:   27.0\""
   }, {
     "test" : "meta::pure::functions::math::tests::rem::testRemError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::rem::testRemWithDecimals_Function_1__Boolean_1_",
     "expectedError" : "\"\nexpected: 0.14D\nactual:   0.14\""
@@ -515,7 +518,7 @@
     "expectedError" : "Function 'for_testing.cbrt' is not defined"
   }, {
     "test" : "meta::pure::functions::math::tests::testSquareRootError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::toDecimal::testDecimalToDecimal_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'toDecimal' (state: [Select, false]) is not supported yet\""
@@ -536,10 +539,10 @@
     "expectedError" : "\"[unsupported-api] The function 'toFloat' (state: [Select, false]) is not supported yet\""
   }, {
     "test" : "meta::pure::functions::math::tests::trigonometry::testArcCosineError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::math::tests::trigonometry::testArcSineError_Function_1__Boolean_1_",
-    "expectedError" : "No error was thrown"
+    "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
   }, {
     "test" : "meta::pure::functions::string::tests::format::testFormatBoolean_Function_1__Boolean_1_",
     "expectedError" : "\"No SQL translation exists for the PURE function 'format_String_1__Any_MANY__String_1_'."

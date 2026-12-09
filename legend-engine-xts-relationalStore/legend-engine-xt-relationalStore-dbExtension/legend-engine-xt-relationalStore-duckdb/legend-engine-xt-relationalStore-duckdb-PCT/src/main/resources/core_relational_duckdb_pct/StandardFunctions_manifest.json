@@ -15,7 +15,7 @@
     },
     {
       "test" : "meta::pure::functions::collection::tests::in::testInIsEmpty_Function_1__Boolean_1_",
-      "expectedError" : "NullPointer exception"
+      "expectedError" : "Cannot cast a collection of size 0 to multiplicity [1]"
     },
     {
       "test": "meta::pure::functions::collection::tests::in::testInNonPrimitive_Function_1__Boolean_1_",
