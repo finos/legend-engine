@@ -178,6 +178,9 @@ public class ServiceParseTreeWalker
                 throw new EngineException("Service mcpServer should be a valid identifier ([a-zA-Z_][a-zA-Z0-9_]*)", this.walkerSourceInformation.getSourceInformation(mcpServerContext), EngineErrorType.PARSER);
             }
         }
+        // sampleQuestions (optional)
+        ServiceParserGrammar.ServiceSampleQuestionsContext sampleQuestionsContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.serviceSampleQuestions(), "sampleQuestions", service.sourceInformation);
+        service.sampleQuestions = sampleQuestionsContext != null ? ListIterate.collect(sampleQuestionsContext.STRING(), questionCtx -> PureGrammarParserUtility.fromGrammarString(questionCtx.getText(), true)) : null;
         return service;
     }
 
