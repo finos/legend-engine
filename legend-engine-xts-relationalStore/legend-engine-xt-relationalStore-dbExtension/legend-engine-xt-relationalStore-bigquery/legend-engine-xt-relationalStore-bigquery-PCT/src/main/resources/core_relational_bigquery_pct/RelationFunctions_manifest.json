@@ -118,6 +118,10 @@
       "expectedError": "com.google.cloud.bigquery.exception.BigQueryJdbcSqlSyntaxErrorException: BigQueryException during runQuery\nSyntax error: Expected \")\" but got \",\""
     },
     {
+      "test": "meta::pure::functions::relation::tests::composition::test_Unpivot_Pivot_RoundTrip_Function_1__Boolean_1_",
+      "expectedError": "[unsupported-api] dynamic pivot is not supported on BigQuery: its PIVOT takes a fixed IN list"
+    },
+    {
       "test": "meta::pure::functions::relation::tests::drop::testSimpleDropShared_Function_1__Boolean_1_",
       "expectedError": "com.google.cloud.bigquery.exception.BigQueryJdbcSqlSyntaxErrorException: BigQueryException during runQuery\nSyntax error: Expected end of input but got \",\""
     },
