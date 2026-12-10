@@ -16,6 +16,7 @@ package org.finos.legend.engine.language.pure.grammar.from;
 
 import org.antlr.v4.runtime.CharStream;
 import org.eclipse.collections.impl.factory.Lists;
+import org.eclipse.collections.impl.utility.ArrayIterate;
 import org.eclipse.collections.impl.utility.ListIterate;
 import org.antlr.v4.runtime.misc.Interval;
 import org.finos.legend.engine.language.pure.grammar.from.PureGrammarParserUtility;
@@ -196,7 +197,7 @@ public class DataSpaceParseTreeWalker
         mcpServer.sampleQuestions = sampleQuestionsContext != null ? ListIterate.collect(sampleQuestionsContext.STRING(), val -> PureGrammarParserUtility.fromGrammarString(val.getText(), true)) : null;
 
         DataSpaceParserGrammar.McpServerUseLatestActivatedGenerationContext useLatestActivatedGenerationContext = PureGrammarParserUtility.validateAndExtractOptionalField(ctx.mcpServerUseLatestActivatedGeneration(), "useLatestActivatedGeneration", mcpServer.sourceInformation);
-        mcpServer.useLatestActivatedGeneration = useLatestActivatedGenerationContext != null ? useLatestActivatedGenerationContext.TRUE() != null : null;
+        mcpServer.useLatestActivatedGeneration = useLatestActivatedGenerationContext != null ? Boolean.parseBoolean(useLatestActivatedGenerationContext.BOOLEAN().getText()) : null;
 
         return mcpServer;
     }
@@ -205,7 +206,20 @@ public class DataSpaceParseTreeWalker
     {
         DataSpaceDeploymentOwner owner = new DataSpaceDeploymentOwner();
         owner.sourceInformation = this.walkerSourceInformation.getSourceInformation(ctx);
-        owner.env = ctx.DATA_SPACE_OWNER_PROD() != null ? DataSpaceDeploymentEnv.PROD : DataSpaceDeploymentEnv.DEV;
+
+        String keyword = PureGrammarParserUtility.fromIdentifier(ctx.identifier(0));
+        if (!"owner".equals(keyword))
+        {
+            throw new EngineException("Unexpected token '" + keyword + "', expected 'owner'", this.walkerSourceInformation.getSourceInformation(ctx.identifier(0)), EngineErrorType.PARSER);
+        }
+
+        String env = PureGrammarParserUtility.fromIdentifier(ctx.identifier(1));
+        owner.env = ArrayIterate.detect(DataSpaceDeploymentEnv.values(), value -> value.name().toLowerCase().equals(env));
+        if (owner.env == null)
+        {
+            throw new EngineException("Unknown owner environment '" + env + "'. Valid values: " + ArrayIterate.collect(DataSpaceDeploymentEnv.values(), value -> value.name().toLowerCase(), Lists.mutable.empty()), this.walkerSourceInformation.getSourceInformation(ctx.identifier(1)), EngineErrorType.PARSER);
+        }
+
         try
         {
             owner.identifier = Integer.parseInt(ctx.INTEGER().getText());

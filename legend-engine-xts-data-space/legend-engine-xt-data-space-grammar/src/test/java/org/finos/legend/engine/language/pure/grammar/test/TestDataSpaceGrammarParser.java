@@ -695,4 +695,36 @@ public class TestDataSpaceGrammarParser extends TestGrammarParser.TestGrammarPar
                 "  ];\n" +
                 "}\n");
     }
+
+    @Test
+    public void testDataSpaceOwnerValidation()
+    {
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace owner(staging=1)\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "}\n", "PARSER error at [2:34-40]: Unknown owner environment 'staging'. Valid values: [prod, dev]");
+
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace ownerz(prod=1)\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "}\n", "PARSER error at [2:28-33]: Unexpected token 'ownerz', expected 'owner'");
+    }
 }

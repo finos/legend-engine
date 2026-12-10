@@ -10,7 +10,6 @@ options
 // -------------------------------------- IDENTIFIER --------------------------------------
 
 identifier:                         VALID_STRING | STRING
-                                    | TRUE | FALSE
                                     | ALL | LET | ALL_VERSIONS | ALL_VERSIONS_IN_RANGE | TO_BYTES_FUNCTION      // from M3Parser
                                     | STEREOTYPES | TAGS
                                     | DATA_SPACE
@@ -51,10 +50,6 @@ identifier:                         VALID_STRING | STRING
                                     | DATA_SPACE_OPERATIONAL_METADATA
                                     | DATA_SPACE_OM_COVERAGE_REGIONS
                                     | DATA_SPACE_OM_UPDATE_FREQUENCY
-
-                                    | DATA_SPACE_OWNER
-                                    | DATA_SPACE_OWNER_PROD
-                                    | DATA_SPACE_OWNER_DEV
 
                                     | DATA_SPACE_MCP_SERVER
                                     | DATA_SPACE_SAMPLE_QUESTIONS
@@ -303,9 +298,8 @@ omUpdateFrequency:                  DATA_SPACE_OM_UPDATE_FREQUENCY COLON identif
 
 // -------------------------------------- OWNER --------------------------------------
 
-owner:                              DATA_SPACE_OWNER PAREN_OPEN
-                                        (DATA_SPACE_OWNER_PROD | DATA_SPACE_OWNER_DEV) EQUAL INTEGER
-                                    PAREN_CLOSE
+// NOTE: 'owner' and the environment (prod | dev) are plain identifiers, validated in the tree walker
+owner:                              identifier PAREN_OPEN identifier EQUAL INTEGER PAREN_CLOSE
 ;
 
 
@@ -324,7 +318,7 @@ mcpServer:                          DATA_SPACE_MCP_SERVER COLON
 mcpServerId:                        DATA_SPACE__EXECUTABLE__ID COLON identifier SEMI_COLON
 ;
 mcpServerUseLatestActivatedGeneration:
-                                    DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION COLON (TRUE | FALSE) SEMI_COLON
+                                    DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION COLON BOOLEAN SEMI_COLON
 ;
 sampleQuestions:                    DATA_SPACE_SAMPLE_QUESTIONS COLON
                                         BRACKET_OPEN
