@@ -1,0 +1,139 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::unfetched::Leaf
+{
+  c: String[0..1];
+}
+
+Class demo::m2m::unfetched::Holder
+{
+  leaf: demo::m2m::unfetched::Leaf[0..1];
+}
+
+Class demo::m2m::unfetched::Source
+{
+  code: String[1];
+  stateName: String[1];
+}
+
+Class demo::m2m::unfetched::Target
+{
+  c: String[0..1];
+  state: String[0..1];
+}
+
+function demo::m2m::unfetched::leafCode(holder: demo::m2m::unfetched::Holder[1]): String[0..1]
+{
+  $holder.leaf.c
+}
+
+function demo::m2m::unfetched::leafCodeOr(code: String[1], holder: demo::m2m::unfetched::Holder[0..1]): String[0..1]
+{
+  if($holder->isNotEmpty(), | demo::m2m::unfetched::leafCode($holder->toOne()), | $code)
+}
+
+function demo::m2m::unfetched::stateCode(name: String[1]): String[0..1]
+{
+  let found = [pair('US~ALABAMA', 'AL'), pair('US~ALASKA', 'AK')]->filter(p | $p.first == $name)->first();
+  if($found->isEmpty(), | [], | $found->toOne().second);
+}
+
+###Mapping
+Mapping demo::m2m::unfetched::Transform
+(
+  *demo::m2m::unfetched::Target: Pure
+  {
+    ~src demo::m2m::unfetched::Source
+    c: demo::m2m::unfetched::leafCodeOr($src.code, []),
+    state: demo::m2m::unfetched::stateCode($src.stateName)
+  }
+)
+
+###Runtime
+Runtime demo::m2m::unfetched::TransformRuntime
+{
+  mappings:
+  [
+    demo::m2m::unfetched::Transform
+  ];
+  connections:
+  [
+    ModelStore:
+    [
+      json:
+      #{
+        JsonModelConnection
+        {
+          class: demo::m2m::unfetched::Source;
+          url: 'executor:default';
+        }
+      }#
+    ]
+  ];
+}
+
+###Service
+Service demo::m2m::unfetched::TransformService
+{
+  pattern: '/m2m-helper-reads-on-unfetched-instances';
+  documentation: 'M2M helpers read properties on instances that never come from the source, including Pair values';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |demo::m2m::unfetched::Target.all()->graphFetch(#{demo::m2m::unfetched::Target{c,state}}#)->serialize(#{demo::m2m::unfetched::Target{c,state}}#);
+    mapping: demo::m2m::unfetched::Transform;
+    runtime: demo::m2m::unfetched::TransformRuntime;
+  }
+  testSuites:
+  [
+    suite:
+    {
+      data:
+      [
+        connections:
+        [
+          json:
+            ExternalFormat
+            #{
+              contentType: 'application/json';
+              data: '{"code":"X","stateName":"US~ALABAMA"}';
+            }#
+        ]
+      ]
+      tests:
+      [
+        test:
+        {
+          serializationFormat: PURE;
+          asserts:
+          [
+            expected:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '{"c":"X","state":"AL"}';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
