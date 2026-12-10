@@ -207,7 +207,7 @@ public class TestSQLSourceProvider implements SQLSourceProvider
             return null;
         }
 
-        return new CompositeExecutionPlan(executionPlans, execution.executionKey, executionKeys);
+        return new CompositeExecutionPlan(executionPlans, execution.executionKey, executionKeys, execution.defaultKey);
     }
 
     @Override

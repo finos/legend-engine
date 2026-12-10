@@ -28,6 +28,7 @@ import org.finos.legend.engine.plan.execution.result.StreamingResult;
 import org.finos.legend.engine.plan.execution.result.serialization.SerializationFormat;
 import org.finos.legend.engine.plan.execution.stores.StoreExecutor;
 import org.finos.legend.engine.plan.execution.stores.StoreExecutorConfiguration;
+import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.CompositeExecutionPlan;
 import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.ExecutionPlan;
 import org.finos.legend.engine.protocol.pure.m3.multiplicity.Multiplicity;
 import org.finos.legend.engine.shared.core.ObjectMapperFactory;
@@ -161,17 +162,13 @@ public abstract class AbstractServicePlanExecutor implements ServiceRunner
         List<ServiceVariable> variables = this.getServiceVariables();
 
         List<Object> args = serviceRunnerInput.getArgs();
-
-        if (args.size() != variables.size())
-        {
-            throw new IllegalArgumentException("Unexpected number of parameters. Expected parameter size: " + variables.size() + ", Passed parameter size: " + args.size());
-        }
+        List<ServiceVariable> boundVariables = variablesBoundToArgs(variables, args.size());
 
         ExecutionBuilder executionBuilder = newExecutionBuilder(variables.size()).withServiceRunnerInput(serviceRunnerInput).withStreamProvider(streamProvider);
 
-        for (int i = 0; i < variables.size(); i++)
+        for (int i = 0; i < boundVariables.size(); i++)
         {
-            ServiceVariable executionParameter = variables.get(i);
+            ServiceVariable executionParameter = boundVariables.get(i);
             Object arg = args.get(i);
             if (arg != null)
             {
@@ -180,6 +177,24 @@ public abstract class AbstractServicePlanExecutor implements ServiceRunner
         }
 
         return executionBuilder;
+    }
+
+    private List<ServiceVariable> variablesBoundToArgs(List<ServiceVariable> variables, int argCount)
+    {
+        if (argCount == variables.size())
+        {
+            return variables;
+        }
+        if ((argCount == variables.size() - 1) && (this.plan instanceof CompositeExecutionPlan) && (((CompositeExecutionPlan) this.plan).defaultKey != null))
+        {
+            String executionKeyName = ((CompositeExecutionPlan) this.plan).executionKeyName;
+            List<ServiceVariable> withoutKey = variables.stream().filter(v -> !v.getName().equals(executionKeyName)).collect(Collectors.toList());
+            if (withoutKey.size() == argCount)
+            {
+                return withoutKey;
+            }
+        }
+        throw new IllegalArgumentException("Unexpected number of parameters. Expected parameter size: " + variables.size() + ", Passed parameter size: " + argCount);
     }
 
     @Override

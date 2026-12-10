@@ -1,0 +1,114 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Service
+Service test::service::PersonByCityService
+{
+  pattern: '/test/persons/{city}';
+  documentation: 'Persons of a city at or above a minimum age, read from the execution the env query parameter selects; a request without env runs the first execution.';
+  autoActivateUpdates: true;
+  execution: Multi
+  {
+    query: {city: String[1], minAge: Integer[1]|test::model::Person.all()->filter(p|($p.city == $city) && ($p.age >= $minAge))->project([x|$x.firstName, x|$x.lastName], ['First Name', 'Last Name'])};
+    key: 'env';
+    defaultKey: 'first';
+    executions['first']:
+    {
+      mapping: test::mapping::PersonMapping;
+      runtime: test::runtime::FirstRuntime;
+    }
+    executions['second']:
+    {
+      mapping: test::mapping::PersonMapping;
+      runtime: test::runtime::SecondRuntime;
+    }
+  }
+  testSuites:
+  [
+    keySuite:
+    {
+      data:
+      [
+        connections:
+        [
+          firstH2:
+            Reference
+            #{
+              test::data::FirstPersons
+            }#,
+          secondH2:
+            Reference
+            #{
+              test::data::SecondPersons
+            }#
+        ]
+      ]
+      tests:
+      [
+        firstKey:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            city = 'London',
+            minAge = 30
+          ]
+          keys:
+          [
+            'first'
+          ];
+          asserts:
+          [
+            shouldReadFirstExecution:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"First Name":"Ada","Last Name":"Lovelace"}]';
+                  }#;
+              }#
+          ]
+        },
+        secondKey:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            city = 'London',
+            minAge = 30
+          ]
+          keys:
+          [
+            'second'
+          ];
+          asserts:
+          [
+            shouldReadSecondExecution:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"First Name":"Grace","Last Name":"Hopper"},{"First Name":"Alan","Last Name":"Turing"}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}

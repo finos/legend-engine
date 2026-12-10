@@ -519,6 +519,11 @@ public class ServiceParseTreeWalker
             {
                 pureMultiExecution.executionKey = PureGrammarParserUtility.fromGrammarString(execKeyContext.STRING().getText(), true);
             }
+            ServiceParserGrammar.ExecDefaultKeyContext execDefaultKeyContext = PureGrammarParserUtility.validateAndExtractOptionalField(pureMultiExecContext.execDefaultKey(), "defaultKey", pureMultiExecution.sourceInformation);
+            if (execDefaultKeyContext != null)
+            {
+                pureMultiExecution.defaultKey = PureGrammarParserUtility.fromGrammarString(execDefaultKeyContext.STRING().getText(), true);
+            }
             if (pureMultiExecContext.execParameter() != null && !pureMultiExecContext.execParameter().isEmpty())
             {
                 // execution parameters (indexed by execution key)

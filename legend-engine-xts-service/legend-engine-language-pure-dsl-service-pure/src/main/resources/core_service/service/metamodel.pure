@@ -89,6 +89,7 @@ Class meta::legend::service::metamodel::PureSingleExecution extends PureExecutio
 Class meta::legend::service::metamodel::PureMultiExecution extends PureExecution
 {
    executionKey : String[1];
+   defaultKey : String[0..1];
 
    executionParameters:KeyedExecutionParameter[*];
 

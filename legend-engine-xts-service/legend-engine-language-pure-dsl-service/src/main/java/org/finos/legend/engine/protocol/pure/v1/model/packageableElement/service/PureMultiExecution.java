@@ -20,4 +20,5 @@ public class PureMultiExecution extends PureExecution
 {
     public List<KeyedExecutionParameter> executionParameters;
     public String executionKey;
+    public String defaultKey;
 }

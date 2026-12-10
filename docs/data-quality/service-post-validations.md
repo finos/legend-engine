@@ -62,7 +62,7 @@ A Post Validation Assertion must accept a parameter of the same Type and Multipl
 - A lambda function that returns a relational result
   - The first column from the first row of the returned result will be used as the parameter
 
-In the case of a multi-execution service, the execution key parameter will be evaluated in the same way as other parameters. The relevant execution will be used based on the evaluated key.
+In the case of a multi-execution service, the execution key is given as the last parameter and must be a String literal, such as `|'first-key'`. The execution with that key is used. Without a `defaultKey`, the key must also be a path variable of the service pattern. If the multi execution has a `defaultKey`, the key parameter may be left out, or be an empty string or an empty value, and the default execution is used. When the key is left out, the last parameter must not be a String literal equal to an execution key while the query's last parameter is a String: compilation rejects that form as ambiguous, so pass all the query parameters followed by the key.
 
 ## Execution
 To execute a Post Validation, a POST request can be made to **/service/v1/doValidation** providing appropriate PureModelContext, an assertion ID, and a serialization format for violations.

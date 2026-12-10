@@ -1,0 +1,183 @@
+###DataSpace
+DataSpace domain::COVIDDataspace
+{
+  executionContexts:
+  [
+    {
+      name: 'dummyContext';
+      mapping: mapping::CovidDataMapping;
+      defaultRuntime: runtime::H2Runtime;
+    }
+  ];
+  defaultExecutionContext: 'dummyContext';
+  title: 'COVID Sample Data';
+  executables:
+  [
+    {
+      title: 'Single';
+      executable: service::CovidDataSingle;
+    },
+    {
+      title: 'Converted';
+      executable: service::CovidDataConverted;
+    },
+    {
+      title: 'Multi';
+      executable: service::CovidDataMulti;
+    }
+  ];
+}
+
+
+###Service
+Service service::CovidDataSingle
+{
+  pattern: '/covid/single';
+  documentation: 'Covid cases';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |domain::COVIDData.all()->project([x|$x.cases], ['Cases']);
+    mapping: mapping::CovidDataMapping;
+    runtime: runtime::H2Runtime;
+  }
+}
+
+Service service::CovidDataConverted
+{
+  pattern: '/covid/converted';
+  documentation: 'Covid cases';
+  autoActivateUpdates: true;
+  execution: Multi
+  {
+    query: |domain::COVIDData.all()->project([x|$x.cases], ['Cases']);
+    key: 'env';
+    defaultKey: 'lake';
+    executions['lakehouse']:
+    {
+      mapping: mapping::CovidDataTextMapping;
+      runtime: runtime::H2TextRuntime;
+    }
+    executions['lake']:
+    {
+      mapping: mapping::CovidDataMapping;
+      runtime: runtime::H2Runtime;
+    }
+  }
+}
+
+Service service::CovidDataMulti
+{
+  pattern: '/covid/multi';
+  documentation: 'Covid cases';
+  autoActivateUpdates: true;
+  execution: Multi
+  {
+    query: |domain::COVIDData.all()->project([x|$x.cases], ['Cases']);
+    key: 'env';
+    executions['lakehouse']:
+    {
+      mapping: mapping::CovidDataTextMapping;
+      runtime: runtime::H2TextRuntime;
+    }
+    executions['lake']:
+    {
+      mapping: mapping::CovidDataMapping;
+      runtime: runtime::H2Runtime;
+    }
+  }
+}
+
+
+###Relational
+Database store::CovidDataStore
+(
+  Table COVID_DATA
+  (
+    ID INTEGER PRIMARY KEY,
+    CASE_TYPE VARCHAR(200),
+    CASES INTEGER
+  )
+)
+
+
+###Pure
+Class domain::COVIDData
+{
+  id: Integer[1];
+  cases: Float[0..1];
+}
+
+
+###Mapping
+Mapping mapping::CovidDataMapping
+(
+  domain::COVIDData: Relational
+  {
+    ~primaryKey
+    (
+      [store::CovidDataStore]COVID_DATA.ID
+    )
+    ~mainTable [store::CovidDataStore]COVID_DATA
+    id: [store::CovidDataStore]COVID_DATA.ID,
+    cases: [store::CovidDataStore]COVID_DATA.CASES
+  }
+)
+
+Mapping mapping::CovidDataTextMapping
+(
+  domain::COVIDData: Relational
+  {
+    ~primaryKey
+    (
+      [store::CovidDataStore]COVID_DATA.ID
+    )
+    ~mainTable [store::CovidDataStore]COVID_DATA
+    id: [store::CovidDataStore]COVID_DATA.ID,
+    cases: [store::CovidDataStore]COVID_DATA.CASE_TYPE
+  }
+)
+
+
+###Connection
+RelationalDatabaseConnection runtime::connection::H2Connection
+{
+  store: store::CovidDataStore;
+  type: H2;
+  specification: LocalH2
+  {
+  };
+  auth: DefaultH2;
+}
+
+
+###Runtime
+Runtime runtime::H2Runtime
+{
+  mappings:
+  [
+    mapping::CovidDataMapping
+  ];
+  connections:
+  [
+    store::CovidDataStore:
+    [
+      connection_1: runtime::connection::H2Connection
+    ]
+  ];
+}
+
+Runtime runtime::H2TextRuntime
+{
+  mappings:
+  [
+    mapping::CovidDataTextMapping
+  ];
+  connections:
+  [
+    store::CovidDataStore:
+    [
+      connection_1: runtime::connection::H2Connection
+    ]
+  ];
+}

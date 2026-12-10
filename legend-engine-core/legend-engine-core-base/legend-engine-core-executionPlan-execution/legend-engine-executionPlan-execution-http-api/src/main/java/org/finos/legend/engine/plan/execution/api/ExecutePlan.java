@@ -128,7 +128,7 @@ public class ExecutePlan
     {
         // Authorizer has not been configured. So we execute the plan with the default push down authorization behavior.
         // or plan does not make use of middle tier connections. So we execute the plan with the default push down authorization behavior.
-        if (planExecutionAuthorizer == null || !this.planExecutionAuthorizer.isMiddleTierPlan(executionRequest.getExecutionPlan()))
+        if (planExecutionAuthorizer == null || !this.planExecutionAuthorizer.isMiddleTierPlan(executionRequest.getSingleExecutionPlan()))
         {
             return this.executeAsPushDownPlan(planExecutor, executionRequest, identity, format, start);
         }

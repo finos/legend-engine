@@ -206,6 +206,33 @@ function <<test.Test>> meta::external::query::sql::transformation::queryToPure::
   assertEquals('|meta::pure::functions::lang::eval(|#>{meta::external::query::sql::transformation::queryToPure::tests::dynamic::db.tb}#->meta::pure::functions::relation::select(~[n]))->meta::pure::mapping::from(meta::external::query::sql::transformation::queryToPure::tests::dummyMapping, runtimeB)', transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'B\')', [$service, $runtimeA, $runtimeB]));
   assertError(|transformWithoutRecompile('select n from service(\'/svc/multi\')', [$service, $runtimeA, $runtimeB]), 'missing required parameter values [env] for source ');
   assertError(|transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'C\')', [$service, $runtimeA, $runtimeB]), 'No execution found for key C');
+  assertError(|transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'\')', [$service, $runtimeA, $runtimeB]), 'No execution found for key ');
+}
+
+function <<test.Test>> meta::external::query::sql::transformation::queryToPure::tests::dynamic::testServiceSourceMultiExecutionWithDefaultKeyUsesTheDefaultWhenTheKeyIsMissingOrEmpty():Boolean[1]
+{
+  let runtimeA = serviceRuntime('runtimeA');
+  let runtimeB = serviceRuntime('runtimeB');
+  let service = ^meta::legend::service::metamodel::Service(
+    pattern = '/svc/multi',
+    owners = ['dummy'],
+    documentation = '',
+    autoActivateUpdates = true,
+    execution = ^meta::legend::service::metamodel::PureMultiExecution(
+      executionKey = 'env',
+      defaultKey = 'A',
+      func = {|#>{meta::external::query::sql::transformation::queryToPure::tests::dynamic::db.tb}#->select(~[n])},
+      executionParameters = [
+        ^meta::legend::service::metamodel::KeyedExecutionParameter(key = 'A', mapping = meta::external::query::sql::transformation::queryToPure::tests::dummyMapping, runtime = $runtimeA.runtimeValue),
+        ^meta::legend::service::metamodel::KeyedExecutionParameter(key = 'B', mapping = meta::external::query::sql::transformation::queryToPure::tests::dummyMapping, runtime = $runtimeB.runtimeValue)
+      ]
+    )
+  );
+  let usingA = '|meta::pure::functions::lang::eval(|#>{meta::external::query::sql::transformation::queryToPure::tests::dynamic::db.tb}#->meta::pure::functions::relation::select(~[n]))->meta::pure::mapping::from(meta::external::query::sql::transformation::queryToPure::tests::dummyMapping, runtimeA)';
+  assertEquals($usingA, transformWithoutRecompile('select n from service(\'/svc/multi\')', [$service, $runtimeA, $runtimeB]));
+  assertEquals($usingA, transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'\')', [$service, $runtimeA, $runtimeB]));
+  assertEquals('|meta::pure::functions::lang::eval(|#>{meta::external::query::sql::transformation::queryToPure::tests::dynamic::db.tb}#->meta::pure::functions::relation::select(~[n]))->meta::pure::mapping::from(meta::external::query::sql::transformation::queryToPure::tests::dummyMapping, runtimeB)', transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'B\')', [$service, $runtimeA, $runtimeB]));
+  assertError(|transformWithoutRecompile('select n from service(\'/svc/multi\', env => \'C\')', [$service, $runtimeA, $runtimeB]), 'No execution found for key C');
 }
 
 function <<test.Test>> meta::external::query::sql::transformation::queryToPure::tests::dynamic::testServiceSourceErrors():Boolean[1]

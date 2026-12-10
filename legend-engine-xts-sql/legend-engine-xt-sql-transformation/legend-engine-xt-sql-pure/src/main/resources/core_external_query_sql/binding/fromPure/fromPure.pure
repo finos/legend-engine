@@ -248,7 +248,9 @@ function <<access.private>> meta::external::query::sql::transformation::queryToP
     single:meta::legend::service::metamodel::PureSingleExecution[1] |
       ^ServiceSourceExecution(func = $single.func, mapping = $single.mapping, runtime = $single.runtime),
     multi:meta::legend::service::metamodel::PureMultiExecution[1] |
-      let key = $arguments->filter(a | $a.name == $multi.executionKey).value;
+      let givenKey = $arguments->filter(a | $a.name == $multi.executionKey).value;
+      let keyOmitted = $givenKey->isEmpty() || (($givenKey->size() == 1) && ($givenKey->toOne()->toString() == ''));
+      let key = if($keyOmitted && $multi.defaultKey->isNotEmpty(), | $multi.defaultKey, | $givenKey);
       assert($key->size() == 1, | 'missing required parameter values [' + $multi.executionKey + '] for source ');
       let parameters = $multi.executionParameters->filter(p | $p.key == $key->toOne()->toString());
       assert($parameters->size() == 1, | 'No execution found for key ' + $key->toOne()->toString());
@@ -6007,7 +6009,8 @@ Class meta::external::query::sql::transformation::queryToPure::SqlTransformConte
   }: LambdaFunction<Any>[1];
 
   source(type:String[1], arguments:SQLSourceArgument[*]){
-    $this.sources->filter(s | $s.matches($type, $arguments))->first();
+    // most specific match first, so a table that names its key is not claimed by a source that defaulted it
+    $this.sources->filter(s | $s.matches($type, $arguments))->sortBy(s | 0 - $s.key->size())->first();
   }:SQLSource[0..1];
 }
 

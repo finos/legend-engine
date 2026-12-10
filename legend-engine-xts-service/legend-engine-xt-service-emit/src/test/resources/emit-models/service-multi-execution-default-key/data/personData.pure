@@ -1,0 +1,39 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Data
+Data test::data::FirstPersons
+{
+  Relational
+  #{
+    default.PersonTable:
+      'id,firstName,lastName,city,age\n' +
+      '1,Ada,Lovelace,London,36\n' +
+      '2,Mary,Somerville,London,25\n' +
+      '3,Marie,Curie,Paris,66\n';
+  }#
+}
+
+Data test::data::SecondPersons
+{
+  Relational
+  #{
+    default.PersonTable:
+      'id,firstName,lastName,city,age\n' +
+      '1,Grace,Hopper,London,85\n' +
+      '2,Rosalind,Franklin,London,28\n' +
+      '3,Alan,Turing,London,41\n' +
+      '4,Emmy,Noether,Berlin,53\n';
+  }#
+}
