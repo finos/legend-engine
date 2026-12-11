@@ -1,0 +1,33 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Position 1 moves from product 10 to product 20 on 2025-07-02; position 2
+// stays on product 10. A wrong version, a lost join or a duplicated row each
+// changes the answer for one of the two dates.
+###Data
+Data demo::router::unneededDate::data::PositionData
+{
+  Relational
+  #{
+    default.POSITION:
+      'ID,PRODUCT_ID,FROM_Z,THRU_Z\n' +
+      '1,10,2025-01-01,2025-07-02\n' +
+      '1,20,2025-07-02,9999-12-31\n' +
+      '2,10,2025-01-01,9999-12-31\n';
+    default.PRODUCT:
+      'ID,NAME\n' +
+      '10,Widget\n' +
+      '20,Gadget\n';
+  }#
+}

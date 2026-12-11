@@ -1,0 +1,74 @@
+# Copyright 2026 Goldman Sachs
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: relational-router-unneeded-date-through-function
+title: "Business Date Handed to a Non-Milestoned Property, through a Function"
+description: |
+  Businesstemporal positions reach a non-milestoned Product through an inline embedded holdable:
+  holdable($businessDate)->subType(@Fungible).product($businessDate). Product needs no date, but the
+  query passes one, which Studio accepts and keeps on the call as an extra parameter.
+
+  The same query runs written inline and behind a function that the service calls with its
+  businessDate parameter. Through the function the date reaches product() as a variable bound to the
+  inlined function's parameter. The router decided whether to route a property from the state of its
+  last parameter, so that date, which is not a routed value, left product() unrouted and plan
+  generation failed with "The system can't find a mapping (0) for the class Position" (engine 5.3.1
+  onwards). Both services must return the version valid on each date.
+
+modelSources:
+  model:
+    root: relational-router-unneeded-date-through-function
+    files:
+      - model/model.pure
+      - store/db.pure
+      - mapping/mapping.pure
+      - runtime/runtime.pure
+      - data/testData.pure
+      - service/services.pure
+
+features:
+  - execution:data-element
+  - execution:plan-generation
+  - execution:service
+  - execution:service-parameter
+  - execution:service-test
+  - execution:test-data
+  - grammar:association
+  - grammar:class-inheritance
+  - grammar:function
+  - grammar:milestoned-property-call
+  - grammar:property-call-unneeded-date
+  - mapping:relational-inline-embedded
+  - milestoning:business-temporal
+  - milestoning:milestoning
+  - query:inlined-function-variable-argument
+  - query:project
+  - query:sort
+  - query:subtype-cast
+  - scaffolding:class
+  - scaffolding:relational-connection
+  - scaffolding:relational-mapping
+  - scaffolding:relational-store
+  - scaffolding:runtime
+stores:
+  - relational
+complexity: advanced
+tags:
+  - h2
+  - service-test
+  - parameters
+  - milestoning
+  - user-function
+  - sub-type
+  - router

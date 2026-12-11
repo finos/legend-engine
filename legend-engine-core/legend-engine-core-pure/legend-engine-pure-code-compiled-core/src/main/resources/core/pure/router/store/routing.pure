@@ -540,7 +540,11 @@ function <<access.private>> meta::pure::router::store::routing::routeFunctionExp
 {
    let results = $v->processCollection($fe.parametersValues->evaluateAndDeactivate(), $executionContext, $vars, $inScopeVars, v:Any[1]|true, $extensions, $debug)->evaluateAndDeactivate();
    let newPV   = $results.value->cast(@ValueSpecification)->toOneMany();
-   let preLast = $results->last()->toOne();
+   // A property given a date it does not need (e.g. product($date) on a non-milestoned property) has extra
+   // parameters; whether it routes depends on its source, not on how the last of those parameters routed.
+   let source    = $results->at(0);
+   let lastParam = $results->last()->toOne();
+   let preLast   = ^$lastParam(shouldBeRouted = $source.shouldBeRouted);
 
    let res = if([
                   pair(
@@ -561,9 +565,9 @@ function <<access.private>> meta::pure::router::store::routing::routeFunctionExp
                   let mapping = $v.routingStrategy->cast(@StoreMappingRoutingStrategy).mapping;
                   let runtime = $v.routingStrategy->cast(@StoreMappingRoutingStrategy).runtime;
                 
-                  let srcSets   = $preLast.value->match([v:StoreMappingRoutedValueSpecification[1]|$v.sets, a:Any[*]|[]->cast(@SetImplementation)]);
+                  let srcSets   = $source.value->match([v:StoreMappingRoutedValueSpecification[1]|$v.sets, a:Any[*]|[]->cast(@SetImplementation)]);
                   let isPropertyAutoMapped = $srcSets->isPropertyAutoMapped($p, $extensions, $mapping);
-                  if (!$preLast.shouldBeRouted || $isPropertyAutoMapped,
+                  if (!$source.shouldBeRouted || $isPropertyAutoMapped,
                       | ^$preLast(value=^NoSetRoutedValueSpecification(genericType = $fe.genericType, multiplicity = $fe.multiplicity, value=^$fe(parametersValues = $results.value->cast(@ValueSpecification)->toOneMany())), shouldBeRouted=false)->evaluateAndDeactivate();,
                       | let last = ^$preLast(depth = $preLast.depth + $p.name->toOne());
 
@@ -591,7 +595,7 @@ function <<access.private>> meta::pure::router::store::routing::routeFunctionExp
                             let r = ^StoreMappingRoutedValueSpecification(
                                       genericType = $fe.genericType,
                                       multiplicity = $fe.multiplicity,
-                                      id = $preLast.value->match([v:StoreMappingRoutedValueSpecification[1]|$v.id, a:Any[*]|$last.counter->toString()]),
+                                      id = $source.value->match([v:StoreMappingRoutedValueSpecification[1]|$v.id, a:Any[*]|$last.counter->toString()]),
                                       sets = $updatedClassMappingAndRoutingStrategy.first.values,
                                       runtime = $runtime,
                                       mapping = $mapping,
