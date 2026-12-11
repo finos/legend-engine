@@ -1354,23 +1354,6 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::isNot
    $func.name == 'not';
 }
 
-function <<access.private>> meta::relational::functions::sqlQueryToString::containsNullSafeComparison(element:RelationalOperationElement[1], config:Config[1]):Boolean[1]
-{
-   $element->match([
-      d:DynaFunction[1] | $d.name->in(['nullSafeEqual', 'nullSafeNotEqual']) || $d->isEqualsFromFilter($config) || $d.parameters->exists(p | $p->containsNullSafeComparison($config)),
-      a:RelationalOperationElement[1] | false
-   ]);
-}
-
-// not() over a compound would put a null-safe comparison rendered with = / is null into three-valued logic,
-// where its NULL no longer reads as false; pushing the negation down keeps every comparison in a positive position
-// (not(not(x)) is x in three-valued logic, so a nested not is dropped rather than wrapped in another not)
-function <<access.private>> meta::relational::functions::sqlQueryToString::negatedByDeMorgan(andOr:DynaFunction[1]):DynaFunction[1]
-{
-   ^DynaFunction(name = 'group', parameters = ^DynaFunction(name = if($andOr.name == 'and', | 'or', | 'and'),
-                                                            parameters = $andOr.parameters->map(p | ^DynaFunction(name = 'not', parameters = $p))));
-}
-
 function <<access.private>> meta::relational::functions::sqlQueryToString::processEqualFromFilter(func:DynaFunction[1], sgc:SqlGenerationContext[1]):String[1]
 {
    // store-authored (non-router) filters emit plain 'equal'; redirect nullable-column comparisons to the central null-safe rendering
@@ -1386,14 +1369,11 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::proce
                                                                                     | if($functionName == 'nullSafeEqual', | ^$dynaFunction(name = 'nullSafeNotEqual')->processOperation($sgc),
                                                                                     | if($functionName == 'nullSafeNotEqual', | ^$dynaFunction(name = 'nullSafeEqual')->processOperation($sgc),
                                                                                     | if($functionName == 'in', | $dynaFunction->processNotIn($sgc),
-                                                                                    | if($functionName == 'not' && $dynaFunction->containsNullSafeComparison($sgc.config), | $dynaFunction.parameters->at(0)->processOperation($sgc),
-                                                                                    | if($functionName == 'group' && $dynaFunction.parameters->size() == 1 && $dynaFunction.parameters->at(0)->instanceOf(DynaFunction) && $dynaFunction.parameters->at(0)->cast(@DynaFunction)->isAndOr() && $dynaFunction->containsNullSafeComparison($sgc.config), | ^$func(parameters = $dynaFunction.parameters)->processNot($sgc),
-                                                                                    | if($dynaFunction->isAndOr() && $dynaFunction->containsNullSafeComparison($sgc.config), | $dynaFunction->negatedByDeMorgan()->processOperation($sgc),
                                                                                                                 | if($dynaFunction->isAndOr() || $dynaFunction->isNot(), | 'not ('+$dynaFunction->processOperation($sgc) +')';,
                                                                                                                                                                          | 'not ' + $dynaFunction->maybeWrapAsBooleanOperation($sgc)->processOperation($sgc);
                                                                                                                      );
                                                                                          );
-                                                          ))))));,
+                                                          )));,
                        rOp: RelationalOperationElement[1] | if($rOp->instanceOf(FreeMarkerOperationHolder) && $rOp->cast(@FreeMarkerOperationHolder).name == 'equalEnumOpSelector',
                                                                 | let params = $rOp->cast(@FreeMarkerOperationHolder).parameters;
                                                                   '${equalEnumOperationSelector(' + $params->at(0)->cast(@FreeMarkerOperationHolder).name + '(' + $params->at(0)->cast(@FreeMarkerOperationHolder).parameters->cast(@Literal).value->cast(@VarPlaceHolder).name->toOne() + '), \'' + processNotIn($params->at(1)->cast(@DynaFunction), $sgc) + '\', \'' + processNotEqual($params->at(2)->cast(@DynaFunction), $sgc) + '\')}';,
