@@ -16,6 +16,7 @@ import meta::external::query::graphQL::metamodel::sdl::executable::*;
 import meta::external::query::graphQL::metamodel::sdl::value::*;
 import meta::external::query::graphQL::metamodel::sdl::typeSystem::*;
 import meta::external::store::graphQL::executionPlan::generation::*;
+import meta::external::store::graphQL::executionPlan::generation::tests::*;
 import meta::external::store::graphQL::executionPlan::tests::*;
 import meta::external::store::graphQL::metamodel::pure::*;
 import meta::pure::executionPlan::*;
@@ -34,6 +35,12 @@ Class meta::external::store::graphQL::executionPlan::tests::Employee
   manager: meta::external::store::graphQL::executionPlan::tests::TestParentObject[0..1];
   employeesByFilterProxy: meta::external::store::graphQL::executionPlan::tests::Employee[*];
   employeesByFilter(filters: meta::external::store::graphQL::executionPlan::tests::FilterKey[*]) { $this.employeesByFilterProxy }: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesByTaggedFilterProxy: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesByTaggedFilter(filters: meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey[*]) { $this.employeesByTaggedFilterProxy }: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesByListFilterProxy: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesByListFilter(filters: meta::external::store::graphQL::executionPlan::tests::ListFilterKey[*]) { $this.employeesByListFilterProxy }: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesBySubTaggedFilterProxy: meta::external::store::graphQL::executionPlan::tests::Employee[*];
+  employeesBySubTaggedFilter(filters: meta::external::store::graphQL::executionPlan::tests::SubTaggedFilterKey[*]) { $this.employeesBySubTaggedFilterProxy }: meta::external::store::graphQL::executionPlan::tests::Employee[*];
   employeesByRequiredIdsProxy: meta::external::store::graphQL::executionPlan::tests::Employee[*];
   {meta::external::store::graphQL::generation::RequiredArgumentsProfile.requiredArguments = 'ids'} employeesByRequiredIds(ids: Integer[*]) { $this.employeesByRequiredIdsProxy }: meta::external::store::graphQL::executionPlan::tests::Employee[*];
 }
@@ -67,6 +74,23 @@ Class meta::external::store::graphQL::executionPlan::tests::FilterKey
 {
   key: String[1];
   value: String[1];
+}
+
+Class meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey
+{
+  key: String[1];
+  <<meta::external::store::graphQL::generation::DropInstanceWhenAbsentProfile.dropInstanceWhenAbsent>> value: String[1];
+  comparison: String[1];
+}
+
+Class meta::external::store::graphQL::executionPlan::tests::ListFilterKey
+{
+  key: String[1];
+  values: String[*];
+}
+
+Class meta::external::store::graphQL::executionPlan::tests::SubTaggedFilterKey extends meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey
+{
 }
 
 function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testInputObjectShapedInstanceSerializesToJsonCorrectly(): Boolean[1]
@@ -386,6 +410,135 @@ function <<test.Test>> meta::external::store::graphQL::executionPlan::generation
   assertEquals(2, $node.requiredVariableInputs->size());
 }
 
+function meta::external::store::graphQL::executionPlan::generation::tests::literalField(name: String[1], value: String[1]): KeyExpression[1]
+{
+  ^KeyExpression(key = ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = $name), expression = ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = $value));
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::listLiteralField(name: String[1], values: String[*]): KeyExpression[1]
+{
+  ^KeyExpression(key = ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = $name), expression = ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = ZeroMany, values = $values));
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::variableField(name: String[1], variableName: String[1], optional: Boolean[1]): KeyExpression[1]
+{
+  ^KeyExpression(key = ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = $name), expression = ^VariableExpression(genericType = ^GenericType(rawType = String), multiplicity = if($optional, | ZeroOne, | PureOne), name = $variableName));
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::filterInstanceOf(filterClass: Class<Any>[1], fields: KeyExpression[*]): SimpleFunctionExpression[1]
+{
+  ^SimpleFunctionExpression(
+    func = meta::pure::functions::lang::new_Class_1__String_1__KeyExpression_MANY__T_1_,
+    genericType = ^GenericType(rawType = $filterClass),
+    importGroup = system::imports.children->at(0)->cast(@ImportGroup),
+    multiplicity = PureOne,
+    parametersValues = [
+      ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = $filterClass),
+      ^InstanceValue(genericType = ^GenericType(rawType = String), multiplicity = PureOne, values = ''),
+      ^InstanceValue(genericType = ^GenericType(rawType = KeyExpression), multiplicity = ZeroMany, values = $fields)
+    ]
+  );
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::filterKeyInstanceWithVariableValue(variableName: String[1], optional: Boolean[1]): SimpleFunctionExpression[1]
+{
+  filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::FilterKey, [literalField('key', 'test_key'), variableField('value', $variableName, $optional)]);
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::nodeForFilterListOn(qualifiedPropertyName: String[1], elements: ValueSpecification[*]): meta::external::store::graphQL::executionPlan::nodes::GraphQLExecutionNode[1]
+{
+  let connection = ^GraphQLConnection(url = 'https://api.example.com/graphql');
+  let qualifiedProperty = Employee.qualifiedProperties->filter(p | $p.name == $qualifiedPropertyName)->toOne();
+  let tree = ^RoutedPropertyGraphFetchTree(
+    property = $qualifiedProperty,
+    parameters = ^InstanceValue(values = $elements, genericType = ^GenericType(rawType = meta::external::store::graphQL::executionPlan::tests::FilterKey), multiplicity = ZeroMany),
+    subTrees = ^RoutedPropertyGraphFetchTree(property = Employee.properties->filter(p | $p.name == 'firstName')->toOne())
+  );
+  buildGraphQLExecutionNode($connection, [$tree], false);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testOptionalVariableOnTaggedFieldBecomesListVariableWithDropMarker(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey, [literalField('key', 'test_key'), variableField('value', 'filterValue', true), variableField('comparison', 'cmp', false)]);
+  let node = nodeForFilterListOn('employeesByTaggedFilter', $element);
+
+  assertEquals('query($filters: [TaggedFilterKey!]) {\n  employeesByTaggedFilterProxy: employeesByTaggedFilter(filters: $filters) {\n    firstName\n  }\n}', $node.query);
+  assert($node.variables->isEmpty() && $node.requiredVariableInputs->isEmpty(), | 'the list is resolved at execution time, so there is no static binding and no top-level required input');
+  let listVariable = $node.listVariables->toOne();
+  assertEquals('filters', $listVariable.name);
+  assertFalse($listVariable.sendWhenEmpty);
+  assertEquals('{"key":"test_key","value":{"$var":"filterValue","onAbsent":"drop"},"comparison":{"$var":"cmp"}}', $listVariable.elements->toOne());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testOptionalVariableOnUntaggedFieldIsMarkedOmitAndDoesNotDropTheFilter(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey, [literalField('key', 'test_key'), variableField('value', 'filterValue', false), variableField('comparison', 'cmp', true)]);
+  let node = nodeForFilterListOn('employeesByTaggedFilter', $element);
+
+  assertEquals('{"key":"test_key","value":{"$var":"filterValue"},"comparison":{"$var":"cmp","onAbsent":"omit"}}', $node.listVariables->toOne().elements->toOne());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testTaggedClassWithOnlyRequiredVariablesStaysInline(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey, [literalField('key', 'test_key'), variableField('value', 'filterValue', false), literalField('comparison', 'EQ')]);
+  let node = nodeForFilterListOn('employeesByTaggedFilter', $element);
+
+  assertEquals('query($filterValue: String!) {\n  employeesByTaggedFilterProxy: employeesByTaggedFilter(filters: [{key: "test_key", value: $filterValue, comparison: "EQ"}]) {\n    firstName\n  }\n}', $node.query);
+  assert($node.listVariables->isEmpty());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testClassWithNoTaggedFieldKeepsItsOptionalVariableInline(): Boolean[1]
+{
+  let node = nodeForFilterListOn('employeesByFilter', filterKeyInstanceWithVariableValue('filterValue', true));
+
+  assertEquals('query($filterValue: String) {\n  employeesByFilterProxy: employeesByFilter(filters: [{key: "test_key", value: $filterValue}]) {\n    firstName\n  }\n}', $node.query);
+  assert($node.listVariables->isEmpty());
+  assertEquals(1, $node.requiredVariableInputs->size());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testDropMarkerOnInheritedPropertyIsHonoured(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::SubTaggedFilterKey, [literalField('key', 'test_key'), variableField('value', 'filterValue', true), literalField('comparison', 'EQ')]);
+  let node = nodeForFilterListOn('employeesBySubTaggedFilter', $element);
+
+  assertEquals('{"key":"test_key","value":{"$var":"filterValue","onAbsent":"drop"},"comparison":"EQ"}', $node.listVariables->toOne().elements->toOne());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testBareOptionalListVariableOnTaggedClassStaysInline(): Boolean[1]
+{
+  let element = ^VariableExpression(genericType = ^GenericType(rawType = meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey), multiplicity = ZeroMany, name = 'filters');
+  let node = nodeForFilterListOn('employeesByTaggedFilter', $element);
+
+  assert($node.listVariables->isEmpty());
+  assertEquals(1, $node.requiredVariableInputs->size());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testVariableBoundToTaggedAndUntaggedFieldDropsRegardlessOfFieldOrder(): Boolean[1]
+{
+  let taggedFirst = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey, [literalField('key', 'test_key'), variableField('value', 'x', true), variableField('comparison', 'x', true)]);
+  let untaggedFirst = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::TaggedFilterKey, [literalField('key', 'test_key'), variableField('comparison', 'x', true), variableField('value', 'x', true)]);
+
+  assertEquals('{"key":"test_key","value":{"$var":"x","onAbsent":"drop"},"comparison":{"$var":"x","onAbsent":"drop"}}', nodeForFilterListOn('employeesByTaggedFilter', $taggedFirst).listVariables->toOne().elements->toOne());
+  assertEquals('{"key":"test_key","comparison":{"$var":"x","onAbsent":"drop"},"value":{"$var":"x","onAbsent":"drop"}}', nodeForFilterListOn('employeesByTaggedFilter', $untaggedFirst).listVariables->toOne().elements->toOne());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testMultiValuedLiteralFieldRendersAsAListInline(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::ListFilterKey, [literalField('key', 'k'), listLiteralField('values', ['a', 'b'])]);
+  let node = nodeForFilterListOn('employeesByListFilter', $element);
+
+  assert($node.query->contains('filters: [{key: "k", values: ["a", "b"]}]'), | $node.query);
+  assert($node.listVariables->isEmpty());
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testEmptyLiteralFieldRendersAsAnEmptyListInline(): Boolean[1]
+{
+  let element = filterInstanceOf(meta::external::store::graphQL::executionPlan::tests::ListFilterKey, [literalField('key', 'k'), listLiteralField('values', [])]);
+  let node = nodeForFilterListOn('employeesByListFilter', $element);
+
+  assert($node.query->contains('filters: [{key: "k", values: []}]'), | $node.query);
+}
+
 function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testMixedShapeListArgumentFailsLoudlyInsteadOfMisserializing(): Boolean[1]
 {
   let connection = ^GraphQLConnection(url = 'https://api.example.com/graphql');
@@ -464,4 +617,85 @@ function <<test.Test>> meta::external::store::graphQL::executionPlan::generation
   // Worker itself must still only pick up the base field, not SeniorWorker's or the unrelated Candidate's.
   let foldedWorker = meta::external::store::graphQL::executionPlan::generation::foldAncestorFieldsIntoSubType($group, $workerTree);
   assertEquals(['employeeId', 'id'], $foldedWorker.subTrees->cast(@RoutedPropertyGraphFetchTree).property.name->toOneMany()->sort());
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::staticArgument(name: String[1], property: String[1], value: Any[1]): meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1]
+{
+  ^meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument(
+    argument = ^Argument(name = $name, value = ^Variable(name = $name)),
+    variableDefinition = ^VariableDefinition(name = $name, type = ^NamedTypeReference(name = 'Int')),
+    value = $value,
+    isList = false,
+    propertyName = $property
+  );
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::templatedArgument(name: String[1], property: String[1], elements: String[*]): meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1]
+{
+  ^meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument(
+    argument = ^Argument(name = $name, value = ^Variable(name = $name)),
+    variableDefinition = ^VariableDefinition(name = $name, type = ^ListTypeReference(itemType = ^NamedTypeReference(name = 'T'))),
+    value = [],
+    isList = true,
+    listVariable = ^meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable(name = $name, sendWhenEmpty = false, elements = $elements),
+    propertyName = $property
+  );
+}
+
+function meta::external::store::graphQL::executionPlan::generation::tests::wireNamesOf(candidates: meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[*], reservedNames: String[*]): String[*]
+{
+  let assignments = $candidates->allocateWireNames($reservedNames);
+  $candidates->map(p | $p->withWireName($assignments).variableDefinition.name);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNamesStayPlainWhenNothingCollides(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('id', 'employee', 5), staticArgument('limit', 'employee', 10)], []);
+  assertEquals(['id', 'limit'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNamesAreQualifiedByPropertyWhenSameNameHasDifferentValues(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('id', 'employee', 5), staticArgument('id', 'employeeByIdAndRegion', 6)], []);
+  assertEquals(['employee_id', 'employeeByIdAndRegion_id'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNameIsSharedWhenSameNameHasIdenticalValues(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('id', 'employee', 5), staticArgument('id', 'employeeByIdAndRegion', 5)], []);
+  assertEquals(['id', 'id'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNameIsQualifiedWhenItClashesWithADynamicVariable(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('id', 'employee', 5)], ['id']);
+  assertEquals(['employee_id'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNamesGetOrdinalSuffixWhenOverloadsOfOnePropertyDiffer(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('name', 'greet', 'a'), staticArgument('name', 'greet', 'b'), staticArgument('name', 'greet', 'a')], []);
+  assertEquals(['greet_name', 'greet_name_2', 'greet_name'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNameSuffixSkipsAQualifiedNameThatIsAlreadyTaken(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('id', 'employee', 5), staticArgument('id', 'employee', 6)], ['employee_id']);
+  assertEquals(['employee_id_2', 'employee_id_3'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testWireNameOrdinalSuffixSkipsAnotherArgumentsPlainName(): Boolean[1]
+{
+  let names = wireNamesOf([staticArgument('x', 'a', 5), staticArgument('x', 'a', 6), staticArgument('a_x_2', 'b', 1)], []);
+  assertEquals(['a_x', 'a_x_3', 'a_x_2'], $names);
+}
+
+function <<test.Test>> meta::external::store::graphQL::executionPlan::generation::tests::testTemplatedListVariablesAreQualifiedWhenElementTemplatesDiffer(): Boolean[1]
+{
+  let sku = '{"key":"sku","value":{"$var":"sku","onAbsent":"drop"}}';
+  let region = '{"key":"region","value":{"$var":"region","onAbsent":"drop"}}';
+  let different = wireNamesOf([templatedArgument('filter', 'itemsMatching', $sku), templatedArgument('filter', 'accountsMatching', $region)], []);
+  assertEquals(['itemsMatching_filter', 'accountsMatching_filter'], $different);
+  let identical = wireNamesOf([templatedArgument('filter', 'itemsMatching', $sku), templatedArgument('filter', 'accountsMatching', $sku)], []);
+  assertEquals(['filter', 'filter'], $identical);
 }

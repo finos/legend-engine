@@ -21,6 +21,13 @@ Class meta::external::store::graphQL::executionPlan::nodes::GraphQLVariableBindi
   value: String[1];
 }
 
+Class meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable
+{
+  name: String[1];
+  sendWhenEmpty: Boolean[1];
+  elements: String[*];
+}
+
 Class meta::external::store::graphQL::executionPlan::nodes::GraphQLExecutionNode extends ExecutionNode
 {
   url: String[1];
@@ -28,4 +35,5 @@ Class meta::external::store::graphQL::executionPlan::nodes::GraphQLExecutionNode
   authenticationSpecification: AuthenticationSpecification[0..1];
   variables: meta::external::store::graphQL::executionPlan::nodes::GraphQLVariableBinding[*];
   unwrapAlias: String[0..1];
+  listVariables: meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable[*];
 }
