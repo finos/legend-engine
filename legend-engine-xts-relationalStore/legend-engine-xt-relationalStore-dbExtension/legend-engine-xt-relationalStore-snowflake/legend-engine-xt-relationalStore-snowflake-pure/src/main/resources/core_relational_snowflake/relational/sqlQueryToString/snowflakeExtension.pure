@@ -308,12 +308,8 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::snowf
     dynaFnToSql('boolor',                 $allStates,            ^ToSql(format='boolor(%s)')),    
     dynaFnToSql('ceiling',                $allStates,            ^ToSql(format='ceil(%s)')),
     dynaFnToSql('concat',                 $allStates,            ^ToSql(format='concat%s', transform={p:String[*]|$p->joinStrings('(', ', ', ')')})),
-    // equal_null keeps projected comparisons two-valued, but Snowflake plans it far worse than the plain expansion as a
-    // join or filter condition (union bridge joins went from minutes to tens of minutes), where NULL already reads as false
-    dynaFnToSql('nullSafeEqual',          selectOutsideWhenGenerationState(),      ^ToSql(format='equal_null(%s, %s)')),
-    dynaFnToSql('nullSafeEqual',          notSelectOutsideWhenGenerationStates(),  ^ToSql(format='(%s = %s or (%s is null and %s is null))', transform={p:String[2]|$p->concatenate($p)})),
-    dynaFnToSql('nullSafeNotEqual',       selectOutsideWhenGenerationState(),      ^ToSql(format='not equal_null(%s, %s)')),
-    dynaFnToSql('nullSafeNotEqual',       notSelectOutsideWhenGenerationStates(),  ^ToSql(format='(not (%s = %s) or (%s is null and %s is not null) or (%s is not null and %s is null))', transform={p:String[2]|$p->concatenate($p)->concatenate($p)})),
+    dynaFnToSql('nullSafeEqual',          $allStates,            ^ToSql(format='equal_null(%s, %s)')),
+    dynaFnToSql('nullSafeNotEqual',       $allStates,            ^ToSql(format='not equal_null(%s, %s)')),
     dynaFnToSql('convertDate',            $allStates,            ^ToSql(format='%s', transform={p:String[*] | $p->convertToDateSnowflake()})),
     dynaFnToSql('convertDateTime',        $allStates,            ^ToSql(format='%s' , transform={p:String[*] | $p->convertToDateTimeSnowflake()})),
     dynaFnToSql('convertVarchar128',      $allStates,            ^ToSql(format='to_char(%s)')),
