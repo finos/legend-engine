@@ -1,0 +1,112 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class demo::source::Person
+{
+  firstName: String[1];
+  lastName: String[1];
+}
+
+Class demo::target::Person
+{
+  fullName: String[1];
+}
+
+###Mapping
+Mapping demo::PersonMapping
+(
+  *demo::target::Person: Pure
+  {
+    ~src demo::source::Person
+    fullName: $src.firstName + ' ' + $src.lastName
+  }
+)
+
+###Runtime
+Runtime demo::PersonRuntime
+{
+  mappings:
+  [
+    demo::PersonMapping
+  ];
+  connections:
+  [
+    ModelStore:
+    [
+      connection_1:
+      #{
+        JsonModelConnection
+        {
+          class: demo::source::Person;
+          url: 'executor:default';
+        }
+      }#
+    ]
+  ];
+}
+
+###Service
+Service demo::PersonService
+{
+  pattern: '/person';
+  owners:
+  [
+    'test'
+  ];
+  documentation: 'Full names of people, from a runtime the query names';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |demo::target::Person.all()->graphFetch(#{demo::target::Person{fullName}}#)->serialize(#{demo::target::Person{fullName}}#)->from(demo::PersonMapping, demo::PersonRuntime);
+  }
+  testSuites:
+  [
+    testSuite_1:
+    {
+      data:
+      [
+        connections:
+        [
+          connection_1:
+            ExternalFormat
+            #{
+              contentType: 'application/json';
+              data: '{"firstName":"John","lastName":"Smith"}';
+            }#
+        ]
+      ]
+      tests:
+      [
+        johnSmith:
+        {
+          serializationFormat: PURE;
+          asserts:
+          [
+            expected:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '{"fullName":"John Smith"}';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
