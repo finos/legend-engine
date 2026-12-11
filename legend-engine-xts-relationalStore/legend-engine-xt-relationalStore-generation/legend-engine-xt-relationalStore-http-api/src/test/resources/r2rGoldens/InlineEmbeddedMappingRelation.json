@@ -1,0 +1,177 @@
+{
+  "diagnostics" : [ {
+    "code" : "INLINE_EMBEDDED",
+    "message" : "The inline target [addressSet] is evaluated against this class mapping's relation; both must read the same columns",
+    "property" : "address",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_PersonWithAddress",
+    "severity" : "INFO"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "PersonWithAddress__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "addressSet__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithAddress",
+        "id" : "meta_relational_tests_transform_toRelationMapping_PersonWithAddress",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithAddress",
+            "property" : "firstName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonWithAddress",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionEmbeddedPropertyMapping",
+          "id" : "addressSet",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithAddress",
+            "property" : "address"
+          },
+          "setImplementationId" : "addressSet",
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonWithAddress",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions::PersonWithAddress():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Address",
+        "id" : "addressSet",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "STREET",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Address",
+            "property" : "street"
+          },
+          "source" : "addressSet",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "CITY",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Address",
+            "property" : "city"
+          },
+          "source" : "addressSet",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions::addressSet():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "InlineEmbeddedMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions::PersonWithAddress__Relation_1_", "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingFunctions::addressSet__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::InlineEmbeddedMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

@@ -1,0 +1,354 @@
+{
+  "diagnostics" : [ ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON_EU" ]
+        }
+      } ],
+      "name" : "personEu__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON_US" ]
+        }
+      } ],
+      "name" : "personUs__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_CAR" ]
+        }
+      } ],
+      "name" : "car__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_BIKE" ]
+        }
+      } ],
+      "name" : "bike__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "operation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+        "id" : "meta_relational_tests_transform_toRelationMapping_Person",
+        "operation" : "STORE_UNION",
+        "parameters" : [ "personEu", "personUs" ],
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+        "id" : "personEu",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "firstName"
+          },
+          "source" : "personEu",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "LAST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "lastName"
+          },
+          "source" : "personEu",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "AGE",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "age"
+          },
+          "source" : "personEu",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::personEu():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : false
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+        "id" : "personUs",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "firstName"
+          },
+          "source" : "personUs",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "LAST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "lastName"
+          },
+          "source" : "personUs",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "AGE",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Person",
+            "property" : "age"
+          },
+          "source" : "personUs",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::personUs():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : false
+      }, {
+        "_type" : "operation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Vehicle",
+        "id" : "meta_relational_tests_transform_toRelationMapping_Vehicle",
+        "operation" : "INHERITANCE",
+        "parameters" : [ ],
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Car",
+        "id" : "car",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Car",
+            "property" : "id"
+          },
+          "source" : "car",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Car",
+            "property" : "name"
+          },
+          "source" : "car",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "DOORS",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Car",
+            "property" : "doors"
+          },
+          "source" : "car",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::car():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Bike",
+        "id" : "bike",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Bike",
+            "property" : "id"
+          },
+          "source" : "bike",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Bike",
+            "property" : "name"
+          },
+          "source" : "bike",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "GEARS",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Bike",
+            "property" : "gears"
+          },
+          "source" : "bike",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::bike():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "UnionMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::personEu__Relation_1_", "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::personUs__Relation_1_", "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::car__Relation_1_", "meta::relational::tests::transform::toRelationMapping::UnionMappingFunctions::bike__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::UnionMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

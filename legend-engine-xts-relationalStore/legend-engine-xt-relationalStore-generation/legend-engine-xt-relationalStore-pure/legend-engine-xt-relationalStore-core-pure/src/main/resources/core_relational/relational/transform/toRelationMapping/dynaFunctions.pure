@@ -1,0 +1,206 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::metamodel::multiplicity::*;
+import meta::relational::transform::toRelationMapping::*;
+
+function meta::relational::transform::toRelationMapping::semanticRisk(dynaName: String[1]):String[0..1]
+{
+  [
+    pair('concat', 'string + generates a dialect joinStrings expression whose null handling can differ from concat')
+  ]->filter(p | $p.first == $dynaName).second->first();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::numericType(types: Type[*]):Type[1]
+{
+  if($types->forAll(t | $t == Integer),
+    | Integer,
+    | if($types->forAll(t | $t == Integer || $t == Float), | Float, | if($types->forAll(t | $t == Integer || $t == Decimal), | Decimal, | Number))
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::infixChain(operator: String[1], args: PExpr[*], type: Type[1], multiplicity: Multiplicity[1]):PExpr[1]
+{
+  $args->tail()->fold({a, acc | infix($operator, $acc, $a, $type, $multiplicity)}, $args->at(0));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::unaryArrow(function: String[1], args: PExpr[*], type: Type[1]):PExpr[0..1]
+{
+  if($args->size() == 1, | $args->at(0)->required()->arrow($function, [], $type, PureOne), | []);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::binaryArrow(function: String[1], args: PExpr[*], type: Type[1]):PExpr[0..1]
+{
+  if($args->size() == 2, | $args->at(0)->required()->arrow($function, $args->at(1)->required(), $type, PureOne), | []);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::comparison(operator: String[1], args: PExpr[*]):PExpr[0..1]
+{
+  if($args->size() == 2, | infix($operator, $args->at(0)->required(), $args->at(1)->required(), Boolean, PureOne), | []);
+}
+
+// Both Pure != and !(a == b) render as a null-safe "is distinct from" in relation SQL; requiring the
+// nullable operands to be present gives SQL <>, which no null operand satisfies.
+function <<access.private>> meta::relational::transform::toRelationMapping::notEqual(args: PExpr[*]):PExpr[0..1]
+{
+  if($args->size() != 2,
+    | [],
+    | infixChain('&&', $args->filter(a | $a->canBeNull())->map(a | $a->arrow('isNotEmpty', [], Boolean, PureOne))->concatenate(comparison('!=', $args)), Boolean, PureOne)
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::canBeNull(e: PExpr[1]):Boolean[1]
+{
+  $e->isOptional() || $e.references->exists(r | $r.nullable == true);
+}
+
+// Pure == is true when both operands are empty, SQL = never is.
+function <<access.private>> meta::relational::transform::toRelationMapping::equalWithPresence(args: PExpr[*]):PExpr[0..1]
+{
+  if($args->size() == 2 && $args->forAll(a | $a->canBeNull()),
+    | infixChain('&&', $args->at(0)->arrow('isNotEmpty', [], Boolean, PureOne)->concatenate(comparison('==', $args)), Boolean, PureOne),
+    | comparison('==', $args)
+  );
+}
+
+// SQL substring(s, start[, length]) counts from 1 and takes a length; Pure substring(start[, end]) counts from 0 and takes an
+// exclusive end.
+function <<access.private>> meta::relational::transform::toRelationMapping::substringCall(args: PExpr[*]):PExpr[0..1]
+{
+  if($args->size()->in([2, 3]),
+    | let start = $args->at(1)->zeroBased();
+      let end = if($args->size() == 3, | $args->at(1)->zeroBased()->plusLength($args->at(2)), | []);
+      $args->at(0)->required()->arrow('substring', $start->concatenate($end), String, PureOne);,
+    | []
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isIntegerLiteral(e: PExpr[1]):Boolean[1]
+{
+  $e->nonNegativeIntegerOf()->isNotEmpty();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::zeroBased(oneBased: PExpr[1]):PExpr[1]
+{
+  if($oneBased->isIntegerLiteral(),
+    | literal($oneBased->nonNegativeIntegerOf()->toOne() - 1),
+    | infix('-', $oneBased->required(), literal(1), Integer, PureOne)
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::plusLength(start: PExpr[1], length: PExpr[1]):PExpr[1]
+{
+  if($start->isIntegerLiteral() && $length->isIntegerLiteral(),
+    | literal($start->nonNegativeIntegerOf()->toOne() + $length->nonNegativeIntegerOf()->toOne()),
+    | infix('+', $start, $length->required(), Integer, PureOne)
+  );
+}
+
+// Relational renders case(c1, v1, ..., cn, vn, default) as one CASE with the last argument as its ELSE; with an even
+// number of arguments the last condition is dropped (processCase), and so it is here.
+function <<access.private>> meta::relational::transform::toRelationMapping::caseChain(args: PExpr[*]):PExpr[1]
+{
+  let branches = range(0, (($args->size() - 1) / 2)->floor() * 2, 2)->map(i | pair($args->at($i)->required(), $args->at($i + 1)));
+  let fallback = $args->last()->toOne();
+  if($branches->isEmpty(),
+    | $fallback,
+    | if($branches->size() == 1,
+        | ifThenElse($branches->at(0).first, $branches->at(0).second, $fallback),
+        | multiIf($branches, $fallback)
+      )
+  );
+}
+
+Class meta::relational::transform::toRelationMapping::DynaRule
+{
+  names: String[*];
+  translate: Function<{String[1], PExpr[*]->PExpr[0..1]}>[1];
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::rule(names: String[*], translate: Function<{String[1], PExpr[*]->PExpr[0..1]}>[1]):DynaRule[1]
+{
+  ^DynaRule(names = $names, translate = $translate);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::requiredAll(args: PExpr[*]):PExpr[*]
+{
+  $args->map(a | $a->required());
+}
+
+function meta::relational::transform::toRelationMapping::dynaRules():DynaRule[*]
+{
+  [
+    rule('and', {n: String[1], a: PExpr[*] | if($a->size() >= 2, | infixChain('&&', $a->requiredAll(), Boolean, PureOne), | [])}),
+    rule('or', {n: String[1], a: PExpr[*] | if($a->size() >= 2, | infixChain('||', $a->requiredAll(), Boolean, PureOne), | [])}),
+    rule('not', {n: String[1], a: PExpr[*] | if($a->size() == 1, | prefix('!', $a->at(0)->required(), Boolean, PureOne), | [])}),
+    rule('group', {n: String[1], a: PExpr[*] | if($a->size() == 1, | $a->at(0), | [])}),
+    rule('equal', {n: String[1], a: PExpr[*] | equalWithPresence($a)}),
+    rule(['notEqual', 'notEqualAnsi'], {n: String[1], a: PExpr[*] | notEqual($a)}),
+    rule('greaterThan', {n: String[1], a: PExpr[*] | comparison('>', $a)}),
+    rule('greaterThanEqual', {n: String[1], a: PExpr[*] | comparison('>=', $a)}),
+    rule('lessThan', {n: String[1], a: PExpr[*] | comparison('<', $a)}),
+    rule('lessThanEqual', {n: String[1], a: PExpr[*] | comparison('<=', $a)}),
+    rule(['isNull', 'isEmpty'], {n: String[1], a: PExpr[*] | if($a->size() == 1, | $a->at(0)->arrow('isEmpty', [], Boolean, PureOne), | [])}),
+    rule(['isNotNull', 'isNotEmpty'], {n: String[1], a: PExpr[*] | if($a->size() == 1, | $a->at(0)->arrow('isNotEmpty', [], Boolean, PureOne), | [])}),
+    rule('in', {n: String[1], a: PExpr[*] | if($a->size() == 2, | $a->at(0)->arrow('in', $a->at(1), Boolean, PureOne), | [])}),
+    rule('plus', {n: String[1], a: PExpr[*] | if($a->size() >= 2, | infixChain('+', $a->requiredAll(), numericType($a.type), PureOne), | [])}),
+    rule('minus', {n: String[1], a: PExpr[*] | if($a->size() >= 2, | infixChain('-', $a->requiredAll(), numericType($a.type), PureOne), | if($a->size() == 1, | prefix('-', $a->at(0)->required(), $a->at(0).type, PureOne), | []))}),
+    rule('times', {n: String[1], a: PExpr[*] | if($a->size() >= 2 && !$a.type->contains(Decimal), | infixChain('*', $a->requiredAll(), numericType($a.type), PureOne), | [])}),
+    rule('divide', {n: String[1], a: PExpr[*] | if($a->size() == 2, | infix('/', $a->at(0)->required(), $a->at(1)->required(), Float, PureOne), | [])}),
+    rule('concat', {n: String[1], a: PExpr[*] | if($a->size() >= 2, | infixChain('+', $a->requiredAll(), String, PureOne), | [])}),
+    rule('abs', {n: String[1], a: PExpr[*] | unaryArrow('abs', $a, $a->first().type->defaultIfEmpty(Number)->toOne())}),
+    rule('round', {n: String[1], a: PExpr[*] | unaryArrow('round', $a, Integer)}),
+    rule(['ceiling', 'floor', 'sign'], {n: String[1], a: PExpr[*] | unaryArrow($n, $a, Integer)}),
+    rule(['sqrt', 'exp', 'log', 'log10', 'cbrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan'], {n: String[1], a: PExpr[*] | unaryArrow($n, $a, Float)}),
+    rule('mod', {n: String[1], a: PExpr[*] | binaryArrow('mod', $a, Integer)}),
+    rule('rem', {n: String[1], a: PExpr[*] | binaryArrow('rem', $a, numericType($a.type))}),
+    rule('pow', {n: String[1], a: PExpr[*] | binaryArrow('pow', $a, Number)}),
+    rule('length', {n: String[1], a: PExpr[*] | unaryArrow('length', $a, Integer)}),
+    rule('indexOf', {n: String[1], a: PExpr[*] | binaryArrow('indexOf', $a, Integer)}),
+    rule('substring', {n: String[1], a: PExpr[*] | substringCall($a)}),
+    rule(['replace', 'lpad', 'rpad', 'left', 'right'], {n: String[1], a: PExpr[*] | if($a->size()->in([2, 3]), | $a->at(0)->required()->arrow($n, $a->tail()->requiredAll(), String, PureOne), | [])}),
+    rule(['startsWith', 'endsWith', 'contains', 'matches'], {n: String[1], a: PExpr[*] | binaryArrow($n, $a, Boolean)}),
+    rule(['toUpper', 'toLower', 'trim', 'ltrim', 'rtrim', 'reverseString', 'toString'], {n: String[1], a: PExpr[*] | unaryArrow($n, $a, String)}),
+    rule('parseInteger', {n: String[1], a: PExpr[*] | unaryArrow('parseInteger', $a, Integer)}),
+    rule('parseFloat', {n: String[1], a: PExpr[*] | unaryArrow('parseFloat', $a, Float)}),
+    rule('parseDecimal', {n: String[1], a: PExpr[*] | unaryArrow('parseDecimal', $a, Decimal)}),
+    rule('parseBoolean', {n: String[1], a: PExpr[*] | unaryArrow('parseBoolean', $a, Boolean)}),
+    rule('toFloat', {n: String[1], a: PExpr[*] | unaryArrow('toFloat', $a, Float)}),
+    rule('toDecimal', {n: String[1], a: PExpr[*] | unaryArrow('toDecimal', $a, Decimal)}),
+    rule(['year', 'hour', 'minute', 'second', 'dayOfMonth', 'dayOfYear', 'weekOfYear', 'monthNumber', 'quarterNumber'], {n: String[1], a: PExpr[*] | unaryArrow($n, $a, Integer)}),
+    rule(['datePart', 'firstDayOfMonth', 'firstDayOfQuarter', 'firstDayOfYear', 'firstDayOfWeek', 'firstHourOfDay', 'firstMinuteOfHour', 'firstSecondOfMinute', 'firstMillisecondOfSecond'], {n: String[1], a: PExpr[*] | unaryArrow($n, $a, Date)}),
+    rule('month', {n: String[1], a: PExpr[*] | unaryArrow('monthNumber', $a, Integer)}),
+    rule('quarter', {n: String[1], a: PExpr[*] | unaryArrow('quarterNumber', $a, Integer)}),
+    rule('adjust', {n: String[1], a: PExpr[*] | if($a->size() == 3 && $a->at(2)->stringValueOf()->isNotEmpty() && $a->at(2)->stringValueOf()->toOne()->matches('[A-Z]+'),
+        | $a->at(0)->required()->arrow('adjust', [$a->at(1)->required(), enumLiteral('meta::pure::functions::date::DurationUnit', $a->at(2)->stringValueOf()->toOne(), meta::pure::functions::date::DurationUnit)], $a->at(0).type, PureOne),
+        | [])}),
+    rule('convertDate', {n: String[1], a: PExpr[*] | if($a->size() == 1,
+        | if($a->at(0).type == String, | $a->at(0)->required()->arrow('parseDate', [], Date, PureOne), | $a->at(0)->required()->arrow('datePart', [], Date, PureOne)),
+        | [])}),
+    rule('today', {n: String[1], a: PExpr[*] | if($a->isEmpty(), | call('today', [], StrictDate, PureOne), | [])}),
+    rule('now', {n: String[1], a: PExpr[*] | if($a->isEmpty(), | call('now', [], DateTime, PureOne), | [])}),
+    rule(['case', 'if'], {n: String[1], a: PExpr[*] | if($a->size() >= 2, | caseChain($a), | [])}),
+    rule('coalesce', {n: String[1], a: PExpr[*] | if($a->size()->in([2, 3, 4]), | call('coalesce', $a, $a->filter(x | $x.type != Nil)->first().type->defaultIfEmpty(Any)->toOne(), if($a->last()->toOne()->isOptional(), | ZeroOne, | PureOne)), | [])}),
+    rule('sqlNull', {n: String[1], a: PExpr[*] | if($a->isEmpty(), | emptyLiteral(), | [])}),
+    rule('sqlTrue', {n: String[1], a: PExpr[*] | if($a->isEmpty(), | literal(true), | [])}),
+    rule('sqlFalse', {n: String[1], a: PExpr[*] | if($a->isEmpty(), | literal(false), | [])})
+  ];
+}
+
+function meta::relational::transform::toRelationMapping::translateDyna(name: String[1], args: PExpr[*]):PExpr[0..1]
+{
+  let rule = dynaRules()->filter(r | $r.names->contains($name))->first();
+  if($rule->isEmpty(), | [], | $rule.translate->toOne()->eval($name, $args));
+}

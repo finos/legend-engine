@@ -1,0 +1,567 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Relational
+Database meta::relational::tests::transform::toRelationMapping::R2RDB
+(
+  Table R2R_PERSON
+  (
+    ID INTEGER PRIMARY KEY,
+    FIRST_NAME VARCHAR(100) NOT NULL,
+    LAST_NAME VARCHAR(100) NOT NULL,
+    AGE INTEGER NOT NULL,
+    NICKNAME VARCHAR(100),
+    MIDDLE_NAME VARCHAR(100),
+    FIRM_ID INTEGER NOT NULL,
+    FIRM_NAME VARCHAR(100) NOT NULL,
+    STREET VARCHAR(100) NOT NULL,
+    CITY VARCHAR(100) NOT NULL,
+    COUNTRY VARCHAR(100) NOT NULL,
+    EMP_TYPE VARCHAR(10) NOT NULL
+  )
+
+  Table R2R_FIRM
+  (
+    ID INTEGER PRIMARY KEY,
+    LEGAL_NAME VARCHAR(100) NOT NULL,
+    FIRM_TYPE VARCHAR(10) NOT NULL,
+    ADDRESS_ID INTEGER
+  )
+
+  Table R2R_ADDRESS
+  (
+    ID INTEGER PRIMARY KEY,
+    STREET VARCHAR(100) NOT NULL,
+    CITY VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_ENTITY
+  (
+    ID INTEGER PRIMARY KEY,
+    GRAIN VARCHAR(1) NOT NULL,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_FIRM_ALIAS
+  (
+    ID INTEGER NOT NULL,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_TRADE
+  (
+    ID INTEGER PRIMARY KEY,
+    ACCOUNT VARCHAR(10) NOT NULL,
+    QTY INTEGER NOT NULL
+  )
+
+  Table R2R_POSITION
+  (
+    ACCOUNT VARCHAR(10) NOT NULL,
+    PRODUCT VARCHAR(10) NOT NULL,
+    QTY INTEGER NOT NULL
+  )
+
+  Table R2R_PERSON_EU
+  (
+    ID INTEGER PRIMARY KEY,
+    FIRST_NAME VARCHAR(100) NOT NULL,
+    LAST_NAME VARCHAR(100) NOT NULL,
+    AGE INTEGER NOT NULL
+  )
+
+  Table R2R_PERSON_US
+  (
+    ID INTEGER PRIMARY KEY,
+    FIRST_NAME VARCHAR(100) NOT NULL,
+    LAST_NAME VARCHAR(100) NOT NULL,
+    AGE INTEGER NOT NULL
+  )
+
+  Table R2R_CAR
+  (
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL,
+    DOORS INTEGER NOT NULL
+  )
+
+  Table R2R_BIKE
+  (
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL,
+    GEARS INTEGER NOT NULL
+  )
+
+  Table R2R_ORG
+  (
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL,
+    PARENT_ID INTEGER
+  )
+
+  Table R2R_BOOK_ACCOUNT
+  (
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_ACCOUNT_BOOK
+  (
+    ACCOUNT_ID INTEGER NOT NULL,
+    DESK VARCHAR(10) NOT NULL,
+    BOOK VARCHAR(10) NOT NULL
+  )
+
+  Table R2R_BOOK
+  (
+    DESK VARCHAR(10) PRIMARY KEY,
+    BOOK VARCHAR(10) PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_PRODUCT
+  (
+    milestoning
+    (
+      business(BUS_FROM = FROM_Z, BUS_THRU = THRU_Z)
+    )
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL,
+    FROM_Z DATE NOT NULL,
+    THRU_Z DATE NOT NULL
+  )
+
+  Table R2R_JA
+  (
+    ID INTEGER PRIMARY KEY,
+    A INTEGER,
+    C VARCHAR(20),
+    NAME VARCHAR(50) NOT NULL
+  )
+
+  Table R2R_JB
+  (
+    ID INTEGER PRIMARY KEY,
+    B INTEGER,
+    TXT VARCHAR(20),
+    LABEL VARCHAR(50) NOT NULL
+  )
+
+  Table R2R_ENUMS
+  (
+    ID INTEGER PRIMARY KEY,
+    ST VARCHAR(10),
+    NOTE VARCHAR(20) NOT NULL
+  )
+
+  Table R2R_DESK
+  (
+    CODE VARCHAR(10) PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_INSTRUMENT
+  (
+    ID INTEGER PRIMARY KEY,
+    TYPE VARCHAR(10) NOT NULL,
+    NAME VARCHAR(100) NOT NULL,
+    EQUITY_CLASS VARCHAR(10),
+    ISSUER_ID INTEGER
+  )
+
+  Table R2R_ISSUER
+  (
+    ID INTEGER PRIMARY KEY,
+    NAME VARCHAR(100) NOT NULL
+  )
+
+  Table R2R_HOLDING
+  (
+    ID INTEGER PRIMARY KEY,
+    INSTRUMENT_ID INTEGER NOT NULL,
+    AMOUNT INTEGER NOT NULL
+  )
+
+  View R2R_ACCOUNT_VIEW
+  (
+    ~filter PositiveQtyFilter
+    ~groupBy(R2R_TRADE.ACCOUNT)
+    ACCOUNT: R2R_TRADE.ACCOUNT PRIMARY KEY,
+    TOTAL_QTY: sum(R2R_TRADE.QTY)
+  )
+
+  Filter AdultFilter(R2R_PERSON.AGE >= 18)
+  Filter FirmTypeCorp(R2R_FIRM.FIRM_TYPE = 'CORP')
+  Filter AdultCorp(R2R_PERSON.AGE >= 18 and R2R_FIRM.FIRM_TYPE = 'CORP')
+  Filter CorpFirmFilter(R2R_FIRM.FIRM_TYPE = 'CORP')
+  Filter PositiveQtyFilter(R2R_TRADE.QTY > 0)
+  MultiGrainFilter FirmGrain(R2R_ENTITY.GRAIN = 'F')
+  MultiGrainFilter PersonGrain(R2R_ENTITY.GRAIN = 'P')
+  Filter EquityFilter(R2R_INSTRUMENT.TYPE = 'COMMON' or R2R_INSTRUMENT.TYPE = 'PREFERRED')
+  Filter CommonEquityFilter(R2R_INSTRUMENT.TYPE = 'COMMON')
+  Filter PreferredEquityFilter(R2R_INSTRUMENT.TYPE = 'PREFERRED')
+
+  Join Person_Firm(R2R_PERSON.FIRM_ID = R2R_FIRM.ID)
+  Join Firm_Address(R2R_FIRM.ADDRESS_ID = R2R_ADDRESS.ID)
+  Join Org_Parent(R2R_ORG.PARENT_ID = {target}.ID)
+  Join Org_Children(R2R_ORG.ID = {target}.PARENT_ID)
+  Join BookAccount_AccountBook(R2R_BOOK_ACCOUNT.ID = R2R_ACCOUNT_BOOK.ACCOUNT_ID)
+  Join AccountBook_Book(R2R_ACCOUNT_BOOK.DESK = R2R_BOOK.DESK and R2R_ACCOUNT_BOOK.BOOK = R2R_BOOK.BOOK)
+  Join J_AddSrc(plus(R2R_JA.A, 1) = R2R_JB.B)
+  Join J_SubTgt(R2R_JA.C = substring(R2R_JB.TXT, 1, 2))
+  Join J_Mixed(plus(R2R_JA.A, R2R_JB.B) = R2R_JB.ID)
+  Join J_Plain(R2R_JA.A = R2R_JB.B)
+  Join AccountBook_Desk(R2R_ACCOUNT_BOOK.DESK = R2R_DESK.CODE)
+  Join AccountBook_Nick(R2R_ACCOUNT_BOOK.DESK = R2R_PERSON.NICKNAME)
+  Join Instrument_Issuer(R2R_INSTRUMENT.ISSUER_ID = R2R_ISSUER.ID)
+  Join Instrument_Holding(R2R_INSTRUMENT.ID = R2R_HOLDING.INSTRUMENT_ID)
+  Join Issuer_Firm(R2R_ISSUER.NAME = R2R_FIRM.LEGAL_NAME)
+  Join Book_Desk(R2R_BOOK.DESK = R2R_DESK.CODE)
+  Join AccountBook_NickPrefix(R2R_ACCOUNT_BOOK.DESK = substring(R2R_PERSON.NICKNAME, 1, 2))
+)
+
+###Pure
+Enum meta::relational::tests::transform::toRelationMapping::EmploymentType
+{
+  FULL_TIME,
+  CONTRACT,
+  INTERN
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Person
+{
+  firstName: String[1];
+  lastName: String[1];
+  age: Integer[1];
+  nickName: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Employee extends meta::relational::tests::transform::toRelationMapping::Person
+{
+  employmentCode: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Firm
+{
+  legalName: String[1];
+  firmType: String[1];
+}
+
+Association meta::relational::tests::transform::toRelationMapping::Employment
+{
+  employer: meta::relational::tests::transform::toRelationMapping::Firm[0..1];
+  employees: meta::relational::tests::transform::toRelationMapping::Person[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonDerived
+{
+  fullName: String[1];
+  sortName: String[1];
+  upperName: String[1];
+  ageInMonths: Integer[1];
+  ageNextYear: Integer[1];
+  surnameGroup: String[1];
+  isSmith: Boolean[1];
+  ageBand: String[1];
+  ageExtreme: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonFirmInfo
+{
+  firstName: String[1];
+  firmName: String[0..1];
+  firmCity: String[0..1];
+  firmCityInner: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonFirmFacts
+{
+  firstName: String[1];
+  isCorp: Boolean[1];
+  hasFirmAddress: Boolean[1];
+  cityOrFirm: String[0..1];
+  nickNameOrFirm: String[0..1];
+  firmLabel: String[0..1];
+  firmWhenCorporate: String[0..1];
+  firmWhenNicknamed: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::FirmEmployees
+{
+  legalName: String[1];
+  employeeNames: String[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Country
+{
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Address
+{
+  street: String[1];
+  city: String[1];
+  country: meta::relational::tests::transform::toRelationMapping::Country[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonWithAddress
+{
+  firstName: String[1];
+  address: meta::relational::tests::transform::toRelationMapping::Address[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonWithFirm
+{
+  firstName: String[1];
+  firm: meta::relational::tests::transform::toRelationMapping::Firm[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Worker
+{
+  firstName: String[1];
+  employmentType: meta::relational::tests::transform::toRelationMapping::EmploymentType[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonName
+{
+  firstName: String[1];
+  middleName: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::LegalEntity
+{
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::AccountSummary
+{
+  account: String[1];
+  quantity: Integer[1];
+  tradeCount: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::AccountTotal
+{
+  account: String[1];
+  totalQuantity: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Position
+{
+  account: String[1];
+  product: String[1];
+  quantity: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Vehicle
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Car extends meta::relational::tests::transform::toRelationMapping::Vehicle
+{
+  doors: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Bike extends meta::relational::tests::transform::toRelationMapping::Vehicle
+{
+  gears: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::OrgUnit
+{
+  name: String[1];
+}
+
+Association meta::relational::tests::transform::toRelationMapping::OrgHierarchy
+{
+  parent: meta::relational::tests::transform::toRelationMapping::OrgUnit[0..1];
+  children: meta::relational::tests::transform::toRelationMapping::OrgUnit[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::BookAccount
+{
+  name: String[1];
+  books: meta::relational::tests::transform::toRelationMapping::Book[*];
+  desks: meta::relational::tests::transform::toRelationMapping::Desk[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::NickAccount
+{
+  name: String[1];
+  nicks: meta::relational::tests::transform::toRelationMapping::Nick[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Nick
+{
+  nick: String[0..1];
+  first: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::OperandTarget
+{
+  label: String[1];
+  prefix: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::OperandHolder
+{
+  name: String[1];
+  addTarget: meta::relational::tests::transform::toRelationMapping::OperandTarget[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::JoinOperand
+{
+  name: String[1];
+  viaAdd: String[0..1];
+  viaSubstring: String[0..1];
+  viaMixed: String[0..1];
+  viaPlain: String[0..1];
+  addTarget: meta::relational::tests::transform::toRelationMapping::OperandTarget[0..1];
+  plainTarget: meta::relational::tests::transform::toRelationMapping::OperandTarget[0..1];
+  subTarget: meta::relational::tests::transform::toRelationMapping::OperandTarget[0..1];
+  holder: meta::relational::tests::transform::toRelationMapping::OperandHolder[1];
+}
+
+Enum meta::relational::tests::transform::toRelationMapping::EnumKind
+{
+  Other,
+  Pending,
+  Gs,
+  Pad,
+  Unknown
+}
+
+Class meta::relational::tests::transform::toRelationMapping::EnumRow
+{
+  id: Integer[1];
+  kind: meta::relational::tests::transform::toRelationMapping::EnumKind[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::SuperFirm
+{
+  legalName: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::CorpFirm extends meta::relational::tests::transform::toRelationMapping::SuperFirm
+{
+  firmType: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonEmployer
+{
+  firstName: String[1];
+  employer: meta::relational::tests::transform::toRelationMapping::SuperFirm[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::ProfileAddress
+{
+  street: String[1];
+  firm: meta::relational::tests::transform::toRelationMapping::Firm[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonProfile
+{
+  firstName: String[1];
+  address: meta::relational::tests::transform::toRelationMapping::ProfileAddress[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::ProfileCountry
+{
+  name: String[1];
+  firm: meta::relational::tests::transform::toRelationMapping::Firm[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::ProfileNestedAddress
+{
+  street: String[1];
+  country: meta::relational::tests::transform::toRelationMapping::ProfileCountry[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonNested
+{
+  firstName: String[1];
+  address: meta::relational::tests::transform::toRelationMapping::ProfileNestedAddress[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Desk
+{
+  code: String[1];
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Book
+{
+  desk: String[1];
+  code: String[1];
+  name: String[1];
+}
+
+Class <<temporal.businesstemporal>> meta::relational::tests::transform::toRelationMapping::Product
+{
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::AccountBookEntry
+{
+  book: String[1];
+  desk: meta::relational::tests::transform::toRelationMapping::Desk[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Instrument
+{
+  id: Integer[1];
+  name: String[1];
+  issuerName: String[0..1];
+  holdings: meta::relational::tests::transform::toRelationMapping::Holding[*];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Equity extends meta::relational::tests::transform::toRelationMapping::Instrument
+{
+  equityClass: String[0..1];
+  issuerFirmType: String[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::CommonEquity extends meta::relational::tests::transform::toRelationMapping::Equity
+{
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PreferredEquity extends meta::relational::tests::transform::toRelationMapping::Equity
+{
+  issuer: meta::relational::tests::transform::toRelationMapping::Issuer[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Issuer
+{
+  name: String[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::Holding
+{
+  amount: Integer[1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::PersonNickChecks
+{
+  firstName: String[1];
+  nickNotAl: Boolean[0..1];
+}
+
+Class meta::relational::tests::transform::toRelationMapping::BookAccountDesks
+{
+  name: String[1];
+  desks: meta::relational::tests::transform::toRelationMapping::Desk[*];
+  innerDesks: meta::relational::tests::transform::toRelationMapping::Desk[*];
+}

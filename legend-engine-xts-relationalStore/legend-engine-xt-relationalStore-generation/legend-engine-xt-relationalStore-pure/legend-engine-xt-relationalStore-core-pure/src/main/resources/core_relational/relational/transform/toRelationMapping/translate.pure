@@ -1,0 +1,182 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::metamodel::multiplicity::*;
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::AliasBinding
+{
+  aliasName: String[0..1];
+  relation: Relation[0..1];
+  var: String[1];
+  prefix: String[0..1];
+  propertyNames: Pair<String, String>[*];
+  chain: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[0..1];
+  optionalKeys: Boolean[0..1];
+}
+
+Class meta::relational::transform::toRelationMapping::TranslationContext
+{
+  setId: String[1];
+  property: String[0..1];
+  mode: ConversionMode[1];
+  database: Database[0..1];
+  unconverted: String[*];
+  navigationExtends: Pair<String, meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec>[*];
+  emptySourceEnums: String[*];
+}
+
+function meta::relational::transform::toRelationMapping::riskSeverity(mode: ConversionMode[1]):Severity[1]
+{
+  if($mode == ConversionMode.STRICT, | Severity.ERROR, | Severity.WARNING);
+}
+
+function meta::relational::transform::toRelationMapping::relationBinding(relation: Relation[1], var: String[1], prefix: String[0..1]):AliasBinding[1]
+{
+  ^AliasBinding(relation = $relation, var = $var, prefix = $prefix);
+}
+
+function meta::relational::transform::toRelationMapping::scope(main: Relation[1], hops: Hop[*], var: String[1]):AliasBinding[*]
+{
+  $hops->reverse()->map(h | relationBinding($h->targetRelation(), $var, $h.prefix))->concatenate(relationBinding($main, $var, []));
+}
+
+function meta::relational::transform::toRelationMapping::hopScope(hop: Hop[1]):AliasBinding[*]
+{
+  [
+    ^AliasBinding(aliasName = $hop.source.name, var = 'l', prefix = $hop.previousPrefix),
+    ^AliasBinding(aliasName = $hop.target.name, var = 'r', prefix = $hop.prefix)
+  ];
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::resolve(tac: TableAliasColumn[1], bindings: AliasBinding[*]):AliasBinding[0..1]
+{
+  let byAlias = $bindings->filter(b | !$b.aliasName->isEmpty() && $b.aliasName == $tac.alias.name)->first();
+  if($byAlias->isEmpty(),
+    | $bindings->filter(b | !$b.relation->isEmpty() && $b.relation == $tac.alias.relationalElement)->first(),
+    | $byAlias
+  );
+}
+
+// Relational resolves a column written against a table that the join does not end at by name, on the join's target.
+function <<access.private>> meta::relational::transform::toRelationMapping::resolveByName(tac: TableAliasColumn[1], bindings: AliasBinding[*]):AliasBinding[0..1]
+{
+  $bindings->filter(b | $b.relation->isNotEmpty() && $b.relation->toOne()->match([
+      n: NamedRelation[1] | $n.columns->filter(c | $c->instanceOf(Column))->cast(@Column)->exists(c | $c.name == $tac.column.name),
+      r: Relation[1] | false
+    ]))->first();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::translateColumn(tac: TableAliasColumn[1], bindings: AliasBinding[*], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  let exact = $tac->resolve($bindings);
+  let byName = if($exact->isEmpty(), | $tac->resolveByName($bindings), | []);
+  let binding = $exact->concatenate($byName)->first();
+  let nameDiagnostics = $byName->map(b | diagnostic('COLUMN_RESOLVED_BY_NAME', Severity.WARNING, $context.setId, $context.property, 'Column ' + $tac.alias.name + '.' + $tac.column.name + ' is not on the relation the join reaches; taken by name from ' + $b.relation->toOne()->match([n: NamedRelation[1] | $n.name, r: Relation[1] | 'the join target']) + ', as Relational does'));
+  if($binding->isEmpty(),
+    | ^Res<PExpr>(diagnostics = diagnostic('UNRESOLVED_COLUMN', Severity.ERROR, $context.setId, $context.property, 'Column ' + $tac.alias.name + '.' + $tac.column.name + ' is not reachable from the class mapping\'s relation')),
+    | let b = $binding->toOne();
+      let name = if($b.propertyNames->isEmpty(),
+        | columnName($b.prefix, $tac.column.name),
+        | $b.propertyNames->filter(p | $p.first == $tac.column.name).second->toOne()
+      );
+      let type = $tac.alias.relationalElement->match([v: View[1] | $v->viewColumnType($tac.column.name, $context), r: Any[1] | []])->defaultIfEmpty($tac.column->columnPureType($context))->toOne();
+      let multiplicity = if($b.optionalKeys == true && $b.propertyNames->isNotEmpty(), | ZeroOne, | $tac.column->columnMultiplicity());
+      let reference = ^ColumnRef(var = $b.var, prefix = $b.prefix, column = $tac.column, nullable = $multiplicity->isZeroOne());
+      ^Res<PExpr>(
+        value = if($b.chain->isEmpty(),
+          | column($b.var, $name, $type, $multiplicity, $reference),
+          | columnOfChain($b.chain->toOne(), $name, $type, ZeroOne, $reference)
+        ),
+        diagnostics = $nameDiagnostics
+      );
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::translateLiteral(value: Any[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  $value->match([
+    n: SQLNull[1] | ok(emptyLiteral()),
+    l: Literal[1] | translateLiteral($l.value, $context),
+    p: meta::pure::metamodel::type::Any[1] | if($p->instanceOf(String) || $p->instanceOf(Number) || $p->instanceOf(Boolean) || $p->instanceOf(Date) || $p->instanceOf(Enum),
+        | ok(literal($p)),
+        | ^Res<PExpr>(diagnostics = diagnostic('UNSUPPORTED_LITERAL', Severity.ERROR, $context.setId, $context.property, 'Unsupported literal value of type ' + $p->type()->elementToPath()))
+      )
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::translate(element: RelationalOperationElement[1], bindings: AliasBinding[*], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  $element->match([
+    tac: TableAliasColumn[1] | $tac->translateColumn($bindings, $context),
+    l: Literal[1] | translateLiteral($l.value, $context),
+    ll: LiteralList[1] | let values = $ll.values->map(v | translateLiteral($v.value, $context));
+                          if($values->exists(v | !$v->isOk()),
+                            | ^Res<PExpr>(diagnostics = $values.diagnostics),
+                            | ok(collectionOf($values.value))
+                          );,
+    d: DynaFunction[1] | $d->negatedEquality()->translateDynaFunction($bindings, $context),
+    w: RelationalOperationElementWithJoin[1] | ^Res<PExpr>(diagnostics = diagnostic('UNSUPPORTED_NESTED_JOIN', Severity.ERROR, $context.setId, $context.property, 'A join nested inside an expression cannot be converted')),
+    o: RelationalOperationElement[1] | ^Res<PExpr>(diagnostics = diagnostic('UNSUPPORTED_ELEMENT', Severity.ERROR, $context.setId, $context.property, 'Unsupported relational element ' + $o->type()->elementToPath()))
+  ]);
+}
+
+// !(a == b) renders as a null-safe "is distinct from", so not(equal(a, b)) takes the notEqual translation instead.
+function meta::relational::transform::toRelationMapping::negatedEquality(d: DynaFunction[1]):DynaFunction[1]
+{
+  if($d.name == 'not' && $d.parameters->size() == 1 && $d.parameters->toOne()->instanceOf(DynaFunction) && $d.parameters->toOne()->cast(@DynaFunction).name == 'equal',
+    | ^DynaFunction(name = 'notEqual', parameters = $d.parameters->toOne()->cast(@DynaFunction).parameters),
+    | $d
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::translateDynaFunction(d: DynaFunction[1], bindings: AliasBinding[*], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  let args = $d.parameters->map(p | $p->translate($bindings, $context));
+  if($args->exists(a | !$a->isOk()),
+    | ^Res<PExpr>(diagnostics = $args.diagnostics),
+    | let values = $args.value;
+      let translated = translateDyna($d.name, $values);
+      if($translated->isEmpty(),
+        | ^Res<PExpr>(diagnostics = $args.diagnostics->concatenate(diagnostic('UNSUPPORTED_DYNA_FUNCTION', Severity.ERROR, $context.setId, $context.property, 'No Pure equivalent for ' + $d.name + '/' + $values->size()->toString()))),
+        | let risk = semanticRisk($d.name);
+          ^Res<PExpr>(
+            value = $translated,
+            diagnostics = $args.diagnostics->concatenate($risk->map(r | diagnostic('SEMANTIC_CHANGE', riskSeverity($context.mode), $context.setId, $context.property, $d.name + ': ' + $r)))
+          );
+      );
+  );
+}
+
+// A view column's declared type is a placeholder; its expression carries the real type.
+function meta::relational::transform::toRelationMapping::viewColumnType(view: View[1], columnName: String[1], context: TranslationContext[1]):Type[0..1]
+{
+  $view.columnMappings->filter(m | $m.columnName == $columnName)->first()->map(m |
+    let aggregate = $m.relationalOperationElement->aggregateFunction();
+    if($aggregate.first == 'count',
+      | Integer,
+      | let typed = $aggregate.second->defaultIfEmpty($m.relationalOperationElement)->toOne()
+          ->translateWithJoins($view.mainTableAlias.relationalElement->cast(@NamedRelation), $context.setId, $columnName, $context, 'x');
+        $typed.value.type->filter(t | $t != Any && $t != Nil)->first();
+    );
+  )->first();
+}
+
+function meta::relational::transform::toRelationMapping::columnPureType(column: Column[1], context: TranslationContext[1]):Type[1]
+{
+  $column.owner->match([v: View[1] | $v->viewColumnType($column.name, $context), r: Relation[0..1] | []])->defaultIfEmpty(pureType($column.type))->toOne();
+}

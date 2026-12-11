@@ -6107,7 +6107,8 @@ function meta::relational::functions::pureToSqlQuery::processRelationFunctionCla
   let newCursor = ^SelectWithCursor(select=^SelectSQLQuery(), milestoningContext=$milestoningContext);
   let newState = defaultState($state.mapping, $state.inScopeVars, $state.idToClassMapping);
   let cursor = $relationExpression->processValueSpecification([], $newCursor, $vars, $newState, $joinType, $nodeId, ^List<ColumnGroup>(), $context, $extensions)->toOne()->cast(@SelectWithCursor);
-  let newSelect = $cursor.select->moveSelectQueryToSubSelect($cursor.currentTreeNode, [], $nodeId, $context, $extensions);
+  // Property and primary-key columns are resolved against the nested select by their relation column names, so it must keep them rather than the source column names.
+  let newSelect = $cursor.select->moveSelectQueryToSubSelect($cursor.currentTreeNode, [], $nodeId, true, $context, $extensions);
   ^$cursor(select = $newSelect, currentTreeNode = $newSelect.data);
 }
 
@@ -9881,7 +9882,18 @@ function <<access.private>> meta::relational::functions::pureToSqlQuery::renameA
   $a.relationalElement->match([t:TableAliasColumn[1] | ^$a(name=$t.column.name), o:Any[1] | $a]);
 }
 
+// With keepDistinctAliasNames, an alias that names the column differently from its source column keeps its name (renaming it would make the column unreachable by that name)
+function <<access.private>> meta::relational::functions::pureToSqlQuery::renameAliasToSourceColumn(a:Alias[1], keepDistinctAliasNames:Boolean[1]):Alias[1]
+{
+  $a.relationalElement->match([t:TableAliasColumn[1] | if($keepDistinctAliasNames && !$a.name->quoteSafeEqual($t.column.name), | $a, | ^$a(name=$t.column.name)), o:Any[1] | $a]);
+}
+
 function meta::relational::functions::pureToSqlQuery::moveSelectQueryToSubSelect(select:SelectSQLQuery[1], currentTreeNode:RelationalTreeNode[0..1], extraColumns : TableAliasColumn[*], nodeId:String[1], context:DebugContext[1], extensions:Extension[*]):SelectSQLQuery[1]
+{
+    moveSelectQueryToSubSelect($select, $currentTreeNode, $extraColumns, $nodeId, false, $context, $extensions);
+}
+
+function meta::relational::functions::pureToSqlQuery::moveSelectQueryToSubSelect(select:SelectSQLQuery[1], currentTreeNode:RelationalTreeNode[0..1], extraColumns : TableAliasColumn[*], nodeId:String[1], keepAliasNames:Boolean[1], context:DebugContext[1], extensions:Extension[*]):SelectSQLQuery[1]
 {
     print(if(!$context.debug, |'',
             | $context.space+ 'Query Before Move To Sub Select:' + $select->meta::relational::functions::sqlQueryToString::processOperation(meta::relational::runtime::DatabaseType.DebugPrint, $extensions)+'\n'));
@@ -9893,7 +9905,7 @@ function meta::relational::functions::pureToSqlQuery::moveSelectQueryToSubSelect
    //if size is one then we're moving to subquery while processing one side of a filter e.g col_a = 1
     let reprocessedFilteringOperation = if($select.filteringOperation->size()==1,|$select.filteringOperation->filter(f|!$f->instanceOf(Literal)),|$select.filteringOperation)->concatenate($select.extraFilteringOperation)->concatenate($select.savedFilteringOperation.second)->andFilters($extensions)->map(f|$f->reprocessAliases($val));
     // Group-by aliases are rendered by name, so they must follow the same renaming as the select columns they mirror.
-    let reprocessedGroupBys = $select.groupBy->map(t|$t->reprocessAliases($val))->map(g|$g->match([a:Alias[1]|$a->renameAliasToSourceColumn(), o:RelationalOperationElement[1]|$o]));
+    let reprocessedGroupBys = $select.groupBy->map(t|$t->reprocessAliases($val))->map(g|$g->match([a:Alias[1]|$a->renameAliasToSourceColumn($keepAliasNames), o:RelationalOperationElement[1]|$o]));
 
     let child = if ($select.data->map(x|$x->children())->isEmpty(), | [], | $select.data->map(x|$x->children())->map(child | let reprocessedJoin = $child.join->reprocessJoin($val, []);
                                                                                                   ^$child(join=$reprocessedJoin);
@@ -9902,7 +9914,7 @@ function meta::relational::functions::pureToSqlQuery::moveSelectQueryToSubSelect
     let cols = $select.columns->concatenate($extraColumns)->reprocessAliases($val);
     let reprocessedColumns = $cols->map(e|let res = $e->match([
                                                        t:TableAliasColumn[1] | ^Alias(name=$t.column.name, relationalElement=$t),
-                                                       a:Alias[1] | $a->renameAliasToSourceColumn(),
+                                                       a:Alias[1] | $a->renameAliasToSourceColumn($keepAliasNames),
                                                        a:RelationalOperationElement[1] | ^Alias(name='col'+$cols->indexOf($e)->toString(), relationalElement=$a)
                                                     ]);
                                           pair($e, $res);

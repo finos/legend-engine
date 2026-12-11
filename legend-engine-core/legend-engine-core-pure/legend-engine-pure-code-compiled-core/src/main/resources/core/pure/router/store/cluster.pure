@@ -537,7 +537,7 @@ function meta::pure::router::clustering::storeContractForSetImplementation(setIm
          let store = $storeContract.resolveStoreFromSetImplementation->toOne()->eval($i);
          pair($storeContract, $mapping->resolveStore($store));,
       o: meta::pure::mapping::OperationSetImplementation[1]|
-         let roots = $o->resolveInstanceSetImplementations();
+         let roots = $o->resolveInstanceSetImplementations()->map(r | $r->meta::pure::router::store::routing::potentiallyRouteRelationFunctionSet($mapping, $extensions));
          let resolvedPairs = $roots->map(r|$r->storeContractForSetImplementation($mapping, $extensions));
          let storeContract = $resolvedPairs.first->removeDuplicatesBy(x|$x.id)->toOne();
          let store = $resolvedPairs.second->removeDuplicatesBy(x|$x->elementToPath())->toOne();

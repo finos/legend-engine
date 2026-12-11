@@ -1,0 +1,1076 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::metamodel::relation::*;
+import meta::relational::tests::transform::toRelationMapping::*;
+
+function meta::relational::tests::transform::toRelationMapping::runSorted<T>(f: FunctionDefinition<{->Relation<T>[1]}>[1], m: meta::pure::mapping::Mapping[1]):String[1]
+{
+  let result = execute($f, $m, r2rRuntime(), meta::relational::extension::relationalExtensions()).values->toOne()->cast(@Relation<T>);
+  let columnNames = $f->functionReturnType().typeArguments->at(0).rawType->toOne()->cast(@RelationType<Any>).columns.name;
+  $result->sort($columnNames->map(n | ascending(^ColSpec<T>(name = $n))))->toString();
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSimpleColumnsProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName, age, nickName
+      Alice, Smith, 34, Al
+      Bob, Jones, 17, TDSNull
+      Carol, Smith, 45, Caz
+      Dave, Brown, 22, TDSNull
+      Eve, Davis, 51, Evie
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age, nickName: x | $x.nickName]), SimpleColumnsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSimpleColumnsFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, age
+      Alice, 34
+      Carol, 45
+      Eve, 51
+    #->toString(),
+    runSorted(|Person.all()->filter(x | $x.age > 30)->project(~[firstName: x | $x.firstName, age: x | $x.age]), SimpleColumnsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      fullName, upperName, ageInMonths, ageNextYear, surnameGroup, isSmith
+      Alice Smith, ALICE, 408, 35, A, true
+      Bob Jones, BOB, 204, 18, B, false
+      Carol Smith, CAROL, 540, 46, A, true
+      Dave Brown, DAVE, 264, 23, B, false
+      Eve Davis, EVE, 612, 52, B, false
+    #->toString(),
+    runSorted(|PersonDerived.all()->project(~[fullName: x | $x.fullName, upperName: x | $x.upperName, ageInMonths: x | $x.ageInMonths, ageNextYear: x | $x.ageNextYear, surnameGroup: x | $x.surnameGroup, isSmith: x | $x.isSmith]), DynaFunctionsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsNestedConcat():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      sortName
+      Brown/Dave
+      Davis/Eve
+      Jones/Bob
+      Smith/Alice
+      Smith/Carol
+    #->toString(),
+    runSorted(|PersonDerived.all()->project(~[sortName: x | $x.sortName]), DynaFunctionsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsFilterOnDerivedProperties():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      fullName
+      Carol Smith
+    #->toString(),
+    runSorted(|PersonDerived.all()->filter(x | $x.isSmith && ($x.ageNextYear > 40))->project(~[fullName: x | $x.fullName]), DynaFunctionsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testDynaFunctionsMultiBranchCase():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      fullName, ageBand, ageExtreme
+      Alice Smith, adult, TDSNull
+      Bob Jones, minor, minor
+      Carol Smith, senior, TDSNull
+      Dave Brown, adult, TDSNull
+      Eve Davis, senior, senior
+    #->toString(),
+    runSorted(|PersonDerived.all()->project(~[fullName: x | $x.fullName, ageBand: x | $x.ageBand, ageExtreme: x | $x.ageExtreme]), DynaFunctionsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testFilterProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, age
+      Alice, 34
+      Carol, 45
+      Dave, 22
+      Eve, 51
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age]), FilterMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testMultiGrainFilterProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name
+      Acme
+      Bolt
+    #->toString(),
+    runSorted(|LegalEntity.all()->project(~[name: x | $x.name]), FilterMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testFilterWithJoinProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, age
+      Alice, 34
+      Bob, 17
+      Dave, 22
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age]), FilterWithJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testFilterWithInnerJoinProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, age
+      Alice, 34
+      Bob, 17
+      Dave, 22
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, age: x | $x.age]), FilterWithInnerJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testFilterWithJoinAndQueryFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Alice
+      Dave
+    #->toString(),
+    runSorted(|Person.all()->filter(x | $x.age >= 18)->project(~[firstName: x | $x.firstName]), FilterWithJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinedPrimitiveProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, firmName, firmCity
+      Alice, Acme, London
+      Bob, Acme, London
+      Carol, Bolt, Paris
+      Dave, Core, TDSNull
+      Eve, Bolt, Paris
+    #->toString(),
+    runSorted(|PersonFirmInfo.all()->project(~[firstName: x | $x.firstName, firmName: x | $x.firmName, firmCity: x | $x.firmCity]), JoinedPrimitiveMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinedPrimitiveInnerHopProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, firmCityInner
+      Alice, London
+      Bob, London
+      Carol, Paris
+      Dave, TDSNull
+      Eve, Paris
+    #->toString(),
+    runSorted(|PersonFirmInfo.all()->project(~[firstName: x | $x.firstName, firmCityInner: x | $x.firmCityInner]), JoinedPrimitiveMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinedPrimitiveFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Carol
+      Eve
+    #->toString(),
+    runSorted(|PersonFirmInfo.all()->filter(x | $x.firmCity == 'Paris')->project(~[firstName: x | $x.firstName]), JoinedPrimitiveMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinInExpressionProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, isCorp, hasFirmAddress, cityOrFirm, nickNameOrFirm, firmLabel
+      Alice, true, true, London, Al, n/a
+      Bob, true, true, London, Acme, n/a
+      Carol, false, true, Paris, Caz, Bolt
+      Dave, true, false, Core, Core, TDSNull
+      Eve, false, true, Paris, Evie, Bolt
+    #->toString(),
+    runSorted(|PersonFirmFacts.all()->project(~[firstName: x | $x.firstName, isCorp: x | $x.isCorp, hasFirmAddress: x | $x.hasFirmAddress, cityOrFirm: x | $x.cityOrFirm, nickNameOrFirm: x | $x.nickNameOrFirm, firmLabel: x | $x.firmLabel]), JoinInExpressionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinInExpressionGuardedByRowCondition():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, firmWhenCorporate, firmWhenNicknamed
+      Alice, TDSNull, Acme
+      Bob, TDSNull, TDSNull
+      Carol, Bolt, TDSNull
+      Dave, TDSNull, TDSNull
+      Eve, Bolt, TDSNull
+    #->toString(),
+    runSorted(|PersonFirmFacts.all()->project(~[firstName: x | $x.firstName, firmWhenCorporate: x | $x.firmWhenCorporate, firmWhenNicknamed: x | $x.firmWhenNicknamed]), JoinInExpressionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinInExpressionFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Alice
+      Bob
+    #->toString(),
+    runSorted(|PersonFirmFacts.all()->filter(x | $x.isCorp && $x.hasFirmAddress)->project(~[firstName: x | $x.firstName]), JoinInExpressionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testToManyPrimitiveProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      legalName, employeeName
+      Acme, Alice
+      Acme, Bob
+      Bolt, Carol
+      Bolt, Eve
+      Core, Dave
+      Dyno, TDSNull
+    #->toString(),
+    runSorted(|FirmEmployees.all()->project(~[legalName: x | $x.legalName, employeeName: x | $x.employeeNames]), ToManyPrimitiveMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEmbeddedProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, city, country
+      Alice, 5 Oak Rd, London, UK
+      Bob, 7 Elm St, London, UK
+      Carol, 9 Pine Ave, Paris, FR
+      Dave, 3 Ash Ln, Berlin, DE
+      Eve, 1 Birch Rd, Paris, FR
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city, country: x | $x.address.country.name]), EmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEmbeddedFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Carol
+      Eve
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->filter(x | $x.address.country.name == 'FR')->project(~[firstName: x | $x.firstName]), EmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInlineEmbeddedProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, city
+      Alice, 5 Oak Rd, London
+      Bob, 7 Elm St, London
+      Carol, 9 Pine Ave, Paris
+      Dave, 3 Ash Ln, Berlin
+      Eve, 1 Birch Rd, Paris
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city]), InlineEmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInlineEmbeddedTargetSetProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      street, city
+      1 Birch Rd, Paris
+      3 Ash Ln, Berlin
+      5 Oak Rd, London
+      7 Elm St, London
+      9 Pine Ave, Paris
+    #->toString(),
+    runSorted(|Address.all()->project(~[street: x | $x.street, city: x | $x.city]), InlineEmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testOtherwiseEmbeddedProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, legalName, firmType
+      Alice, Acme, CORP
+      Bob, Acme, CORP
+      Carol, Bolt, LLC
+      Dave, Core, CORP
+      Eve, Bolt, LLC
+    #->toString(),
+    runSorted(|PersonWithFirm.all()->project(~[firstName: x | $x.firstName, legalName: x | $x.firm.legalName, firmType: x | $x.firm.firmType]), OtherwiseEmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testOtherwiseEmbeddedFilterThroughJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Carol
+      Eve
+    #->toString(),
+    runSorted(|PersonWithFirm.all()->filter(x | $x.firm.firmType == 'LLC')->project(~[firstName: x | $x.firstName]), OtherwiseEmbeddedMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEnumerationProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, employmentType
+      Alice, FULL_TIME
+      Bob, FULL_TIME
+      Carol, CONTRACT
+      Dave, INTERN
+      Eve, CONTRACT
+    #->toString(),
+    runSorted(|Worker.all()->project(~[firstName: x | $x.firstName, employmentType: x | $x.employmentType]), EnumerationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEnumerationFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Alice
+      Bob
+    #->toString(),
+    runSorted(|Worker.all()->filter(x | $x.employmentType == EmploymentType.FULL_TIME)->project(~[firstName: x | $x.firstName]), EnumerationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testLocalPropertyProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName, age
+      Alice, Smith, 34
+      Bob, Jones, 17
+      Carol, Smith, 45
+      Dave, Brown, 22
+      Eve, Davis, 51
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age]), LocalPropertyMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testPrimaryKeyProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName
+      Alice, Smith
+      Bob, Jones
+      Carol, Smith
+      Dave, Brown
+      Eve, Davis
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName]), PrimaryKeyMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testCompositePrimaryKeyProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, product, quantity
+      A1, P1, 100
+      A1, P2, 50
+      A2, P1, 75
+    #->toString(),
+    runSorted(|Position.all()->project(~[account: x | $x.account, product: x | $x.product, quantity: x | $x.quantity]), PrimaryKeyMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testGroupByProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, quantity, tradeCount
+      A1, 30, 2
+      A2, 20, 2
+      A3, -3, 1
+    #->toString(),
+    runSorted(|AccountSummary.all()->project(~[account: x | $x.account, quantity: x | $x.quantity, tradeCount: x | $x.tradeCount]), GroupByMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testGroupByFilterOnAggregate():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account
+      A1
+      A2
+    #->toString(),
+    runSorted(|AccountSummary.all()->filter(x | $x.quantity > 0)->project(~[account: x | $x.account]), GroupByMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testDistinctProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name
+      Acme
+      Bolt
+      Core
+    #->toString(),
+    runSorted(|LegalEntity.all()->project(~[name: x | $x.name]), DistinctMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChildProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName, age, employmentCode
+      Alice, Smith, 34, FT
+      Carol, Smith, 45, C
+      Dave, Brown, 22, I
+      Eve, Davis, 51, C
+    #->toString(),
+    runSorted(|Employee.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age, employmentCode: x | $x.employmentCode]), ExtendsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsParentProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName
+      Alice, Smith
+      Carol, Smith
+      Dave, Brown
+      Eve, Davis
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName]), ExtendsMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testUnionProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, lastName, age
+      Hans, Muller, 40
+      Ines, Silva, 29
+      John, Doe, 33
+      Kate, Lee, 27
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, lastName: x | $x.lastName, age: x | $x.age]), UnionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testUnionFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Ines
+      Kate
+    #->toString(),
+    runSorted(|Person.all()->filter(x | $x.age < 30)->project(~[firstName: x | $x.firstName]), UnionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInheritanceUnionProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, name
+      1, Saloon
+      2, Coupe
+      3, Racer
+      4, BMX
+    #->toString(),
+    runSorted(|Vehicle.all()->project(~[id: x | $x.id, name: x | $x.name]), UnionMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testAssociationPersonToFirm():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, employer
+      Alice, Acme
+      Bob, Acme
+      Carol, Bolt
+      Dave, Core
+      Eve, Bolt
+    #->toString(),
+    runSorted(|Person.all()->project(~[firstName: x | $x.firstName, employer: x | $x.employer.legalName]), AssociationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testAssociationFirmToEmployees():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      legalName, employee
+      Acme, Alice
+      Acme, Bob
+      Bolt, Carol
+      Bolt, Eve
+      Core, Dave
+      Dyno, TDSNull
+    #->toString(),
+    runSorted(|Firm.all()->project(~[legalName: x | $x.legalName, employee: x | $x.employees.firstName]), AssociationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testAssociationFilterThroughNavigation():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Alice
+      Bob
+      Dave
+    #->toString(),
+    runSorted(|Person.all()->filter(x | $x.employer.firmType == 'CORP')->project(~[firstName: x | $x.firstName]), AssociationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSelfJoinParent():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, parent
+      Platform, Tech
+      Root, TDSNull
+      Sales, Root
+      Tech, Root
+    #->toString(),
+    runSorted(|OrgUnit.all()->project(~[name: x | $x.name, parent: x | $x.parent.name]), AssociationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSelfJoinChildren():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, child
+      Platform, TDSNull
+      Root, Sales
+      Root, Tech
+      Sales, TDSNull
+      Tech, Platform
+    #->toString(),
+    runSorted(|OrgUnit.all()->project(~[name: x | $x.name, child: x | $x.children.name]), AssociationMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testViewProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, totalQuantity
+      A1, 30
+      A2, 20
+    #->toString(),
+    runSorted(|AccountTotal.all()->project(~[account: x | $x.account, totalQuantity: x | $x.totalQuantity]), ViewMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testMilestoningCurrent():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name
+      Gizmo
+      Widget v2
+    #->toString(),
+    runSorted(|Product.all(%2024-01-01)->project(~[name: x | $x.name]), MilestoningMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testMilestoningHistoric():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name
+      Gadget
+      Gizmo
+      Widget
+    #->toString(),
+    runSorted(|Product.all(%2022-06-01)->project(~[name: x | $x.name]), MilestoningMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testNullableToRequiredProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, middleName
+      Alice, Ann
+      Bob, Ben
+      Carol, Cat
+      Dave, Dan
+      Eve, Eva
+    #->toString(),
+    runSorted(|PersonName.all()->project(~[firstName: x | $x.firstName, middleName: x | $x.middleName]), NullableToRequiredMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testChainedClassJoinBooks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, book
+      Alpha, One
+      Alpha, Two
+      Beta, Cross
+      Beta, TDSNull
+      Gamma, TDSNull
+    #->toString(),
+    runSorted(|BookAccount.all()->project(~[account: x | $x.name, book: x | $x.books.name]), ChainedClassJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInnerChainedClassJoinDesks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, desk
+      Alpha, Desk One
+      Beta, Desk One
+      Gamma, TDSNull
+    #->toString(),
+    runSorted(|BookAccount.all()->project(~[account: x | $x.name, desk: x | $x.desks.name]), InnerChainedClassJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInnerChainedClassJoinWithoutDesks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account
+      Gamma
+    #->toString(),
+    runSorted(|BookAccount.all()->filter(x | $x.desks->isEmpty())->project(~[account: x | $x.name]), InnerChainedClassJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInnerChainedClassJoinBooks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, book
+      Alpha, One
+      Alpha, Two
+      Beta, Cross
+      Gamma, TDSNull
+    #->toString(),
+    runSorted(|BookAccount.all()->project(~[account: x | $x.name, book: x | $x.books.name]), InnerChainedClassJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainUnionInherited():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, name, equityClass, issuerName
+      1, Alpha, A, Acme
+      2, BRAVO, B, Beta
+      4, Delta, D, TDSNull
+      5, ECHO, E, Acme
+    #->toString(),
+    runSorted(|Equity.all()->project(~[id: x | $x.id, name: x | $x.name, equityClass: x | $x.equityClass, issuerName: x | $x.issuerName]), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainUnionModelJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, amount
+      1, 100
+      1, 150
+      2, 200
+      5, 50
+    #->toString(),
+    runSorted(|Equity.all()->project(~[id: x | $x.id, amount: x | $x.holdings.amount])->filter(r | $r.amount->isNotEmpty()), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainSubTypeModelJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, amount
+      1, 100
+      1, 150
+      2, 200
+      3, 300
+      5, 50
+    #->toString(),
+    runSorted(|Instrument.all()->project(~[id: x | $x.id, amount: x | $x->subType(@Equity).holdings.amount])->filter(r | $r.amount->isNotEmpty()), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainUnionFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, name
+      2, BRAVO
+    #->toString(),
+    runSorted(|Equity.all()->filter(x | $x.holdings.amount == 200)->project(~[id: x | $x.id, name: x | $x.name]), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainLeafModelJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, issuer
+      BRAVO, Beta
+      ECHO, Acme
+    #->toString(),
+    runSorted(|PreferredEquity.all()->project(~[name: x | $x.name, issuer: x | $x.issuer.name]), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testExtendsChainInheritedChain():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, firmType
+      1, CORP
+      2, TDSNull
+      4, TDSNull
+      5, CORP
+    #->toString(),
+    runSorted(|Equity.all()->project(~[id: x | $x.id, firmType: x | $x.issuerFirmType]), ExtendsChainMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testNullKeyJoinMatchesNothing():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account
+      Gamma
+    #->toString(),
+    runSorted(|NickAccount.all()->filter(x | $x.nicks->isEmpty())->project(~[account: x | $x.name]), NullKeyJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandSourceArithmetic():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, viaAdd
+      five, fourteen
+      four, thirteen
+      one, ten
+      three, TDSNull
+      two, eleven
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, viaAdd: x | $x.viaAdd]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandTargetFunction():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, viaSubstring
+      five, TDSNull
+      four, TDSNull
+      one, ten
+      one, thirteen
+      three, TDSNull
+      two, eleven
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, viaSubstring: x | $x.viaSubstring]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandMixedAliases():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, viaMixed
+      five, thirteen
+      four, TDSNull
+      one, TDSNull
+      three, TDSNull
+      two, TDSNull
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, viaMixed: x | $x.viaMixed]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandSourceArithmeticClassJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, label
+      five, fourteen
+      four, thirteen
+      one, ten
+      three, TDSNull
+      two, eleven
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.addTarget.label]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandTargetFunctionClassJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, label
+      five, TDSNull
+      four, TDSNull
+      one, ten
+      one, thirteen
+      three, TDSNull
+      two, eleven
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.subTarget.label]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandInlineClassJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, label
+      five, fourteen
+      four, thirteen
+      one, ten
+      three, TDSNull
+      two, eleven
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.holder.addTarget.label]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSubstringPrefix():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      label, prefix
+      eleven, cd
+      fourteen, TDSNull
+      ten, ab
+      thirteen, ab
+      twelve, ef
+    #->toString(),
+    runSorted(|OperandTarget.all()->project(~[label: x | $x.label, prefix: x | $x.prefix]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEnumEntriesProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      id, kind
+      1, TDSNull
+      2, TDSNull
+      3, Other
+      4, Pending
+      5, Pad
+      6, Unknown
+    #->toString(),
+    runSorted(|EnumRow.all()->project(~[id: x | $x.id, kind: x | $x.kind]), EnumEntriesMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInlineFilterProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, city
+      Alice, 5 Oak Rd, London
+      Bob, 7 Elm St, London
+      Carol, 9 Pine Ave, Paris
+      Dave, 3 Ash Ln, Berlin
+      Eve, 1 Birch Rd, Paris
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city]), InlineFilterMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInlineFilterBothTablesProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, city
+      Alice, 5 Oak Rd, London
+      Bob, 7 Elm St, London
+      Carol, 9 Pine Ave, Paris
+      Dave, 3 Ash Ln, Berlin
+      Eve, 1 Birch Rd, Paris
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city]), InlineFilterBothTablesMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInlineFilterMainTableProject():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, city
+      Alice, 5 Oak Rd, London
+      Bob, 7 Elm St, London
+      Carol, 9 Pine Ave, Paris
+      Dave, 3 Ash Ln, Berlin
+      Eve, 1 Birch Rd, Paris
+    #->toString(),
+    runSorted(|PersonWithAddress.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, city: x | $x.address.city]), InlineFilterMainTableMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testJoinOperandNullKeyClassJoin():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      name, label
+      five, TDSNull
+      four, TDSNull
+      one, TDSNull
+      three, TDSNull
+      two, ten
+    #->toString(),
+    runSorted(|JoinOperand.all()->project(~[name: x | $x.name, label: x | $x.plainTarget.label]), JoinOperandMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSubclassTargetEmployer():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, employer
+      Alice, Acme
+      Bob, Acme
+      Carol, TDSNull
+      Dave, Core
+      Eve, TDSNull
+    #->toString(),
+    runSorted(|PersonEmployer.all()->project(~[firstName: x | $x.firstName, employer: x | $x.employer.legalName]), SubclassTargetMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testSubclassTargetNoEmployer():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Carol
+      Eve
+    #->toString(),
+    runSorted(|PersonEmployer.all()->filter(x | $x.employer->isEmpty())->project(~[firstName: x | $x.firstName]), SubclassTargetMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testEmbeddedJoinFirm():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, street, firm
+      Alice, 5 Oak Rd, Acme
+      Bob, 7 Elm St, Acme
+      Carol, 9 Pine Ave, Bolt
+      Dave, 3 Ash Ln, Core
+      Eve, 1 Birch Rd, Bolt
+    #->toString(),
+    runSorted(|PersonProfile.all()->project(~[firstName: x | $x.firstName, street: x | $x.address.street, firm: x | $x.address.firm.legalName]), EmbeddedJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testNestedEmbeddedJoinFirm():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName, country, firm
+      Alice, UK, Acme
+      Bob, UK, Acme
+      Carol, FR, Bolt
+      Dave, DE, Core
+      Eve, FR, Bolt
+    #->toString(),
+    runSorted(|PersonNested.all()->project(~[firstName: x | $x.firstName, country: x | $x.address.country.name, firm: x | $x.address.country.firm.legalName]), NestedEmbeddedJoinMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testNotEqualNullableFilter():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      firstName
+      Carol
+      Eve
+    #->toString(),
+    runSorted(|PersonNickChecks.all()->filter(x | $x.nickNotAl == true)->project(~[firstName: x | $x.firstName]), NotEqualNullableMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInnerKeyNameDesks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, desk
+      Beta, Desk One
+      Beta, TDSNull
+    #->toString(),
+    runSorted(|BookAccountDesks.all()->filter(x | $x.name == 'Beta')->project(~[account: x | $x.name, desk: x | $x.desks.name]), InnerKeyNameMapping)
+  );
+}
+
+function <<test.Test, test.AlloyOnly>> meta::relational::tests::transform::toRelationMapping::testInnerKeyNameInnerDesks():Boolean[1]
+{
+  assertEquals(
+    #TDS
+      account, innerDesk
+      Beta, Desk One
+    #->toString(),
+    runSorted(|BookAccountDesks.all()->filter(x | $x.name == 'Beta')->project(~[account: x | $x.name, innerDesk: x | $x.innerDesks.name]), InnerKeyNameMapping)
+  );
+}
