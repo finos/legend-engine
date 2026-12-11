@@ -1,0 +1,112 @@
+###Pure
+Class model::Person
+{
+  firstName: String[1];
+  lastName: String[1];
+}
+
+###Relational
+Database model::PersonDb
+(
+  Table PersonTable
+  (
+    id INTEGER PRIMARY KEY,
+    firstName VARCHAR(200),
+    lastName VARCHAR(200)
+  )
+)
+
+###Mapping
+Mapping model::PersonMapping
+(
+  model::Person: Relational
+  {
+    ~mainTable [model::PersonDb]PersonTable
+    firstName: [model::PersonDb]PersonTable.firstName,
+    lastName: [model::PersonDb]PersonTable.lastName
+  }
+)
+
+###Connection
+RelationalDatabaseConnection model::PersonConnection
+{
+  store: model::PersonDb;
+  type: H2;
+  specification: LocalH2{};
+  auth: DefaultH2;
+}
+
+###Runtime
+Runtime model::PersonRuntime
+{
+  mappings:
+  [
+    model::PersonMapping
+  ];
+  connections:
+  [
+    model::PersonDb:
+    [
+      connection_1: model::PersonConnection
+    ]
+  ];
+}
+
+###Service
+Service model::SingleService
+{
+  pattern: '/person/single';
+  documentation: 'person';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |model::Person.all()->project([x|$x.lastName], ['Last Name']);
+    mapping: model::PersonMapping;
+    runtime: model::PersonRuntime;
+  }
+}
+
+Service model::DefaultKeyService
+{
+  pattern: '/person/defaultKey';
+  documentation: 'person';
+  autoActivateUpdates: true;
+  execution: Multi
+  {
+    query: |model::Person.all()->project([x|$x.lastName], ['Last Name']);
+    key: 'env';
+    defaultKey: 'lake';
+    executions['lake']:
+    {
+      mapping: model::PersonMapping;
+      runtime: model::PersonRuntime;
+    }
+    executions['lakehouse']:
+    {
+      mapping: model::PersonMapping;
+      runtime: model::PersonRuntime;
+    }
+  }
+}
+
+Service model::MultiService
+{
+  pattern: '/person/multi';
+  documentation: 'person';
+  autoActivateUpdates: true;
+  execution: Multi
+  {
+    query: |model::Person.all()->project([x|$x.lastName], ['Last Name']);
+    key: 'env';
+    executions['lake']:
+    {
+      mapping: model::PersonMapping;
+      runtime: model::PersonRuntime;
+    }
+    executions['lakehouse']:
+    {
+      mapping: model::PersonMapping;
+      runtime: model::PersonRuntime;
+    }
+  }
+}

@@ -67,8 +67,11 @@ public class RelationalMiddleTierPlanExecutionAuthorizer implements PlanExecutio
         else
         {
             CompositeExecutionPlan compositeExecutionPlan = (CompositeExecutionPlan) executionPlan;
-            SingleExecutionPlan singleExecutionPlan = compositeExecutionPlan.executionPlans.get(compositeExecutionPlan.executionKeyName);
-            return evaluateSingleExecutionPlan(identity, singleExecutionPlan, authorizationInput);
+            if (compositeExecutionPlan.defaultKey == null)
+            {
+                throw new IllegalArgumentException("Cannot authorize a composite execution plan without a default key: authorize the single execution plan selected by '" + compositeExecutionPlan.executionKeyName + "'");
+            }
+            return evaluateSingleExecutionPlan(identity, compositeExecutionPlan.executionPlans.get(compositeExecutionPlan.defaultKey), authorizationInput);
         }
     }
 
@@ -251,8 +254,11 @@ public class RelationalMiddleTierPlanExecutionAuthorizer implements PlanExecutio
         else if (executionPlan instanceof CompositeExecutionPlan)
         {
             CompositeExecutionPlan compositeExecutionPlan = (CompositeExecutionPlan) executionPlan;
-            SingleExecutionPlan singleExecutionPlan = compositeExecutionPlan.executionPlans.get(compositeExecutionPlan.executionKeyName);
-            return this.isMiddleTierPlanImpl(singleExecutionPlan);
+            if (compositeExecutionPlan.defaultKey == null)
+            {
+                return compositeExecutionPlan.executionPlans.values().stream().anyMatch(this::isMiddleTierPlanImpl);
+            }
+            return this.isMiddleTierPlanImpl(compositeExecutionPlan.executionPlans.get(compositeExecutionPlan.defaultKey));
         }
         else
         {

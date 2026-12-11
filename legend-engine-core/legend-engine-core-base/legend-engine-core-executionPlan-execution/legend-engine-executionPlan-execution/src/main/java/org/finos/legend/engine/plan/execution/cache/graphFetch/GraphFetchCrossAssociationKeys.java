@@ -118,7 +118,13 @@ public class GraphFetchCrossAssociationKeys
         if (plan instanceof CompositeExecutionPlan)
         {
             CompositeExecutionPlan compositeExecutionPlan = (CompositeExecutionPlan) plan;
-            return compositeExecutionPlan.executionPlans.entrySet().stream().flatMap(e -> graphFetchCrossAssociationKeysForSingleExecutionPlan(e.getValue(), e.getKey()).stream()).collect(Collectors.toList());
+            List<GraphFetchCrossAssociationKeys> keys = compositeExecutionPlan.executionPlans.entrySet().stream().flatMap(e -> graphFetchCrossAssociationKeysForSingleExecutionPlan(e.getValue(), e.getKey()).stream()).collect(Collectors.toCollection(Lists.mutable::empty));
+            SingleExecutionPlan defaultPlan = (compositeExecutionPlan.defaultKey == null) ? null : compositeExecutionPlan.executionPlans.get(compositeExecutionPlan.defaultKey);
+            if ((defaultPlan != null) && !compositeExecutionPlan.executionPlans.containsKey(DEFAULT_PLAN_IDENTIFIER))
+            {
+                keys.addAll(graphFetchCrossAssociationKeysForSingleExecutionPlan(defaultPlan, DEFAULT_PLAN_IDENTIFIER));
+            }
+            return keys;
         }
         else if (plan instanceof SingleExecutionPlan)
         {

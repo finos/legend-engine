@@ -4160,4 +4160,184 @@ public class TestServiceCompilationFromGrammar extends TestCompilationFromGramma
                 "  ]\n" +
                 "}\n");
     }
+
+    private static final String DEFAULT_KEY_RESOURCE = "Class test::class\n" +
+            "{\n" +
+            "  prop1 : Integer[0..1];\n" +
+            "}\n" +
+            "###Mapping\n" +
+            "Mapping test::mapping\n" +
+            "(\n" +
+            ")\n" +
+            "###Connection\n" +
+            "JsonModelConnection test::connection\n" +
+            "{\n" +
+            "  class : test::class;" +
+            "  url : 'asd';\n" +
+            "}\n" +
+            "###Runtime\n" +
+            "Runtime test::runtime\n" +
+            "{\n" +
+            " mappings: [test::mapping];\n" +
+            "}\n";
+
+    private static final String NAMED_KEY_QUERY = "{asOf: StrictDate[1], minValue: Integer[1]|test::class.all()->filter(x|$x.prop1 >= $minValue)->project([col(p|$p.prop1, 'prop1')])}";
+
+    private static String defaultKeyService(String pattern, String keyLine, String defaultKeyLine)
+    {
+        String query = pattern.contains("{") ? "{asOf: StrictDate[1]|test::class.all()->filter(x|$x.prop1 > 0)}" : NAMED_KEY_QUERY;
+        return defaultKeyService(pattern, query, keyLine, defaultKeyLine, "");
+    }
+
+    private static String defaultKeyService(String pattern, String query, String keyLine, String defaultKeyLine, String extra)
+    {
+        return DEFAULT_KEY_RESOURCE +
+                "###Service\n" +
+                "Service test::Service\n" +
+                "{\n" +
+                "  pattern: '" + pattern + "';\n" +
+                "  title: 'test';\n" +
+                "  owners: ['ownerName'];\n" +
+                "  documentation: 'test';\n" +
+                "  autoActivateUpdates: true;\n" +
+                "  execution: Multi\n" +
+                "  {\n" +
+                "    query: " + query + ";\n" +
+                keyLine +
+                defaultKeyLine +
+                "    executions['first']:\n" +
+                "    {\n" +
+                "      mapping: test::mapping;\n" +
+                "      runtime: test::runtime;\n" +
+                "    }\n" +
+                "    executions['second']:\n" +
+                "    {\n" +
+                "      mapping: test::mapping;\n" +
+                "      runtime: test::runtime;\n" +
+                "    }\n" +
+                "  }\n" +
+                extra +
+                "}\n";
+    }
+
+    private static String postValidation(String... params)
+    {
+        return "  postValidations:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      description: 'A good description of the validation';\n" +
+                "      params: [" + String.join(", ", params) + "];\n" +
+                "      assertions: [\n" +
+                "          testAssert: tds: TabularDataSet[1]|$tds->meta::legend::service::validation::assertTabularDataSetEmpty('Expected no rows');\n" +
+                "      ];\n" +
+                "    }\n" +
+                "  ]\n";
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKey()
+    {
+        test(defaultKeyService("url/myUrl/", "    key: 'executionKey';\n", "    defaultKey: 'first';\n"));
+        test(defaultKeyService("url/myUrl/", "    key: 'executionKey';\n", "    defaultKey: 'other';\n"), "COMPILATION error at [27:14-42:3]: Service multi execution 'defaultKey' 'other' does not match any execution key. Available keys are: first, second");
+        test(defaultKeyService("url/myUrl/{env}", "    key: 'env';\n", "    defaultKey: 'first';\n"), "COMPILATION error at [27:14-42:3]: Service multi execution 'defaultKey' cannot be used when the execution key 'env' is a path variable of the service pattern");
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKeyRejectsKeyThatIsAlsoAQueryParameter()
+    {
+        test(defaultKeyService("url/myUrl/", "{executionKey: String[1], minValue: Integer[1]|test::class.all()->filter(x|$x.prop1 >= $minValue)}", "    key: 'executionKey';\n", "    defaultKey: 'first';\n", ""),
+                "COMPILATION error at [27:14-42:3]: Service multi execution 'defaultKey' cannot be used when the execution key 'executionKey' is also a parameter of the query");
+        test(defaultKeyService("url/myUrl/", "{executionKey: String[1], minValue: Integer[1]|test::class.all()->filter(x|$x.prop1 >= $minValue)}", "    key: 'executionKey';\n", "", ""));
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKeyIsRefusedForAnExecutionEnvironment()
+    {
+        test(DEFAULT_KEY_RESOURCE +
+                "###Service\n" +
+                "Service test::Service\n" +
+                "{\n" +
+                "  pattern: 'url/myUrl/{env}';\n" +
+                "  title: 'test';\n" +
+                "  owners: ['ownerName'];\n" +
+                "  documentation: 'test';\n" +
+                "  autoActivateUpdates: true;\n" +
+                "  execution: Multi\n" +
+                "  {\n" +
+                "    query: {env: String[1]|test::class.all()->from(test::executionEnvironment->get($env, 'abc'))};\n" +
+                "    defaultKey: 'UAT';\n" +
+                "  }\n" +
+                "}\n" +
+                "ExecutionEnvironment test::executionEnvironment\n" +
+                "{\n" +
+                "  executions:\n" +
+                "  [\n" +
+                "    UAT:\n" +
+                "    [\n" +
+                "      abc:\n" +
+                "      {\n" +
+                "        mapping: test::mapping;\n" +
+                "        runtime: test::runtime;\n" +
+                "      }\n" +
+                "    ]\n" +
+                "  ];\n" +
+                "}\n", "COMPILATION error at [27:14-31:3]: Service multi execution 'defaultKey' is not supported for an execution environment");
+    }
+
+    private static final String DEFAULT_KEY_LINE = "    defaultKey: 'first';\n";
+    private static final String KEY_LINE = "    key: 'executionKey';\n";
+
+    @Test
+    public void testMultiExecutionDefaultKeyPostValidationMayOmitOrGiveTheKey()
+    {
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|1")));
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|1", "|'first'")));
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKeyPostValidationWithTooFewParametersFails()
+    {
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01")),
+                " at [20:1-53:1]: Error in 'test::Service': Post validation parameter count '1' does not match with service parameter count '3' (or '2' without the execution key)");
+    }
+
+    @Test
+    public void testMultiExecutionPostValidationWithoutDefaultKeyRequiresTheKey()
+    {
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, "", postValidation("|%2024-01-01", "|1")),
+                " at [20:1-52:1]: Error in 'test::Service': Post validation parameter count '2' does not match with service parameter count '3'");
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, "", postValidation("|%2024-01-01", "|1", "|'first'")));
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKeyRejectsKeyThatIsARegexGroupOfThePattern()
+    {
+        test(defaultKeyService("url/myUrl/(?<executionKey>[a-z]+)", NAMED_KEY_QUERY, KEY_LINE, DEFAULT_KEY_LINE, ""),
+                "COMPILATION error at [27:14-42:3]: Service multi execution 'defaultKey' cannot be used when the execution key 'executionKey' is a path variable of the service pattern");
+    }
+
+    private static final String STRING_LAST_QUERY = "{asOf: StrictDate[1], region: String[1]|test::class.all()->filter(x|$x.prop1 > 0)->project([col(p|$p.prop1, 'prop1')])}";
+
+    @Test
+    public void testMultiExecutionDefaultKeyPostValidationRejectsAKeyThatCouldBeTheLastQueryParameter()
+    {
+        test(defaultKeyService("url/myUrl/", STRING_LAST_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|'second'")),
+                " at [20:1-53:1]: Error in 'test::Service': Post validation parameter 'second' could be the query parameter 'region' or the execution key; pass all 2 query parameters followed by the execution key");
+    }
+
+    @Test
+    public void testMultiExecutionDefaultKeyPostValidationAcceptsUnambiguousParameters()
+    {
+        test(defaultKeyService("url/myUrl/", STRING_LAST_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|'EMEA'")));
+        test(defaultKeyService("url/myUrl/", STRING_LAST_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|'second'", "|'second'")));
+        test(defaultKeyService("url/myUrl/", NAMED_KEY_QUERY, KEY_LINE, DEFAULT_KEY_LINE, postValidation("|%2024-01-01", "|1")));
+    }
+
+    @Test
+    public void testMultiExecutionWithoutDefaultKeyPostValidationKeepsTakingTheKeyLast()
+    {
+        test(defaultKeyService("url/myUrl/", STRING_LAST_QUERY, KEY_LINE, "", postValidation("|%2024-01-01", "|'second'", "|'second'")));
+        test(defaultKeyService("url/myUrl/", STRING_LAST_QUERY, KEY_LINE, "", postValidation("|%2024-01-01", "|'second'")),
+                " at [20:1-52:1]: Error in 'test::Service': Post validation parameter count '2' does not match with service parameter count '3'");
+    }
 }

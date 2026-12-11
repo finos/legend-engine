@@ -27,6 +27,7 @@ SERVICE_EXECUTION:                  'execution';
 SERVICE_EXECUTION_EXECUTIONS:       'executions';
 SERVICE_FUNCTION:                   'query';
 SERVICE_EXECUTION_KEY:              'key';
+SERVICE_EXECUTION_DEFAULT_KEY:      'defaultKey';
 SERVICE_MAPPING:                    'mapping';
 SERVICE_RUNTIME:                    'runtime';
 SERVICE_COMPONENT_BINDING:          'binding';

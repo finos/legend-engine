@@ -37,6 +37,9 @@ Class meta::external::function::description::openapi::transformation::fromPure::
   tags: String[*];
   urlPattern: String[1];
   paramsExample: Map<String, String>[1];
+  executionKeyName: String[0..1];
+  executionKeys: String[*];
+  defaultKey: String[0..1];
 }
 
 Class meta::external::function::description::openapi::transformation::fromPure::OpenAPISchemaConfig extends GenerationConfiguration
@@ -81,13 +84,17 @@ function <<ServiceSpecGeneration.OpenAPI>> meta::external::function::description
 
 function <<ServiceSpecGeneration.OpenAPI>> meta::external::function::description::openapi::transformation::fromPure::serviceToOpenApi(service: Service[1], elements: PackageableElement[*], server: Server[1], extensions: meta::pure::extension::Extension[*]):String[1]
 {
+  let multi = $service.execution->filter(e | $e->instanceOf(PureMultiExecution))->cast(@PureMultiExecution)->filter(m | $m.defaultKey->isNotEmpty())->first();
   ^FunctionInfo(
     func = $service.execution->cast(@PureExecution).func,
     tags = 'definition',
     urlPattern = $service.pattern,
     version = '1.0.0',
     title = 'Legend API',
-    paramsExample = ^Map<String,String>()
+    paramsExample = ^Map<String,String>(),
+    executionKeyName = $multi.executionKey,
+    executionKeys = $multi.executionParameters.key,
+    defaultKey = $multi.defaultKey
   )->meta::external::function::description::openapi::transformation::fromPure::funcInfoToOpenApi($elements, $server, $extensions)
   ->asString()->makeString()->replace('\\/','/');
 }
@@ -118,7 +125,7 @@ function <<access.private>> meta::external::function::description::openapi::tran
                                             ^PathItem(
                                                       get=^Operation(
                                                       tags=$fi.tags,
-                                                      parameters = $func->buildParameterSchema($paramsExample),
+                                                      parameters = $func->buildParameterSchema($paramsExample)->concatenate($fi->buildExecutionKeyParameter()),
                                                       responses = $responseSchema
                                                       ),
                                                       post=^Operation(
@@ -230,6 +237,20 @@ function <<access.private>> meta::external::function::description::openapi::tran
   ->map(t|$t->scanClass([]))
   ->removeDuplicates(cmpGenericType_GenericType_1__GenericType_1__Boolean_1_)
   ->sortBy(a|$a.rawType.name->toOne());
+}
+
+function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::buildExecutionKeyParameter(fi:FunctionInfo[1]):Parameter[0..1]
+{
+  if($fi.defaultKey->isEmpty(),
+     | [],
+     | ^Parameter(
+         name = $fi.executionKeyName->toOne(),
+         in = In.query,
+         required = false,
+         description = 'Execution to run. Defaults to ' + $fi.defaultKey->toOne() + ' when not given.',
+         schema = ^Schema(type = 'string', enum = $fi.executionKeys)
+       )
+  );
 }
 
 function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::buildParameterSchema(func:FunctionDefinition<Any>[1], paramsExample:Map<String,String>[1]):ParameterOrReference[*]

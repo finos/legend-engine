@@ -50,6 +50,7 @@ import org.finos.legend.engine.protocol.pure.m3.function.Function;
 import org.finos.legend.engine.protocol.pure.m3.multiplicity.Multiplicity;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.runtime.PackageableRuntime;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.runtime.RuntimePointer;
+import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.service.KeyedExecutionParameter;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.service.PureMultiExecution;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.service.PureSingleExecution;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.service.Service;
@@ -199,24 +200,21 @@ public class DataSpaceAnalyticsHelper
                             if (service._execution() instanceof Root_meta_legend_service_metamodel_PureSingleExecution)
                             {
                                 Root_meta_legend_service_metamodel_PureSingleExecution execution = ((Root_meta_legend_service_metamodel_PureSingleExecution) service._execution());
-                                DataSpaceServiceExecutableInfo serviceExecutableInfo = new DataSpaceServiceExecutableInfo();
-                                serviceExecutableInfo.pattern = service._pattern();
-                                serviceExecutableInfo.id = executable._id();
-                                serviceExecutableInfo.executionContextKey = executable._executionContextKey();
-                                serviceExecutableInfo.query = ((PureSingleExecution) serviceProtocol.execution).func.accept(DEPRECATED_PureGrammarComposerCore.Builder.newInstance().withRenderStyle(RenderStyle.PRETTY).build());
-                                serviceExecutableInfo.mapping = execution._mapping() == null ? null : HelperModelBuilder.getElementFullPath(execution._mapping(), pureModel.getExecutionSupport());
-                                if (serviceProtocol.execution instanceof PureSingleExecution && ((PureSingleExecution) serviceProtocol.execution).runtime instanceof RuntimePointer)
-                                {
-                                    serviceExecutableInfo.runtime = pureModel.getRuntimePath(execution._runtime());
-                                }
-                                if (buildResult)
-                                {
-                                    serviceExecutableInfo.datasets = execution._mapping() == null ? java.util.Collections.emptyList() : LazyIterate.flatCollect(entitlementServiceExtensions, extension -> extension.generateDatasetSpecifications(null, pureModel.getRuntimePath(execution._runtime()), execution._runtime(), HelperModelBuilder.getElementFullPath(execution._mapping(), pureModel.getExecutionSupport()), execution._mapping(), pureModelContextData, pureModel)).toList();
-                                }
-                                executableAnalysisResult.info = serviceExecutableInfo;
+                                boolean runtimeIsPointer = serviceProtocol.execution instanceof PureSingleExecution && ((PureSingleExecution) serviceProtocol.execution).runtime instanceof RuntimePointer;
+                                executableAnalysisResult.info = buildServiceExecutableInfo(service, executable, ((PureSingleExecution) serviceProtocol.execution).func, execution._mapping(), execution._runtime(), runtimeIsPointer, buildResult, entitlementServiceExtensions, pureModelContextData, pureModel);
                                 lambdaFunc = execution._func();
                                 mapping = execution._mapping();
                                 runtime = execution._runtime();
+                            }
+                            else if (service._execution() instanceof Root_meta_legend_service_metamodel_PureMultiExecution && ((Root_meta_legend_service_metamodel_PureMultiExecution) service._execution())._defaultKey() != null)
+                            {
+                                Root_meta_legend_service_metamodel_PureMultiExecution execution = ((Root_meta_legend_service_metamodel_PureMultiExecution) service._execution());
+                                Root_meta_legend_service_metamodel_KeyedExecutionParameter defaultExecution = execution._executionParameters().detect(p -> execution._defaultKey().equals(p._key()));
+                                KeyedExecutionParameter defaultExecutionProtocol = ListIterate.detect(((PureMultiExecution) serviceProtocol.execution).executionParameters, p -> execution._defaultKey().equals(p.key));
+                                executableAnalysisResult.info = buildServiceExecutableInfo(service, executable, ((PureMultiExecution) serviceProtocol.execution).func, defaultExecution._mapping(), defaultExecution._runtime(), defaultExecutionProtocol.runtime instanceof RuntimePointer, buildResult, entitlementServiceExtensions, pureModelContextData, pureModel);
+                                lambdaFunc = execution._func();
+                                mapping = defaultExecution._mapping();
+                                runtime = defaultExecution._runtime();
                             }
                             else if (service._execution() instanceof Root_meta_legend_service_metamodel_PureMultiExecution)
                             {
@@ -330,6 +328,25 @@ public class DataSpaceAnalyticsHelper
             });
         }
         return dataSpaceExecutionContextAnalysisResults;
+    }
+
+    private static DataSpaceServiceExecutableInfo buildServiceExecutableInfo(Root_meta_legend_service_metamodel_Service service, Root_meta_pure_metamodel_dataSpace_DataSpaceExecutable executable, LambdaFunction query, Mapping mapping, Root_meta_core_runtime_Runtime runtime, boolean runtimeIsPointer, boolean buildResult, List<EntitlementServiceExtension> entitlementServiceExtensions, PureModelContextData pureModelContextData, PureModel pureModel)
+    {
+        DataSpaceServiceExecutableInfo serviceExecutableInfo = new DataSpaceServiceExecutableInfo();
+        serviceExecutableInfo.pattern = service._pattern();
+        serviceExecutableInfo.id = executable._id();
+        serviceExecutableInfo.executionContextKey = executable._executionContextKey();
+        serviceExecutableInfo.query = query.accept(DEPRECATED_PureGrammarComposerCore.Builder.newInstance().withRenderStyle(RenderStyle.PRETTY).build());
+        serviceExecutableInfo.mapping = mapping == null ? null : HelperModelBuilder.getElementFullPath(mapping, pureModel.getExecutionSupport());
+        if (runtimeIsPointer)
+        {
+            serviceExecutableInfo.runtime = pureModel.getRuntimePath(runtime);
+        }
+        if (buildResult)
+        {
+            serviceExecutableInfo.datasets = mapping == null ? java.util.Collections.emptyList() : LazyIterate.flatCollect(entitlementServiceExtensions, extension -> extension.generateDatasetSpecifications(null, pureModel.getRuntimePath(runtime), runtime, HelperModelBuilder.getElementFullPath(mapping, pureModel.getExecutionSupport()), mapping, pureModelContextData, pureModel)).toList();
+        }
+        return serviceExecutableInfo;
     }
 
     private static MappingModelCoverageAnalysisResult buildMappingModelCoverageAnalysisResult(Root_meta_analytics_mapping_modelCoverage_MappingModelCoverageAnalysisResult mappingModelCoverageAnalysisResult, DataSpaceExecutionContextAnalysisResult excResult, PureModel pureModel, DataSpace dataSpaceProtocol, PureModelContextData pureModelContextData, String clientVersion, MutableList<PlanGeneratorExtension> generatorExtensions, List<EntitlementServiceExtension> entitlementServiceExtensions, boolean returnDataSets, boolean returnLightPMCD)

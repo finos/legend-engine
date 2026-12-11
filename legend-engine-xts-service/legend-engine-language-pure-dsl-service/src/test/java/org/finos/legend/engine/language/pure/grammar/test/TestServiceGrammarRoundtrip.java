@@ -2284,4 +2284,58 @@ public class TestServiceGrammarRoundtrip extends TestGrammarRoundtrip.TestGramma
         String formatted = grammarTransformer.renderPureModelContextData(parsedModel);
         Assert.assertEquals(code, formatted);
     }
+
+    @Test
+    public void testMultiExecutionWithDefaultKey()
+    {
+        test("###Service\n" +
+                "Service meta::pure::myServiceMulti\n" +
+                "{\n" +
+                "  pattern: 'url/myUrl/';\n" +
+                "  owners:\n" +
+                "  [\n" +
+                "    'ownerName'\n" +
+                "  ];\n" +
+                "  documentation: 'this is just for context';\n" +
+                "  autoActivateUpdates: true;\n" +
+                "  execution: Multi\n" +
+                "  {\n" +
+                "    query: src: meta::transform::tests::Address[1]|$src.a;\n" +
+                "    key: 'executionKey';\n" +
+                "    defaultKey: 'first';\n" +
+                "    executions['first']:\n" +
+                "    {\n" +
+                "      mapping: meta::myMapping;\n" +
+                "      runtime: meta::myRuntime;\n" +
+                "    }\n" +
+                "    executions['second']:\n" +
+                "    {\n" +
+                "      mapping: meta::myMapping;\n" +
+                "      runtime: meta::myRuntime2;\n" +
+                "    }\n" +
+                "  }\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testDefaultKeyWordAsIdentifier()
+    {
+        test("###Service\n" +
+                "Service meta::pure::defaultKey\n" +
+                "{\n" +
+                "  pattern: 'url/myUrl/';\n" +
+                "  owners:\n" +
+                "  [\n" +
+                "    'ownerName'\n" +
+                "  ];\n" +
+                "  documentation: 'this is just for context';\n" +
+                "  autoActivateUpdates: true;\n" +
+                "  execution: Single\n" +
+                "  {\n" +
+                "    query: defaultKey: meta::transform::tests::Address[1]|$defaultKey.a;\n" +
+                "    mapping: meta::myMapping;\n" +
+                "    runtime: meta::myRuntime;\n" +
+                "  }\n" +
+                "}\n");
+    }
 }

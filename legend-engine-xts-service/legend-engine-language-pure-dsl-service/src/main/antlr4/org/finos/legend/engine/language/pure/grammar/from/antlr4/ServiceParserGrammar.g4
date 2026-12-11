@@ -17,7 +17,7 @@ identifier:                             VALID_STRING | STRING
                                         | SERVICE_SINGLE | SERVICE_MULTI
                                         | SERVICE_PATTERN | SERVICE_TITLE | SERVICE_OWNERS | SERVICE_DOCUMENTATION | SERVICE_AUTO_ACTIVATE_UPDATES | SERVICE_OWNERSHIP
                                         | SERVICE_OWNERSHIP_DEPLOYMENT | SERVICE_OWNERSHIP_DEPLOYMENT_ID | SERVICE_OWNERSHIP_USERLIST | SERVICE_OWNERSHIP_USERLIST_USERS
-                                        | SERVICE_EXECUTION | SERVICE_FUNCTION | SERVICE_EXECUTION_KEY | SERVICE_EXECUTION_EXECUTIONS | SERVICE_RUNTIME | SERVICE_MAPPING
+                                        | SERVICE_EXECUTION | SERVICE_FUNCTION | SERVICE_EXECUTION_KEY | SERVICE_EXECUTION_DEFAULT_KEY | SERVICE_EXECUTION_EXECUTIONS | SERVICE_RUNTIME | SERVICE_MAPPING
                                         | SERVICE_TEST_SUITES | SERVICE_TEST_DATA | SERVICE_TEST_CONNECTION_DATA | SERVICE_TEST_TESTS | SERVICE_TEST_ASSERTS | SERVICE_TEST_PARAMETERS
                                         | SERVICE_TEST_SERIALIZATION_FORMAT | SERVICE_TEST | PARAM_GROUP | ASSERT_FOR_KEYS | SERVICE_POST_VALIDATION | SERVICE_POST_VALIDATION_DESCRIPTION
                                         | SERVICE_POST_VALIDATION_PARAMETERS | SERVICE_POST_VALIDATION_ASSERTIONS
@@ -111,6 +111,7 @@ multiExec:                              SERVICE_MULTI
                                                 (
                                                     serviceFunc
                                                     | execKey
+                                                    | execDefaultKey
                                                     | execParameter
                                                 )*
                                             BRACE_CLOSE
@@ -133,6 +134,8 @@ execParameter:                          execParameterSignature COLON
 execParameterSignature:                 SERVICE_EXECUTION_EXECUTIONS BRACKET_OPEN STRING BRACKET_CLOSE
 ;
 execKey:                                SERVICE_EXECUTION_KEY COLON STRING SEMI_COLON
+;
+execDefaultKey:                         SERVICE_EXECUTION_DEFAULT_KEY COLON STRING SEMI_COLON
 ;
 serviceMapping:                         SERVICE_MAPPING COLON qualifiedName SEMI_COLON
 ;

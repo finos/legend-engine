@@ -1129,6 +1129,7 @@ so live in the `mapping:` domain alongside their relational counterparts:
 | `execution:mapping-test` | `Mapping` `testSuites` block: a mapping-level test suite executing a stored query against embedded test data and asserting the mapped result |
 | `execution:model-generation` | Model generation specification |
 | `execution:mongodatabase` | `###MongoDB` `Database` element declaring collections whose document shape is fixed by an embedded JSON schema |
+| `execution:multi-execution-default-key` | `defaultKey` on a `Multi` service execution, naming the execution a request runs when it omits the execution key or gives it empty; the compiler accepts it only when it names one of the executions and the key is neither a path variable of the pattern nor a parameter of the query, and plan generation carries it onto the `CompositeExecutionPlan` |
 | `execution:multi-execution-service` | Multi-execution service |
 | `execution:opaque-service-pattern` | `Service` published under a URL pattern that carries no descriptive route segment — an opaque token stands in for the resource name — so the deployed route reveals nothing about the queried domain while remaining a normal single-execution service with ownership and a test suite; the taxonomy carries `execution:service` and `execution:service-test` but no id for the routing convention itself, so it is proposed under the closest domain |
 | `execution:persistence` | `Persistence` element defining a batch/service-driven persistence pipeline |

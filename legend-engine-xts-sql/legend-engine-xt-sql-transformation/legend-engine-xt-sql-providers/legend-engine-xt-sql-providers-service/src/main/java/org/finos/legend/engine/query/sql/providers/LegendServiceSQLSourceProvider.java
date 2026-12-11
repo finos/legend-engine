@@ -31,6 +31,7 @@ import org.finos.legend.engine.query.sql.providers.core.SQLSourceArgument;
 import org.finos.legend.engine.query.sql.providers.core.SQLSourceProvider;
 import org.finos.legend.engine.query.sql.providers.core.SQLSourceResolvedContext;
 import org.finos.legend.engine.query.sql.providers.core.TableSource;
+import org.finos.legend.engine.query.sql.providers.core.TableSourceArgument;
 import org.finos.legend.engine.query.sql.providers.shared.project.ProjectCoordinateLoader;
 import org.finos.legend.engine.query.sql.providers.shared.project.ProjectCoordinateWrapper;
 import org.finos.legend.engine.query.sql.providers.shared.project.ProjectResolvedContext;
@@ -108,13 +109,39 @@ public class LegendServiceSQLSourceProvider implements SQLSourceProvider
 
     private SQLSource from(PureMultiExecution pme, TableSource source, List<SQLSourceArgument> keys)
     {
-        String key = (String) source.getArgument(pme.executionKey, -1).getValue();
+        TableSourceArgument keyArgument = source.getArgument(pme.executionKey, -1, pme.defaultKey == null);
+        Object suppliedKey = keyArgument == null ? null : keyArgument.getValue();
+        boolean defaulted = pme.defaultKey != null && (suppliedKey == null || suppliedKey.toString().isEmpty());
+        if (defaulted)
+        {
+            assertNoArgumentMeantAsTheKey(pme, source);
+        }
+        String key = defaulted ? pme.defaultKey : (String) suppliedKey;
         Optional<KeyedExecutionParameter> optional = ListIterate.select(pme.executionParameters, e -> e.key.equals(key)).getFirstOptional();
 
         KeyedExecutionParameter execution = optional.orElseThrow(() -> new IllegalArgumentException("No execution found for key " + key));
 
-        keys.add(new SQLSourceArgument(pme.executionKey, null, key));
+        if (!defaulted)
+        {
+            keys.add(new SQLSourceArgument(pme.executionKey, null, key));
+        }
 
         return new SQLSource(SERVICE, pme.func, execution.mapping, execution.runtime, execution.executionOptions, null, keys);
+    }
+
+    private static void assertNoArgumentMeantAsTheKey(PureMultiExecution pme, TableSource source)
+    {
+        TableSourceArgument patternArgument = source.getArgument(PATTERN, 0);
+        for (TableSourceArgument argument : source.getArguments())
+        {
+            if (argument.getName() == null && argument != patternArgument)
+            {
+                throw new IllegalArgumentException("Service '" + patternArgument.getValue() + "' does not take positional argument '" + argument.getValue() + "'; pass the execution key as " + pme.executionKey + " => '<key>'");
+            }
+            if (argument.getName() != null && !argument.getName().equals(pme.executionKey) && argument.getName().equalsIgnoreCase(pme.executionKey))
+            {
+                throw new IllegalArgumentException("Argument '" + argument.getName() + "' does not match the execution key '" + pme.executionKey + "' of service '" + patternArgument.getValue() + "'; argument names are case sensitive");
+            }
+        }
     }
 }

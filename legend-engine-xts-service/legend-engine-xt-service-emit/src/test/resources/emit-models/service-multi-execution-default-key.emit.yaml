@@ -1,0 +1,57 @@
+name: service-multi-execution-default-key
+title: "Multi-Execution Service with a Default Key"
+description: |
+  A `Multi` service keyed on `env` with `defaultKey: 'first'` over two
+  executions, `first` and `second`, each with its own runtime and H2
+  connection. `env` is read from the query string: the pattern's path
+  variable is `city` and the query's parameters are `city` and `minAge`, so
+  the compiler's default-key checks (the default names an execution; the key
+  is neither a path variable of the pattern nor a parameter of the query)
+  accept the service. Each connection is primed from its own Data element with
+  different rows, and one test pinned to each key passes the same parameters,
+  so a test passes only if it ran that key's execution and applied both
+  filters. Plan generation builds the `CompositeExecutionPlan` that carries
+  the default key.
+
+  The default itself is not reachable by EMIT: a request without `env` is
+  routed when a served `CompositeExecutionPlan` is executed, which no EMIT
+  phase does. Service tests run one plan per key, and plan generation is
+  checked only for success.
+
+modelSources:
+  model:
+    root: service-multi-execution-default-key
+    files:
+      - model/person.pure
+      - store/personDb.pure
+      - mapping/personMapping.pure
+      - connection/connections.pure
+      - runtime/runtimes.pure
+      - data/personData.pure
+      - service/personByCityService.pure
+
+features:
+  - execution:data-element
+  - execution:multi-execution-default-key
+  - execution:multi-execution-service
+  - execution:plan-generation
+  - execution:service
+  - execution:service-parameter
+  - execution:service-test
+  - execution:test-data
+  - scaffolding:class
+  - scaffolding:relational-connection
+  - scaffolding:relational-mapping
+  - scaffolding:relational-store
+  - scaffolding:runtime
+stores:
+  - relational
+complexity: basic
+tags:
+  - multi-execution
+  - default-key
+  - h2
+  - service-test
+  - service-parameter
+  - data-element
+  - plan-generation

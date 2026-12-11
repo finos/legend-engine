@@ -94,6 +94,7 @@ public class ServicePlanGenerator
         final MutableList<String> planIds = Lists.mutable.empty();
         final MutableList<String> keys = Lists.mutable.empty();
         String execKey = null;
+        String defaultKey = null;
         boolean multi = false;
     }
 
@@ -145,7 +146,7 @@ public class ServicePlanGenerator
             {
                 planMap.put(routed.keys.get(i), serialized.get(i));
             }
-            protocolPlan = new CompositeExecutionPlan(planMap, routed.execKey, routed.keys);
+            protocolPlan = new CompositeExecutionPlan(planMap, routed.execKey, routed.keys, routed.defaultKey);
         }
         else
         {
@@ -385,6 +386,7 @@ public class ServicePlanGenerator
             if (multi.executionParameters != null && !multi.executionParameters.isEmpty())
             {
                 routed.execKey = multi.executionKey;
+                routed.defaultKey = multi.defaultKey;
                 int i = 0;
                 for (KeyedExecutionParameter ep : multi.executionParameters)
                 {
@@ -505,6 +507,7 @@ public class ServicePlanGenerator
                     ServicePlanGenerator::getExecutionKey,
                     (ep, key, i) -> getSingleExecutionPlan(ep.executionOptions, context, pureModel, clientVersion, platform, (planId != null ? planId + "_" + i : null), extensions, transformers, pureModel.getMapping(ep.mapping), HelperRuntimeBuilder.buildPureRuntime(ep.runtime, pureModel.getContext()), lambda),
                     multiExecution.executionKey,
+                    multiExecution.defaultKey,
                     servicePath,
                     pool);
         }
@@ -520,16 +523,17 @@ public class ServicePlanGenerator
                     (ep, key, i) -> getSingleExecutionPlan(null, context, pureModel, clientVersion, platform, (planId != null ? planId + "_" + i : null), extensions, transformers, null, null,
                             (LambdaFunction<?>) core_service_service_helperFunctions.Root_meta_legend_service_assignValueInFunctionDefinitionForKey_FunctionDefinition_1__String_1__FunctionDefinition_1_(lambda, key, pureModel.getExecutionSupport())),
                     execKey,
+                    null,
                     servicePath,
                     pool);
         }
     }
 
-    private static <P> CompositeExecutionPlan generateCompositeExecutionPlan(List<P> execParams, Function<? super P, ? extends String> keyFn, SingleExecutionPlanGenerator<? super P> planFn, String execKey, String servicePath, ForkJoinPool pool)
+    private static <P> CompositeExecutionPlan generateCompositeExecutionPlan(List<P> execParams, Function<? super P, ? extends String> keyFn, SingleExecutionPlanGenerator<? super P> planFn, String execKey, String defaultKey, String servicePath, ForkJoinPool pool)
     {
         if (pool != null)
         {
-            return pool.invoke(new MultiExecutionRecursiveTask<>(execParams, keyFn, planFn, execKey, servicePath));
+            return pool.invoke(new MultiExecutionRecursiveTask<>(execParams, keyFn, planFn, execKey, defaultKey, servicePath));
         }
 
         long start = System.nanoTime();
@@ -592,7 +596,7 @@ public class ServicePlanGenerator
             long end = System.nanoTime();
             LOGGER.debug("Finished generating {} plans for {} ({})", execParams.size(), servicePath, formatNanoDurationForLogging(start, end));
         }
-        return new CompositeExecutionPlan(plans, execKey, keys);
+        return new CompositeExecutionPlan(plans, execKey, keys, defaultKey);
     }
 
     private static String getExecutionKey(KeyedExecutionParameter executionParameter)
@@ -629,17 +633,19 @@ public class ServicePlanGenerator
         private final Function<? super P, ? extends String> keyFn;
         private final SingleExecutionPlanGenerator<? super P> planFn;
         private final String execKey;
+        private final String defaultKey;
         private final String servicePath;
         private final AtomicReferenceArray<SingleExecutionPlan> plans;
         private final AtomicReferenceArray<String> keys;
         private volatile boolean terminated;
 
-        private MultiExecutionRecursiveTask(List<P> executionParameters, Function<? super P, ? extends String> keyFn, SingleExecutionPlanGenerator<? super P> planFn, String execKey, String servicePath)
+        private MultiExecutionRecursiveTask(List<P> executionParameters, Function<? super P, ? extends String> keyFn, SingleExecutionPlanGenerator<? super P> planFn, String execKey, String defaultKey, String servicePath)
         {
             this.executionParameters = executionParameters;
             this.keyFn = keyFn;
             this.planFn = planFn;
             this.execKey = execKey;
+            this.defaultKey = defaultKey;
             this.servicePath = servicePath;
             this.plans = new AtomicReferenceArray<>(this.executionParameters.size());
             this.keys = new AtomicReferenceArray<>(this.executionParameters.size());
@@ -749,7 +755,7 @@ public class ServicePlanGenerator
                 long end = System.nanoTime();
                 LOGGER.debug("Finished generating {} plans for {} ({})", size, this.servicePath, formatNanoDurationForLogging(start, end));
             }
-            return new CompositeExecutionPlan(planMap, this.execKey, keyList);
+            return new CompositeExecutionPlan(planMap, this.execKey, keyList, this.defaultKey);
         }
 
         private void computeForRange(int start, int end)

@@ -44,6 +44,7 @@ import org.finos.legend.pure.runtime.java.compiled.generation.processors.support
 
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class HelperServiceBuilder
@@ -123,13 +124,23 @@ public class HelperServiceBuilder
             Set<String> executionKeyValues = new HashSet<>();
             if (pureMultiExecution.executionParameters != null && !pureMultiExecution.executionParameters.isEmpty())
             {
-                return new Root_meta_legend_service_metamodel_PureMultiExecution_Impl("", null, context.pureModel.getClass("meta::legend::service::metamodel::PureMultiExecution"))
+                Root_meta_legend_service_metamodel_PureMultiExecution compiled = new Root_meta_legend_service_metamodel_PureMultiExecution_Impl("", null, context.pureModel.getClass("meta::legend::service::metamodel::PureMultiExecution"))
                         ._executionKey(pureMultiExecution.executionKey)
                         ._func(lambda)
                         ._executionParameters(ListIterate.collect(pureMultiExecution.executionParameters, executionParameter -> processServiceKeyedExecutionParameter(executionParameter, service, context, executionKeyValues)));
+                if (pureMultiExecution.defaultKey != null)
+                {
+                    validateDefaultKey(pureMultiExecution, service, executionKeyValues);
+                    compiled._defaultKey(pureMultiExecution.defaultKey);
+                }
+                return compiled;
             }
             else
             {
+                if (pureMultiExecution.defaultKey != null)
+                {
+                    throw new EngineException("Service multi execution 'defaultKey' is not supported for an execution environment", pureMultiExecution.sourceInformation, EngineErrorType.COMPILATION);
+                }
                 return new Root_meta_legend_service_metamodel_PureMultiExecution_Impl("", null, context.pureModel.getClass("meta::legend::service::metamodel::PureMultiExecution"))
                         ._executionKey(org.finos.legend.pure.generated.core_service_service_helperFunctions.Root_meta_legend_service_getKeyFromFunctionDefinition_FunctionDefinition_1__String_1_(lambda, context.getExecutionSupport()))
                         ._func(lambda);
@@ -284,6 +295,26 @@ public class HelperServiceBuilder
                     throw new EngineException("Parameter value required for parameter: '" + param._name() + "'", sourceInformation, EngineErrorType.COMPILATION);
                 }
             }
+        }
+    }
+
+    private static void validateDefaultKey(PureMultiExecution execution, Service service, Set<String> executionKeyValues)
+    {
+        if (execution.executionKey == null)
+        {
+            throw new EngineException("Service multi execution 'defaultKey' requires the execution 'key' to be set", execution.sourceInformation, EngineErrorType.COMPILATION);
+        }
+        if (!executionKeyValues.contains(execution.defaultKey))
+        {
+            throw new EngineException("Service multi execution 'defaultKey' '" + execution.defaultKey + "' does not match any execution key. Available keys are: " + executionKeyValues.stream().sorted().collect(Collectors.joining(", ")), execution.sourceInformation, EngineErrorType.COMPILATION);
+        }
+        if (execution.func != null && execution.func.parameters != null && execution.func.parameters.stream().anyMatch(p -> execution.executionKey.equals(p.name)))
+        {
+            throw new EngineException("Service multi execution 'defaultKey' cannot be used when the execution key '" + execution.executionKey + "' is also a parameter of the query", execution.sourceInformation, EngineErrorType.COMPILATION);
+        }
+        if (service.pattern != null && (Pattern.compile("\\{" + Pattern.quote(execution.executionKey) + "(:[^}]*)?}").matcher(service.pattern).find() || service.pattern.contains("(?<" + execution.executionKey + ">")))
+        {
+            throw new EngineException("Service multi execution 'defaultKey' cannot be used when the execution key '" + execution.executionKey + "' is a path variable of the service pattern", execution.sourceInformation, EngineErrorType.COMPILATION);
         }
     }
 

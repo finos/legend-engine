@@ -42,6 +42,7 @@ import org.finos.legend.pure.generated.Root_meta_legend_service_metamodel_Servic
 import org.finos.legend.pure.generated.Root_meta_pure_extension_Extension;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.mapping.Mapping;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.function.LambdaFunction;
+import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.type.FunctionType;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.InstanceValue;
 
 import javax.security.auth.Subject;
@@ -103,13 +104,22 @@ abstract class ServicePostValidationRunner
         else if (pureService._execution() instanceof Root_meta_legend_service_metamodel_PureMultiExecution)
         {
             Root_meta_legend_service_metamodel_PureMultiExecution multiExecution = (Root_meta_legend_service_metamodel_PureMultiExecution) pureService._execution();
-            // Check execution key param exists in service path
-            findExecutionKeyIndex(multiExecution);
-
-            // Find value of execution key param
             RichIterable<?> params = paramsWithAssertion.getOne();
-            Object rawParam = params.toList().get(params.size() - 1);
-            String executionParamValue = (String) ((InstanceValue) ((LambdaFunction<?>) rawParam)._expressionSequence().getAny())._values().getAny();
+            String executionParamValue;
+            if (multiExecution._defaultKey() == null)
+            {
+                // Check execution key param exists in service path
+                findExecutionKeyIndex(multiExecution);
+
+                // Find value of execution key param
+                executionParamValue = lastParameterValue(params);
+            }
+            else
+            {
+                FunctionType queryType = (FunctionType) multiExecution._func()._classifierGenericType()._typeArguments().getFirst()._rawType();
+                String givenKey = params.size() == queryType._parameters().size() ? null : lastParameterValue(params);
+                executionParamValue = (givenKey == null || givenKey.isEmpty()) ? multiExecution._defaultKey() : givenKey;
+            }
 
             // Find execution that matches the param, then extract and instantiate query/mapping/runtime from execution
             for (Root_meta_legend_service_metamodel_KeyedExecutionParameter keyedParam : multiExecution._executionParameters())
@@ -132,6 +142,12 @@ abstract class ServicePostValidationRunner
         {
             throw new UnsupportedOperationException("Execution type unsupported");
         }
+    }
+
+    private static String lastParameterValue(RichIterable<?> params)
+    {
+        Object rawParam = params.toList().get(params.size() - 1);
+        return (String) ((InstanceValue) ((LambdaFunction<?>) rawParam)._expressionSequence().getAny())._values().getAny();
     }
 
     private int findExecutionKeyIndex(Root_meta_legend_service_metamodel_PureMultiExecution multiExecution)

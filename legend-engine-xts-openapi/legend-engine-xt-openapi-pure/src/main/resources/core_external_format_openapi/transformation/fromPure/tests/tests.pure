@@ -319,6 +319,44 @@ function <<test.Test>> meta::external::function::description::openapi::transform
   assertJsonStringsEqual($expected, $openapi);
 }
 
+function meta::external::function::description::openapi::transformation::fromPure::tests::multiExecutionService(defaultKey:String[0..1]):Service[1]
+{
+  let tree = #{Trade{tradeId, quantity, price}}#;
+  let func = {|Trade.all()->graphFetchChecked($tree)->serialize($tree)};
+  ^Service
+  (
+    pattern = '/service/testDefaultKey',
+    owners = ['dummy'],
+    documentation = 'test service with an execution key',
+    autoActivateUpdates = true,
+    execution = ^PureMultiExecution
+                (
+                  func = $func,
+                  executionKey = 'executionKey',
+                  defaultKey = $defaultKey,
+                  executionParameters = [
+                    ^KeyedExecutionParameter(key = 'first', mapping = tradeMapping, runtime = ^meta::core::runtime::Runtime()),
+                    ^KeyedExecutionParameter(key = 'second', mapping = tradeMapping, runtime = ^meta::core::runtime::Runtime())
+                  ]
+                )
+  );
+}
+
+function <<test.Test>> meta::external::function::description::openapi::transformation::fromPure::tests::testMultiExecutionServiceWithDefaultKeyDescribesTheKeyAsOptional():Boolean[1]
+{
+  let openapi = multiExecutionService('first')->serviceToOpenApi(packageableElemWithTrade(), ^Server(url='test'), meta::relational::extension::relationalExtensions());
+  assert($openapi->contains('"name":"executionKey"'), 'the execution key is described as a parameter');
+  assert($openapi->contains('"in":"query"'), 'the execution key is a query parameter');
+  assert($openapi->contains('"required":false'), 'the execution key is optional');
+  assert($openapi->contains('"enum":["first","second"]'), 'the execution keys are listed');
+}
+
+function <<test.Test>> meta::external::function::description::openapi::transformation::fromPure::tests::testMultiExecutionServiceWithoutDefaultKeyDoesNotDescribeTheKey():Boolean[1]
+{
+  let openapi = multiExecutionService([])->serviceToOpenApi(packageableElemWithTrade(), ^Server(url='test'), meta::relational::extension::relationalExtensions());
+  assert(!$openapi->contains('executionKey'), 'no execution key parameter without a default key');
+}
+
 function <<test.Test>> meta::external::function::description::openapi::transformation::fromPure::tests::testSimpleServiceJoin():Boolean[1]
 {
   let openapi = meta::external::function::description::openapi::transformation::fromPure::tests::simpleServiceJoin()->serviceToOpenApi(packageableElem(), ^Server(url='test'), meta::relational::extension::relationalExtensions());

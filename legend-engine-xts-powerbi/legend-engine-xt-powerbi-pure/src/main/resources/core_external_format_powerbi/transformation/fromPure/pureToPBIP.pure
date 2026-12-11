@@ -164,10 +164,14 @@ function <<access.private>> meta::external::powerbi::transformation::fromPure::g
 
 function <<access.private>> meta::external::powerbi::transformation::fromPure::getExecutionPlan(s: Service[1], dataSpaceExecutionContext: DataSpaceExecutionContext[1], runtime: EngineRuntime[1], customExecutionContext: ExecutionContext[1], extensions: meta::pure::extension::Extension[*]): ExecutionPlan[1]
 {
-  //Support only single execution services
-  assert($s.execution->instanceOf(PureSingleExecution), 'Only single execution services are supported for Power BI artifact generation. Service with pattern \"' + $s.pattern + '\" is not a single execution service.');
+  let supported = $s.execution->match([
+    single: PureSingleExecution[1] | true,
+    multi: PureMultiExecution[1] | $multi.defaultKey->isNotEmpty(),
+    other: Execution[1] | false
+  ]);
+  assert($supported, 'Only single execution services are supported for Power BI artifact generation. Service with pattern \"' + $s.pattern + '\" is not a single execution service.');
 
-  $s.execution->cast(@PureSingleExecution).func->executionPlan($dataSpaceExecutionContext.mapping, $runtime, $customExecutionContext, $extensions);
+  $s.execution->cast(@PureExecution).func->executionPlan($dataSpaceExecutionContext.mapping, $runtime, $customExecutionContext, $extensions);
 }
 
 function <<access.private>> meta::external::powerbi::transformation::fromPure::getDefaultRuntimeForPowerBI(dataSpaceExecutionContext: DataSpaceExecutionContext[1], executableId: String[1]): EngineRuntime[1]

@@ -75,6 +75,7 @@ import org.finos.legend.pure.generated.Root_meta_pure_metamodel_extension_Tagged
 import org.finos.legend.pure.generated.Root_meta_pure_metamodel_type_generics_GenericType_Impl;
 import org.finos.legend.pure.generated.Root_meta_pure_metamodel_valuespecification_InstanceValue_Impl;
 import org.finos.legend.pure.generated.Root_meta_pure_test_AtomicTest;
+import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.function.FunctionDefinition;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.type.FunctionType;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.type.generics.GenericType;
 import org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.InstanceValue;
@@ -196,13 +197,22 @@ public class ServiceCompilerExtensionImpl implements ServiceCompilerExtension
 
                                 if (pureService._execution() instanceof Root_meta_legend_service_metamodel_PureMultiExecution)
                                 {
-                                    FunctionType executionFunctionType = (FunctionType) ((Root_meta_legend_service_metamodel_PureMultiExecution) pureService._execution())._func()._classifierGenericType()._typeArguments().getFirst()._rawType();
+                                    Root_meta_legend_service_metamodel_PureMultiExecution multiExecution = (Root_meta_legend_service_metamodel_PureMultiExecution) pureService._execution();
+                                    FunctionType executionFunctionType = (FunctionType) multiExecution._func()._classifierGenericType()._typeArguments().getFirst()._rawType();
                                     int executionFunctionParamCountWithExecutionKey = executionFunctionType._parameters().size() + 1;
+                                    boolean keyOptional = multiExecution._defaultKey() != null;
 
                                     pureService._postValidations().forEach(validation ->
                                     {
-                                        Assert.assertTrue(executionFunctionParamCountWithExecutionKey == validation._parameters().size(),
-                                                () -> "Post validation parameter count '" + validation._parameters().size() + "' does not match with service parameter count '" + executionFunctionParamCountWithExecutionKey + "'");
+                                        Assert.assertTrue(executionFunctionParamCountWithExecutionKey == validation._parameters().size() || (keyOptional && executionFunctionParamCountWithExecutionKey - 1 == validation._parameters().size()),
+                                                () -> "Post validation parameter count '" + validation._parameters().size() + "' does not match with service parameter count '" + executionFunctionParamCountWithExecutionKey + "'" + (keyOptional ? " (or '" + (executionFunctionParamCountWithExecutionKey - 1) + "' without the execution key)" : ""));
+                                        if (keyOptional && validation._parameters().size() == executionFunctionType._parameters().size() && validation._parameters().notEmpty())
+                                        {
+                                            VariableExpression lastQueryParameter = executionFunctionType._parameters().toList().getLast();
+                                            String keyLiteral = executionKeyLiteral(validation._parameters().toList().getLast(), multiExecution);
+                                            Assert.assertTrue(keyLiteral == null || lastQueryParameter._genericType()._rawType() != context.pureModel.getType("String"),
+                                                    () -> "Post validation parameter '" + keyLiteral + "' could be the query parameter '" + lastQueryParameter._name() + "' or the execution key; pass all " + executionFunctionType._parameters().size() + " query parameters followed by the execution key");
+                                        }
                                     });
                                 }
 
@@ -252,6 +262,21 @@ public class ServiceCompilerExtensionImpl implements ServiceCompilerExtension
                         },
                         this::executionEnvironmentInstancePrerequisiteElementsPass)
         );
+    }
+
+    private static String executionKeyLiteral(Object parameter, Root_meta_legend_service_metamodel_PureMultiExecution multiExecution)
+    {
+        if (!(parameter instanceof FunctionDefinition) || ((FunctionDefinition<?>) parameter)._expressionSequence().size() != 1)
+        {
+            return null;
+        }
+        ValueSpecification expression = ((FunctionDefinition<?>) parameter)._expressionSequence().getOnly();
+        if (!(expression instanceof InstanceValue) || ((InstanceValue) expression)._values().size() != 1 || !(((InstanceValue) expression)._values().getOnly() instanceof String))
+        {
+            return null;
+        }
+        String value = (String) ((InstanceValue) expression)._values().getOnly();
+        return multiExecution._executionParameters().anySatisfy(p -> value.equals(p._key())) ? value : null;
     }
 
     private Set<PackageableElementPointer> executionEnvironmentInstancePrerequisiteElementsPass(ExecutionEnvironmentInstance execEnv, CompileContext context)

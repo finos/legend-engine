@@ -32,15 +32,22 @@ function meta::analytics::search::transformation::getTaggedValues(taggedValues: 
 
 function meta::analytics::search::transformation::hackLegendServiceTests(s: meta::legend::service::metamodel::Service[1]): meta::legend::service::metamodel::Service[1]
 {
+  let isDefaultKeyMulti = $s.execution->match([
+    m: meta::legend::service::metamodel::PureMultiExecution[1] | $m.defaultKey->isNotEmpty(),
+    e: meta::legend::service::metamodel::Execution[1] | false
+  ]);
   ^$s(
-    test = ^meta::legend::service::metamodel::SingleExecutionTest(
-      data = '',
-      asserts = [
-        ^meta::legend::service::metamodel::TestContainer(
-          parametersValues = [],
-          assert = {r: meta::pure::mapping::Result<Any|1>[1]|true}
+    test = if($isDefaultKeyMulti,
+      | ^meta::legend::service::metamodel::MultiExecutionTest(),
+      | ^meta::legend::service::metamodel::SingleExecutionTest(
+          data = '',
+          asserts = [
+            ^meta::legend::service::metamodel::TestContainer(
+              parametersValues = [],
+              assert = {r: meta::pure::mapping::Result<Any|1>[1]|true}
+            )
+          ]
         )
-      ]
     )
   );
 }
