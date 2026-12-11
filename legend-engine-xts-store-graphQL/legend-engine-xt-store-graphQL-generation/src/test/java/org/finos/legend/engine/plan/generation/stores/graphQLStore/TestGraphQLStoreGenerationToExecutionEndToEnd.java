@@ -32,6 +32,7 @@ import org.finos.legend.engine.plan.execution.result.json.JsonStreamingResult;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.plugin.GraphQLStoreExecutorBuilder;
 import org.finos.legend.engine.plan.execution.stores.inMemory.plugin.InMemory;
 import org.finos.legend.engine.plan.generation.PlanGenerator;
+import org.finos.legend.engine.plan.generation.extension.VersionPlanTransformer;
 import org.finos.legend.engine.plan.generation.transformers.LegendPlanTransformers;
 import org.finos.legend.engine.plan.platform.PlanPlatform;
 import org.finos.legend.engine.protocol.graphQLStore.executionPlan.GraphQLExecutionNode;
@@ -41,7 +42,6 @@ import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.nodes.Execut
 import org.finos.legend.engine.protocol.pure.m3.function.Function;
 import org.finos.legend.engine.protocol.pure.m3.function.LambdaFunction;
 import org.finos.legend.engine.shared.core.identity.Identity;
-import org.finos.legend.engine.shared.core.operational.errorManagement.EngineException;
 import org.finos.legend.engine.shared.core.port.DynamicPortGenerator;
 import org.finos.legend.pure.generated.Root_meta_pure_extension_Extension;
 import org.finos.legend.pure.generated.core_external_format_json_java_platform_binding_legendJavaPlatformBinding_descriptor;
@@ -1019,26 +1019,33 @@ public class TestGraphQLStoreGenerationToExecutionEndToEnd
                 .withRequestBody(containing("\"region\":\"EMEA\"")));
     }
 
-    // Unlike the shared-$variable case above, two DIFFERENT QPs each independently calling their own `id`
-    // argument with a DIFFERENT literal value is a genuine conflict, not a legitimate shared reference -
-    // silently colliding them under one `$id` wire variable would corrupt one of the two values.
     @Test
-    public void testCollidingLiteralArgumentNamesAcrossDifferentPropertiesFailsLoudly() throws Exception
+    public void testCollidingLiteralArgumentNamesAcrossDifferentPropertiesAreQualifiedByProperty() throws Exception
     {
         String storePackage = "test::graphql::e2e::qpargsCollidingLiterals";
         String grammar = buildQueryWrapperGrammar(storePackage);
+
+        dataServer.stubFor(post(urlEqualTo("/graphql"))
+                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")
+                        .withBody("{\"data\":{\"employeeProxy\":{\"name\":\"Engineering\"},\"employeeByIdAndRegionProxy\":{\"name\":\"Sales\"}}}")));
 
         String query = connectionRuntimeAndQuery(storePackage, dataServer.port(), "region: String[1]",
                 storePackage + "::Query.all()\n" +
                 "        ->graphFetch(#{" + storePackage + "::Query{employee(5){name},employeeByIdAndRegion(6, $region){name}}}#)\n" +
                 "        ->serialize(#{" + storePackage + "::Query{employee(5){name},employeeByIdAndRegion(6, $region){name}}}#)");
 
-        Exception exception = Assert.assertThrows(Exception.class, () -> buildPlanForQuery(grammar + query, storePackage + "::TestMapping", storePackage + "::TestRuntime"));
-        Assert.assertTrue("expected a clear error about the colliding variable name, not a silently-broken request:\n" + exception.getMessage(),
-                exception.getMessage() != null && exception.getMessage().contains("different literal values"));
+        SingleExecutionPlan plan = buildPlanForQuery(grammar + query, storePackage + "::TestMapping", storePackage + "::TestRuntime");
+        String result = executePlan(plan, Maps.mutable.with("region", "EMEA"));
+
+        Assert.assertTrue("expected both employees back:\n" + result, result.contains("Engineering") && result.contains("Sales"));
+        dataServer.verify(postRequestedFor(urlEqualTo("/graphql"))
+                .withRequestBody(containing("employee(id: $employee_id)"))
+                .withRequestBody(containing("employeeByIdAndRegion(id: $employeeByIdAndRegion_id, region: $region)"))
+                .withRequestBody(containing("\"employee_id\":5"))
+                .withRequestBody(containing("\"employeeByIdAndRegion_id\":6")));
     }
 
-    // Unlike the colliding-different-literals case above, two DIFFERENT QPs each independently supplying the
+    // Two DIFFERENT QPs each independently supplying the
     // SAME literal value for their own `id` argument is not a genuine conflict - comparing colliding pushed-
     // down arguments by count alone (rather than by actual value) used to false-positive on this shape.
     @Test
@@ -2415,6 +2422,11 @@ public class TestGraphQLStoreGenerationToExecutionEndToEnd
 
     private static SingleExecutionPlan buildPlanForQuery(String grammar, String mapping, String runtime)
     {
+        return buildPlanForQuery(grammar, mapping, runtime, "vX_X_X");
+    }
+
+    private static SingleExecutionPlan buildPlanForQuery(String grammar, String mapping, String runtime, String protocolVersion)
+    {
         PureModelContextData contextData = PureGrammarParser.newInstance().parseModel(grammar);
         PureModel pureModel = Compiler.compile(contextData, null, Identity.getAnonymousIdentity().getName());
 
@@ -2435,15 +2447,102 @@ public class TestGraphQLStoreGenerationToExecutionEndToEnd
                 pureModel.getRuntime(runtime),
                 null,
                 pureModel,
-                "vX_X_X",
+                protocolVersion,
                 PlanPlatform.JAVA,
                 null,
                 extensions,
-                LegendPlanTransformers.transformers
+                "vX_X_X".equals(protocolVersion) ? LegendPlanTransformers.transformers : Lists.mutable.with(new VersionPlanTransformer())
         );
     }
 
-    // Temporary debug helper for tracing generated Java shapes - not part of the final design.
+    private String grammarWithDropInstanceWhenAbsentTagOnFilterValue(String storePackage) throws Exception
+    {
+        String generated = buildInputObjectQueryWrapperGrammar(storePackage);
+        Assert.assertEquals("expected exactly one generated 'value' field to tag", 1, generated.split("  value: String\\[1\\];", -1).length - 1);
+        return generated.replace("  value: String[1];", "  <<meta::external::store::graphQL::generation::DropInstanceWhenAbsentProfile.dropInstanceWhenAbsent>> value: String[1];");
+    }
+
+    private SingleExecutionPlan planWithOptionalFilterValue(String storePackage, String grammar)
+    {
+        return planWithOptionalFilterValue(storePackage, grammar, "vX_X_X");
+    }
+
+    private SingleExecutionPlan planWithOptionalFilterValue(String storePackage, String grammar, String protocolVersion)
+    {
+        dataServer.stubFor(post(urlEqualTo("/graphql"))
+                .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")
+                        .withBody("{\"data\":{\"employeesByFilterProxy\":[{\"firstName\":\"Dana\"}]}}")));
+
+        String tree = "#{" + storePackage + "::Query{employeesByFilter([^" + storePackage + "::FilterKey(key='test_key', value=$filterValue)]){firstName}}}#";
+        String query = connectionRuntimeAndQuery(storePackage, dataServer.port(), "filterValue: String[0..1]",
+                storePackage + "::Query.all()\n        ->graphFetch(" + tree + ")\n        ->serialize(" + tree + ")");
+        return buildPlanForQuery(grammar + query, storePackage + "::TestMapping", storePackage + "::TestRuntime", protocolVersion);
+    }
+
+    private static final String FILTERS_VARIABLE_WITH_TEST_VALUE = "\"variables\":{\"filters\":[{\"key\":\"test_key\",\"value\":\"test-value\"}]}";
+
+    @Test
+    public void testDropInstanceWhenAbsentFilterIsSentWhenItsVariableIsPresent() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::omitAbsentPresent";
+        SingleExecutionPlan plan = planWithOptionalFilterValue(storePackage, grammarWithDropInstanceWhenAbsentTagOnFilterValue(storePackage));
+
+        executePlan(plan, Maps.mutable.with("filterValue", "test-value"));
+
+        dataServer.verify(1, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing(FILTERS_VARIABLE_WITH_TEST_VALUE)));
+    }
+
+    @Test
+    public void testDropInstanceWhenAbsentFilterIsDroppedWhenItsVariableIsNotSupplied() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::omitAbsentMissing";
+        SingleExecutionPlan plan = planWithOptionalFilterValue(storePackage, grammarWithDropInstanceWhenAbsentTagOnFilterValue(storePackage));
+
+        executePlan(plan, Maps.mutable.empty());
+
+        dataServer.verify(1, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing("\"variables\":{}")).withRequestBody(notContaining("test_key")));
+    }
+
+    @Test
+    public void testDropInstanceWhenAbsentFilterIsSentAsNullWhenItsVariableIsExplicitlyNull() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::omitAbsentNull";
+        SingleExecutionPlan plan = planWithOptionalFilterValue(storePackage, grammarWithDropInstanceWhenAbsentTagOnFilterValue(storePackage));
+
+        executePlan(plan, Maps.mutable.with("filterValue", null));
+
+        dataServer.verify(1, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing("\"variables\":{\"filters\":[{\"key\":\"test_key\",\"value\":null}]}")));
+    }
+
+    @Test
+    public void testWithoutTheTagAnOptionalVariableStaysInlineInTheQuery() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::omitAbsentUntagged";
+        SingleExecutionPlan plan = planWithOptionalFilterValue(storePackage, buildInputObjectQueryWrapperGrammar(storePackage));
+
+        executePlan(plan, Maps.mutable.empty());
+
+        dataServer.verify(1, postRequestedFor(urlEqualTo("/graphql")).withRequestBody(containing("value: $filterValue")).withRequestBody(notContaining("$filters")));
+    }
+
+    @Test
+    public void testDropInstanceWhenAbsentPlanCannotBeSerializedAtTheFrozenProtocolVersion() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::omitAbsentFrozenProtocol";
+        String grammar = grammarWithDropInstanceWhenAbsentTagOnFilterValue(storePackage);
+
+        Exception e = Assert.assertThrows(Exception.class, () -> planWithOptionalFilterValue(storePackage, grammar, "v1_33_0"));
+        Assert.assertTrue("expected the unsupported-protocol-version message:\n" + e, e.toString().contains("dropInstanceWhenAbsent arguments are not supported by protocol version v1_33_0"));
+    }
+
+    @Test
+    public void testOrdinaryPlanStillSerializesAtTheFrozenProtocolVersion() throws Exception
+    {
+        String storePackage = "test::graphql::e2e::ordinaryFrozenProtocol";
+
+        Assert.assertNotNull(planWithOptionalFilterValue(storePackage, buildInputObjectQueryWrapperGrammar(storePackage), "v1_33_0"));
+    }
+
     private static String executePlan(SingleExecutionPlan plan)
     {
         return executePlan(plan, Maps.mutable.empty());

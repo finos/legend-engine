@@ -36,25 +36,26 @@ import meta::core::runtime::*;
 function meta::external::store::graphQL::executionPlan::generation::buildGraphQLExecutionNode(connection: GraphQLConnection[1], subTrees: RoutedPropertyGraphFetchTree[*], unwrapSingleField: Boolean[1]): GraphQLExecutionNode[1]
 {
   let selectionBuildResult = $subTrees->meta::external::store::graphQL::transformation::selection::buildSelectionSetForClass();
-  let fields = $selectionBuildResult.fields;
-
   let pushedDown = $selectionBuildResult.pushedDownArguments;
 
   // An inline instance-creation argument with no embedded $variable fields at all has an empty
   // requiredVariableInput AND an empty variableDefinition (its literal data is embedded directly in the
   // query text, with no outer bound variable) - it needs no GraphQLVariableBinding, unlike every other
   // static argument shape, which always pairs exactly one variableDefinition with its binding.
-  let pushedDownStaticRaw = $pushedDown->filter(p | $p.requiredVariableInput->isEmpty() && $p.variableDefinition->isNotEmpty());
   let pushedDownDynamic   = $pushedDown->filter(p | $p.requiredVariableInput->isNotEmpty());
+  let wireNameCandidates  = $pushedDown->filter(p | $p.requiredVariableInput->isEmpty() && ($p.listVariable->isNotEmpty() || $p.variableDefinition->isNotEmpty()));
+  let wireNames           = $wireNameCandidates->meta::external::store::graphQL::executionPlan::generation::allocateWireNames($pushedDownDynamic.variableDefinition.name->distinct());
+  let wireNamed           = $wireNameCandidates->map(p | $p->meta::external::store::graphQL::executionPlan::generation::withWireName($wireNames));
+  let argumentRenames     = $wireNameCandidates->zip($wireNamed)->filter(pr | $pr.first != $pr.second)->map(pr | pair($pr.first.argument, $pr.second.argument));
+  let fields              = $selectionBuildResult.fields->map(f | $f->meta::external::store::graphQL::executionPlan::generation::renameArguments($argumentRenames))->cast(@Field);
 
-  $pushedDownStaticRaw->groupBy(p | $p.variableDefinition->toOne().name)->keyValues()->forAll(kv |
-    let group = $kv.second.values->cast(@meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument);
-    let distinctSignatures = $group->map(p | $p.isList->toString() + ':[' + $p.value->map(v | $v->meta::json::toJSON())->meta::pure::functions::string::joinStrings(',') + ']')->removeDuplicates();
-    assert($distinctSignatures->size() == 1,
-      | 'Two different arguments both resolved to the GraphQL variable name \'' + $kv.first->toOne() + '\' with different literal values - rename one of the colliding schema arguments, or bind both calls to the same $variable instead.');
-  );
+  let pushedDownStaticRaw = $wireNamed->filter(p | $p.listVariable->isEmpty());
+  let pushedDownTemplated = $wireNamed->filter(p | $p.listVariable->isNotEmpty());
+  let pushedDownTemplatedDeduped = $pushedDownTemplated->removeDuplicatesBy(p | $p.listVariable->toOne().name);
+  let templatedVariableDefinitions = $pushedDownTemplatedDeduped.variableDefinition;
+
   let pushedDownStatic = $pushedDownStaticRaw->removeDuplicatesBy(p | $p.variableDefinition->toOne().name);
-  $pushedDownStatic.variableDefinition.name->concatenate($pushedDownDynamic.variableDefinition->removeDuplicatesBy(vd | $vd.name).name)
+  $pushedDownStatic.variableDefinition.name->concatenate($templatedVariableDefinitions.name)->concatenate($pushedDownDynamic.variableDefinition->removeDuplicatesBy(vd | $vd.name).name)
     ->groupBy(name | $name)->keyValues()->forAll(kv |
       assert($kv.second.values->size() == 1,
         | 'A literal argument and a $variable-bound argument both resolved to the GraphQL variable name \'' + $kv.first->toOne() + '\' - rename one of the colliding schema arguments, or bind both calls to the same $variable instead.');
@@ -62,7 +63,7 @@ function meta::external::store::graphQL::executionPlan::generation::buildGraphQL
   let dynamicVariableDefinitionsDeduped = $pushedDownDynamic.variableDefinition->removeDuplicatesBy(vd | $vd.name);
   let dynamicRequiredVariableInputsDeduped = $pushedDownDynamic.requiredVariableInput->removeDuplicatesBy(ri | $ri.name);
 
-  let document = meta::external::store::graphQL::transformation::document::buildQueryDocument($fields, $pushedDownStatic.variableDefinition->concatenate($dynamicVariableDefinitionsDeduped));
+  let document = meta::external::store::graphQL::transformation::document::buildQueryDocument($fields, $pushedDownStatic.variableDefinition->concatenate($templatedVariableDefinitions)->concatenate($dynamicVariableDefinitionsDeduped));
   let queryText = $document->meta::external::store::graphQL::transformation::document::renderQueryDocument();
   // toJSON() infers array-ness from the value collection's own size, so a declared-list argument with
   // exactly one value must be serialized element-by-element and wrapped manually to stay array-shaped.
@@ -86,6 +87,7 @@ function meta::external::store::graphQL::executionPlan::generation::buildGraphQL
     variables = $variableBindings,
     requiredVariableInputs = $dynamicRequiredVariableInputsDeduped,
     unwrapAlias = $unwrapAlias,
+    listVariables = $pushedDownTemplatedDeduped.listVariable,
     resultType = ^DataTypeResultType(genericType = ^GenericType(rawType = String))
   );
 }
@@ -295,4 +297,88 @@ function meta::external::store::graphQL::executionPlan::generation::planCrossSto
       children              = $rootTree->meta::external::store::graphQL::executionPlan::generation::generateInMemoryChildGraphNodesForGraphQL($rootPath, $input.orderedPaths, $input.mapping, $input.debug),
       executionNodes        = $internalizeNode
    );
+}
+
+function <<access.private>> meta::external::store::graphQL::executionPlan::generation::listVariableSignature(listVariable: meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable[1]): String[1]
+{
+  [$listVariable.sendWhenEmpty->toString()]->concatenate($listVariable.elements->map(e | $e->meta::json::toJSON()))->joinStrings('[', ',', ']');
+}
+
+Class meta::external::store::graphQL::executionPlan::generation::WireNameAssignment
+{
+  plainName: String[1];
+  signature: String[1];
+  qualifiedName: String[1];
+  wireName: String[0..1];
+}
+
+function <<access.private>> meta::external::store::graphQL::executionPlan::generation::plainWireName(p: meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1]): String[1]
+{
+  if($p.listVariable->isNotEmpty(), | $p.listVariable->toOne().name, | $p.variableDefinition->toOne().name);
+}
+
+function <<access.private>> meta::external::store::graphQL::executionPlan::generation::wireSignature(p: meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1]): String[1]
+{
+  if($p.listVariable->isNotEmpty(),
+    | $p.listVariable->toOne()->meta::external::store::graphQL::executionPlan::generation::listVariableSignature(),
+    | $p.isList->toString() + ':[' + $p.value->map(v | $v->meta::json::toJSON())->meta::pure::functions::string::joinStrings(',') + ']'
+  );
+}
+
+function meta::external::store::graphQL::executionPlan::generation::allocateWireNames(candidates: meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[*], reservedNames: String[*]): meta::external::store::graphQL::executionPlan::generation::WireNameAssignment[*]
+{
+  let identities = $candidates->map(p | $p->meta::external::store::graphQL::executionPlan::generation::plainWireName())->distinct()->map(plain |
+    let sameName = $candidates->filter(p | $p->meta::external::store::graphQL::executionPlan::generation::plainWireName() == $plain);
+    $sameName->map(p | $p->meta::external::store::graphQL::executionPlan::generation::wireSignature())->distinct()->map(signature |
+      let owner = $sameName->filter(p | $p->meta::external::store::graphQL::executionPlan::generation::wireSignature() == $signature)->first()->toOne();
+      ^meta::external::store::graphQL::executionPlan::generation::WireNameAssignment(
+        plainName = $plain,
+        signature = $signature,
+        qualifiedName = if($owner.propertyName->isEmpty(), | $plain, | $owner.propertyName->toOne() + '_' + $plain)
+      );
+    );
+  );
+  let conflicted = $identities->filter(i | $reservedNames->contains($i.plainName) || ($identities->filter(o | $o.plainName == $i.plainName)->size() > 1));
+  let staying = $identities->filter(i | !$conflicted->contains($i))->map(i | ^$i(wireName = $i.plainName));
+  let taken = $reservedNames->concatenate($staying.plainName);
+  let qualified = $conflicted->fold({i, assigned |
+    let wireName = meta::external::store::graphQL::executionPlan::generation::firstFreeWireName($i.qualifiedName, $taken->concatenate($assigned.wireName), 1);
+    $assigned->concatenate(^$i(wireName = $wireName));
+  }, []->cast(@meta::external::store::graphQL::executionPlan::generation::WireNameAssignment));
+  $staying->concatenate($qualified);
+}
+
+function <<access.private>> meta::external::store::graphQL::executionPlan::generation::firstFreeWireName(base: String[1], taken: String[*], attempt: Integer[1]): String[1]
+{
+  let candidate = if($attempt == 1, | $base, | $base + '_' + $attempt->toString());
+  if($taken->contains($candidate), | meta::external::store::graphQL::executionPlan::generation::firstFreeWireName($base, $taken, $attempt + 1), | $candidate);
+}
+
+function meta::external::store::graphQL::executionPlan::generation::withWireName(p: meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1], assignments: meta::external::store::graphQL::executionPlan::generation::WireNameAssignment[*]): meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[1]
+{
+  let plain = $p->meta::external::store::graphQL::executionPlan::generation::plainWireName();
+  let signature = $p->meta::external::store::graphQL::executionPlan::generation::wireSignature();
+  let wireName = $assignments->filter(a | $a.plainName == $plain && $a.signature == $signature).wireName->first()->toOne();
+  if($wireName == $plain,
+    | $p,
+    | let argument = $p.argument;
+      let renamedListVariable = if($p.listVariable->isEmpty(), | [], | let lv = $p.listVariable->toOne(); ^$lv(name = $wireName););
+      ^$p(
+        argument = ^$argument(value = ^Variable(name = $wireName)),
+        variableDefinition = $p.variableDefinition->map(vd | ^$vd(name = $wireName)),
+        listVariable = $renamedListVariable
+      );
+  );
+}
+
+function <<access.private>> meta::external::store::graphQL::executionPlan::generation::renameArguments(selection: Selection[1], renames: Pair<Argument, Argument>[*]): Selection[1]
+{
+  $selection->match([
+    f: Field[1]          | ^$f(
+                             arguments = $f.arguments->map(a | let renamed = $renames->filter(r | $r.first == $a); if($renamed->isEmpty(), | $a, | $renamed->first()->toOne().second);),
+                             selectionSet = $f.selectionSet->map(s | $s->meta::external::store::graphQL::executionPlan::generation::renameArguments($renames))
+                           ),
+    i: InLineFragment[1] | ^$i(selectionSet = $i.selectionSet->map(s | $s->meta::external::store::graphQL::executionPlan::generation::renameArguments($renames))),
+    o: Selection[1]      | $o
+  ]);
 }
