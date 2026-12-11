@@ -40,6 +40,9 @@
     "test" : "meta::pure::functions::relation::tests::in::testIn_Negated_NullValueAndNullInRelation_Function_1__Boolean_1_",
     "expectedError" : "Unsupported subquery type cannot be evaluated"
   }, {
+    "test" : "meta::pure::functions::relation::tests::in::testSimpleIn_Negated_And_Function_1__Boolean_1_",
+    "expectedError" : "Unsupported subquery type cannot be evaluated"
+  }, {
     "test" : "meta::pure::functions::relation::tests::intersectAll::testSimpleIntersectAll_Function_1__Boolean_1_",
     "expectedError" : "[unsupported-api] INTERSECT ALL is not supported for Database Type: Snowflake"
   }, {
