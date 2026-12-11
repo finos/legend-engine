@@ -16,7 +16,12 @@ package org.finos.legend.engine.test.emit.junit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.finos.legend.engine.protocol.pure.v1.model.context.PureModelContextData;
+import org.finos.legend.engine.shared.core.ObjectMapperFactory;
+import org.finos.legend.engine.test.emit.EMITModelDiscovery;
+import org.finos.legend.engine.test.emit.EMITModelLoader;
 import org.finos.legend.engine.test.emit.EMITSnapshot;
+import org.finos.legend.engine.test.emit.EMITTasks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicContainer;
@@ -28,6 +33,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -35,6 +42,7 @@ import java.util.stream.Stream;
 public class TestEMITSnapshot
 {
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper PROTOCOL = ObjectMapperFactory.getNewStandardObjectMapperWithPureProtocolExtensionSupports();
 
     @AfterEach
     void clearProperties()
@@ -70,6 +78,28 @@ public class TestEMITSnapshot
         {
             Assertions.assertEquals("ok", JSON.readTree(plan.toFile()).path("status").asText(), plan::toString);
         }
+    }
+
+    @Test
+    void snapshotPrecedesTheModelsDownstreamTasks(@TempDir Path dir)
+    {
+        System.setProperty(EMITSnapshot.DIRECTORY_PROPERTY, dir.toString());
+        Assertions.assertEquals(
+                Arrays.asList("Load Model Descriptor", "Initialization", "Snapshot", "Test", "Snapshot Complete"),
+                childNames(EMITTestSuiteBuilder.testContainer("emit-models/", "basic/m2m-passing")));
+    }
+
+    @Test
+    void snapshotRecordsTheModelAsParsedWhateverItsTestsDo(@TempDir Path dir) throws Throwable
+    {
+        System.setProperty(EMITSnapshot.DIRECTORY_PROPERTY, dir.toString());
+        executeAll(EMITTestSuiteBuilder.testContainer("emit-models/", "basic/service-runtime-in-query"));
+
+        Path model = dir.resolve("emit-models").resolve("service-runtime-in-query");
+        PureModelContextData parsed = EMITTasks.parse(new EMITModelLoader().load(EMITModelDiscovery.findEmitYaml("emit-models/", "basic/service-runtime-in-query"))).getPmcd();
+        Assertions.assertEquals(JSON.readTree(PROTOCOL.writeValueAsBytes(parsed)), JSON.readTree(model.resolve("pmcd.json").toFile()));
+        JsonNode servicePlan = JSON.readTree(model.resolve("plans").resolve("service").resolve("demo.PersonService.json").toFile());
+        Assertions.assertEquals(Collections.singletonList("executor:default"), servicePlan.findValuesAsText("url"));
     }
 
     @Test

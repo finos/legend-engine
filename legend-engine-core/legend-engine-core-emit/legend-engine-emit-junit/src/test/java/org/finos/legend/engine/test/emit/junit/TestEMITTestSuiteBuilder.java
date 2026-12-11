@@ -55,9 +55,9 @@ public class TestEMITTestSuiteBuilder
 
         // Every discovered yaml becomes exactly one top-level container, named after the model.
         Assertions.assertEquals(
-                Lists.fixedSize.with("artifact-generation", "class-simple", "file-generation", "function-test", "m2m-passing", "model-generation"),
+                Lists.fixedSize.with("artifact-generation", "class-simple", "file-generation", "function-test", "m2m-passing", "model-generation", "service-runtime-in-query"),
                 modelNames,
-                () -> "Expected one container per discovered model (artifact-generation, class-simple, file-generation, function-test, m2m-passing, model-generation); got: " + modelNames);
+                () -> "Expected one container per discovered model (artifact-generation, class-simple, file-generation, function-test, m2m-passing, model-generation, service-runtime-in-query); got: " + modelNames);
     }
 
     @Test

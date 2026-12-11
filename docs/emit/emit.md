@@ -730,9 +730,12 @@ supports the conventional `src/test/resources` layout.
 
 ### 5.5 Snapshots for comparing engine revisions
 
-Setting the `legend.emit.snapshot.dir` system property makes `EMITTestSuiteBuilder` end every
-model with a **Snapshot** group, and `EMITSnapshot` writes what the engine produced under
-`<dir>/<suite>/<model>/`:
+Setting the `legend.emit.snapshot.dir` system property makes `EMITTestSuiteBuilder` give every
+model a **Snapshot** group, and `EMITSnapshot` writes what the engine produced under
+`<dir>/<suite>/<model>/`. The group runs right after Initialization, before file and artifact
+generation, tests, and service plan generation, because a test runner may modify the model it is
+given, and the snapshot records the model as parsed. A **Snapshot Complete** task ends the model and
+writes `complete.json`.
 
 | File | Content |
 |---|---|
