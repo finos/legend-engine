@@ -27,6 +27,7 @@ import meta::pure::graphFetch::*;
 import meta::external::function::description::openapi::tostring::*;
 import meta::pure::metamodel::relation::*;
 import meta::pure::executionPlan::platformBinding::typeInfo::*;
+import meta::pure::precisePrimitives::*;
 
 Class meta::external::function::description::openapi::transformation::fromPure::FunctionInfo
 {
@@ -101,12 +102,13 @@ function <<access.private>> meta::external::function::description::openapi::tran
                                     let paramsExample = $fi.paramsExample;
                                     let func = $fi->getEvaluatedExecutionFunction();
                                     let ret = $fi->getReturnType();
+                                    let dataProductService = $func->queriesDataProduct();
                                     let tdsColumns = if([
                                                           pair(|$ret->instanceOf(GenericType) && $ret->cast(@GenericType).rawType->toOne()->_subTypeOf(TabularDataSet),
                                                                |list(meta::pure::tds::schema::resolveSchemaImpl($func.expressionSequence->evaluateAndDeactivate()->last()->toOne(), ^Map<String, List<Any>>(), $extensions).columns->map(c | ^TDSResult(column = $c.name, type = ^GenericType(rawType= $c.type)->generateOpenApiType())));
                                                           ),
                                                           pair(|$ret->instanceOf(GenericType) && $ret->cast(@GenericType).rawType->toOne()->_subTypeOf(Relation),
-                                                               |list($func.expressionSequence->evaluateAndDeactivate()->last().genericType.typeArguments.rawType->cast(@meta::pure::metamodel::relation::RelationType<Any>).columns->map(c | ^TDSResult(column = $c.name->toOne(), type = ^GenericType(rawType=$c->genericType().typeArguments->at(1).rawType)->generateOpenApiType())));
+                                                               |list($func.expressionSequence->evaluateAndDeactivate()->last().genericType.typeArguments.rawType->cast(@meta::pure::metamodel::relation::RelationType<Any>).columns->map(c | ^TDSResult(column = $c.name->toOne(), type = ^GenericType(rawType=$c->genericType().typeArguments->at(1).rawType)->generateOpenApiType($dataProductService))));
                                                           )],
                                                         |[]
                                                       );
@@ -174,10 +176,34 @@ function <<access.private>> meta::external::function::description::openapi::tran
 
 function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::generateOpenApiType(genericType:GenericType[1]):String[1]
 {
+  $genericType->generateOpenApiType(false);
+}
+
+function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::generateOpenApiType(genericType:GenericType[1], dataProductService:Boolean[1]):String[1]
+{
   $genericType.rawType->match([
-                p:PrimitiveType[1] | $p->primitiveType(),
+                p:PrimitiveType[1] | if($dataProductService, |$p->lakehousePrimitiveType(), |$p->primitiveType()),
                 e:Enumeration<Enum>[1]| 'string'
                 ]);
+}
+
+function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::queriesDataProduct(f:FunctionDefinition<Any>[1]):Boolean[1]
+{
+  $f->hasDataProductAccessor([]);
+}
+
+function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::hasDataProductAccessor(vs:Any[1], ancestors:Function<Any>[*]):Boolean[1]
+{
+  $vs->match(
+    [
+      a : RelationElementAccessor<Any>[1] | $a->type()->cast(@PackageableElement)->elementToPath() == 'meta::external::catalog::dataProduct::accessor::DataProductRelationAccessor',
+      i : InstanceValue[1] | $i.values->exists(v|$v->hasDataProductAccessor($ancestors)),
+      s : SimpleFunctionExpression[1] | $s.parametersValues->exists(p|$p->hasDataProductAccessor($ancestors)) ||
+                                        (!$s.func->isWithinPackage(meta) && !$ancestors->contains($s.func) && $s.func->hasDataProductAccessor($ancestors)),
+      f : FunctionDefinition<Any>[1] | $f.expressionSequence->evaluateAndDeactivate()->exists(e|$e->hasDataProductAccessor($ancestors->concatenate($f))),
+      x : Any[1] | false
+    ]
+  );
 }
 
 function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::getReturnType(funcInfo:FunctionInfo[1]): Any[1]
@@ -292,6 +318,12 @@ function <<access.private>> meta::external::function::description::openapi::tran
   ]->filter(t|$t.first==$type).second->toOne('Cannot find type match for primitive type: '+ $type.name->toOne());
 }
 
+function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::lakehousePrimitiveType(type:PrimitiveType[1]):String[1]
+{
+  let bases = [Integer, Float, Decimal, String, DateTime, StrictDate, Date, Boolean, Number];
+  let base = $bases->filter(b|$type->_subTypeOf($b))->first();
+  $base->toOne('Cannot find type match for primitive type: ' + $type.name->toOne())->cast(@PrimitiveType)->primitiveType();
+}
 
 function <<access.private>> meta::external::function::description::openapi::transformation::fromPure::scanClass(c:GenericType[1], allClasses:GenericType[*]):GenericType[*]
 {
