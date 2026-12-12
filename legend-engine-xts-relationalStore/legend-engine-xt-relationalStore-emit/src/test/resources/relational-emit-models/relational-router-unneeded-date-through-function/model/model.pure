@@ -1,0 +1,54 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Product is not milestoned, yet the query hands product() a business date, as
+// Studio allows; the date stays on the call as an extra parameter.
+###Pure
+Class <<meta::pure::profiles::temporal.businesstemporal>> demo::router::unneededDate::Position
+{
+  id: Integer[1];
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> demo::router::unneededDate::LedgerPosition extends demo::router::unneededDate::Position
+{
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> demo::router::unneededDate::ListedPosition extends demo::router::unneededDate::LedgerPosition
+{
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> demo::router::unneededDate::Holdable
+{
+}
+
+Class <<meta::pure::profiles::temporal.businesstemporal>> demo::router::unneededDate::Fungible extends demo::router::unneededDate::Holdable
+{
+  product: demo::router::unneededDate::Product[1];
+}
+
+Class demo::router::unneededDate::Product
+{
+  name: String[1];
+}
+
+Association demo::router::unneededDate::Holdable_Position
+{
+  positions: demo::router::unneededDate::Position[*];
+  holdable: demo::router::unneededDate::Holdable[1];
+}
+
+function demo::router::unneededDate::productsAsOf(businessDate: StrictDate[1]): meta::pure::tds::TabularDataSet[1]
+{
+  demo::router::unneededDate::ListedPosition.all($businessDate)->project([p|$p.id, p|$p.holdable($businessDate)->subType(@demo::router::unneededDate::Fungible).product($businessDate).name], ['Id', 'Product'])->sort('Id')
+}
