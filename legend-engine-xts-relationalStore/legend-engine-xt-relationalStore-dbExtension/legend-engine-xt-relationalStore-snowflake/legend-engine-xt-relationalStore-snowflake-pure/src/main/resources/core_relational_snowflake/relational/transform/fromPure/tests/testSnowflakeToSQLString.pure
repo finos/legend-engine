@@ -320,3 +320,38 @@ function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testNega
                        meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
    assertSameSQL('select "root".FIRSTNAME as "name" from personTable as "root" left outer join personTable as "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1" on ("root".MANAGERID = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".ID) where ((not ("root".AGE = "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE) or ("root".AGE is null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is not null) or ("root".AGE is not null and "personTable_d#4_dy0_d#4_d#4_dy0_d_m1_d#2_m1".AGE is null)) and (not ("root".FIRSTNAME = \'John\') or ("root".FIRSTNAME is null and \'John\' is not null) or ("root".FIRSTNAME is not null and \'John\' is null)))', $s);
 }
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testHavingRepeatingGroupedNullSafeEqualityMatchesSelect():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->groupBy([p | $p.age == $p.manager.age], agg(x | $x.firstName, y | $y->count()), ['sameAge', 'cnt'])->filter(r | $r.getBoolean('sameAge')),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select equal_null("root".AGE, "personTable_d#6_d#3_m1".AGE) as "sameAge", count("root".FIRSTNAME) as "cnt" from personTable as "root" left outer join personTable as "personTable_d#6_d#3_m1" on ("root".MANAGERID = "personTable_d#6_d#3_m1".ID) group by 1 having equal_null("root".AGE, "personTable_d#6_d#3_m1".AGE)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testHavingRepeatingGroupedNullSafeNotEqualityMatchesSelect():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->groupBy([p | $p.age != $p.manager.age], agg(x | $x.firstName, y | $y->count()), ['differentAge', 'cnt'])->filter(r | $r.getBoolean('differentAge')),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select not equal_null("root".AGE, "personTable_d#7_d#4_m1".AGE) as "differentAge", count("root".FIRSTNAME) as "cnt" from personTable as "root" left outer join personTable as "personTable_d#7_d#4_m1" on ("root".MANAGERID = "personTable_d#7_d#4_m1".ID) group by 1 having not equal_null("root".AGE, "personTable_d#7_d#4_m1".AGE)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testFilterBeforeGroupByStaysExpandedWhileHavingMatchesSelect():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->filter(p | $p.age == $p.manager.age)->groupBy([p | $p.age == $p.manager.age], agg(x | $x.firstName, y | $y->count()), ['sameAge', 'cnt'])->filter(r | $r.getBoolean('sameAge')),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select equal_null("root".AGE, "personTable_d#6_d#3_m1".AGE) as "sameAge", count("root".FIRSTNAME) as "cnt" from personTable as "root" left outer join personTable as "personTable_d#6_d#3_m1" on ("root".MANAGERID = "personTable_d#6_d#3_m1".ID) where ("root".AGE = "personTable_d#6_d#3_m1".AGE or ("root".AGE is null and "personTable_d#6_d#3_m1".AGE is null)) group by 1 having equal_null("root".AGE, "personTable_d#6_d#3_m1".AGE)', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testHavingRepeatingGroupedCaseWithNullSafeEqualityMatchesSelect():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->groupBy([p | if($p.age == $p.manager.age, |'Y', |'N')], agg(x | $x.firstName, y | $y->count()), ['sameAge', 'cnt'])->filter(r | $r.getString('sameAge') == 'Y'),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select case when ("root".AGE = "personTable_d#3_dy0_d#4_d#3_dy0_d_m1".AGE or ("root".AGE is null and "personTable_d#3_dy0_d#4_d#3_dy0_d_m1".AGE is null)) then \'Y\' else \'N\' end as "sameAge", count("root".FIRSTNAME) as "cnt" from personTable as "root" left outer join personTable as "personTable_d#3_dy0_d#4_d#3_dy0_d_m1" on ("root".MANAGERID = "personTable_d#3_dy0_d#4_d#3_dy0_d_m1".ID) group by 1 having case when ("root".AGE = "personTable_d#3_dy0_d#4_d#3_dy0_d_m1".AGE or ("root".AGE is null and "personTable_d#3_dy0_d#4_d#3_dy0_d_m1".AGE is null)) then \'Y\' else \'N\' end = \'Y\'', $s);
+}
+
+function <<test.Test>> meta::relational::tests::sqlToString::snowflake::testOrderByGroupedNullSafeColumnReferencesTheAlias():Boolean[1]
+{
+   let s = toSQLString(|Person.all()->groupBy([p | $p.age == $p.manager.age], agg(x | $x.firstName, y | $y->count()), ['sameAge', 'cnt'])->sort(asc('sameAge')),
+                       meta::relational::tests::simpleRelationalMapping, DatabaseType.Snowflake, meta::relational::extension::relationalExtensions());
+   assertSameSQL('select equal_null("root".AGE, "personTable_d#6_d#3_m1".AGE) as "sameAge", count("root".FIRSTNAME) as "cnt" from personTable as "root" left outer join personTable as "personTable_d#6_d#3_m1" on ("root".MANAGERID = "personTable_d#6_d#3_m1".ID) group by 1 order by "sameAge"', $s);
+}
