@@ -74,9 +74,11 @@ import java.util.stream.StreamSupport;
  * same work on demand and sees the same tasks; the tasks then simply replay
  * the memoized outcome.
  *
- * <p>When {@link EMITSnapshot} is enabled, each model ends with a Snapshot
- * group recording its parsed protocol and the execution plan of every
- * service and test, for comparing two engine revisions.
+ * <p>When {@link EMITSnapshot} is enabled, a Snapshot group follows the
+ * Initialization group, recording the model's parsed protocol and the
+ * execution plan of every service and test, for comparing two engine
+ * revisions. It runs before the downstream tasks, so nothing they do to the
+ * shared model reaches it, and a Snapshot Complete task ends the model.
  *
  * <p>Each dynamic test calls into {@link EMITTasks} for its body, so that
  * the standalone {@code EMITRunner} and this JUnit integration share a single
@@ -340,15 +342,18 @@ public final class EMITTestSuiteBuilder
         String label = (sourceSet.getDescriptor() != null && sourceSet.getDescriptor().getName() != null) ? sourceSet.getDescriptor().getName() : fallbackLabel;
 
         ModelState state = new ModelState(sourceSet);
-        Stream<DynamicNode> children = Stream.concat(
-                Stream.of(passingTask(verboseNames, label, "Load Model Descriptor"), initializationContainer(verboseNames, label, state)),
-                deferred(() -> downstreamNodes(verboseNames, label, state)));
+        Stream<DynamicNode> initialization = Stream.of(passingTask(verboseNames, label, "Load Model Descriptor"), initializationContainer(verboseNames, label, state));
+        Stream<DynamicNode> downstream = deferred(() -> downstreamNodes(verboseNames, label, state));
         EMITSnapshot snapshot = EMITSnapshot.forModel(classpathRoot, label);
-        if (snapshot != null)
+        if (snapshot == null)
         {
-            children = Stream.concat(children, deferred(() -> Stream.of(snapshotContainer(verboseNames, label, state, snapshot))));
+            return DynamicContainer.dynamicContainer(label, Stream.concat(initialization, downstream));
         }
-        return DynamicContainer.dynamicContainer(label, children);
+        // Test runners, including ones from other repositories, may modify the model they are given, so the snapshot
+        // runs before them. Its completion marker still comes last: a model directory without one was cut short.
+        Stream<DynamicNode> snapshotGroup = deferred(() -> Stream.of(snapshotContainer(verboseNames, label, state, snapshot)));
+        Stream<DynamicNode> snapshotComplete = Stream.of(test(snapshot::writeComplete, verboseNames, label, "Snapshot Complete"));
+        return DynamicContainer.dynamicContainer(label, Stream.concat(Stream.concat(initialization, snapshotGroup), Stream.concat(downstream, snapshotComplete)));
     }
 
     private static DynamicContainer snapshotContainer(boolean verboseNames, String label, ModelState state, EMITSnapshot snapshot)
@@ -379,7 +384,6 @@ public final class EMITTestSuiteBuilder
         {
             tasks.add(test(snapshot::crossRead, verboseNames, label, containerName, "Protocol Cross-Read"));
         }
-        tasks.add(test(snapshot::writeComplete, verboseNames, label, containerName, "Complete"));
         return DynamicContainer.dynamicContainer(containerName, tasks.build());
     }
 

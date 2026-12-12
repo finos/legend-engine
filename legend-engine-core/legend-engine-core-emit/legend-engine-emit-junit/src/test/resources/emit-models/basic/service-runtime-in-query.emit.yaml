@@ -1,0 +1,29 @@
+name: service-runtime-in-query
+title: "Service Naming Its Runtime in the Query"
+description: |
+  A model-to-model service whose query names its runtime with from() instead
+  of declaring one in the execution block, tested with connection test data.
+  To run the test, the service test runner swaps a test runtime in for the
+  runtime the query names. Used to verify that the snapshot records the model
+  as parsed, whatever the tests do to it.
+
+modelSources:
+  model:
+    root: service-runtime-in-query
+    files:
+      - model.pure
+
+features:
+  - execution:service
+  - execution:service-test
+  - execution:service-test-serialization-format
+  - execution:test-suite
+  - scaffolding:class
+  - scaffolding:m2m-mapping
+  - scaffolding:model-connection
+  - scaffolding:runtime
+stores: []
+complexity: basic
+tags:
+  - m2m
+  - service-test
