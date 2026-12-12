@@ -1,0 +1,166 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// The same query written inline and behind a function. Through the function,
+// product($businessDate) receives the service parameter as a variable bound
+// to the inlined function's parameter.
+###Service
+Service demo::router::unneededDate::service::ProductsInline
+{
+  pattern: '/api/router/unneededDate/inline/{businessDate}';
+  documentation: 'Product of each position as of a business date, written inline.';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {businessDate: StrictDate[1]|demo::router::unneededDate::ListedPosition.all($businessDate)->project([p|$p.id, p|$p.holdable($businessDate)->subType(@demo::router::unneededDate::Fungible).product($businessDate).name], ['Id', 'Product'])->sort('Id')};
+    mapping: demo::router::unneededDate::PositionMapping;
+    runtime: demo::router::unneededDate::runtime::PositionRuntime;
+  }
+  testSuites:
+  [
+    positionSuite:
+    {
+      data:
+      [
+        connections:
+        [
+          h2:
+            Reference
+            #{
+              demo::router::unneededDate::data::PositionData
+            }#
+        ]
+      ]
+      tests:
+      [
+        theDayBeforeTheMove:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            businessDate = %2025-07-01
+          ]
+          asserts:
+          [
+            shouldReadTheOldProduct:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"Id":1,"Product":"Widget"},{"Id":2,"Product":"Widget"}]';
+                  }#;
+              }#
+          ]
+        },
+        onTheDayOfTheMove:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            businessDate = %2025-07-02
+          ]
+          asserts:
+          [
+            shouldReadTheNewProduct:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"Id":1,"Product":"Gadget"},{"Id":2,"Product":"Widget"}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+Service demo::router::unneededDate::service::ProductsThroughFunction
+{
+  pattern: '/api/router/unneededDate/function/{businessDate}';
+  documentation: 'Product of each position as of a business date, through a function given the parameter.';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: {businessDate: StrictDate[1]|$businessDate->demo::router::unneededDate::productsAsOf()};
+    mapping: demo::router::unneededDate::PositionMapping;
+    runtime: demo::router::unneededDate::runtime::PositionRuntime;
+  }
+  testSuites:
+  [
+    positionSuite:
+    {
+      data:
+      [
+        connections:
+        [
+          h2:
+            Reference
+            #{
+              demo::router::unneededDate::data::PositionData
+            }#
+        ]
+      ]
+      tests:
+      [
+        theDayBeforeTheMove:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            businessDate = %2025-07-01
+          ]
+          asserts:
+          [
+            shouldReadTheOldProduct:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"Id":1,"Product":"Widget"},{"Id":2,"Product":"Widget"}]';
+                  }#;
+              }#
+          ]
+        },
+        onTheDayOfTheMove:
+        {
+          serializationFormat: PURE_TDSOBJECT;
+          parameters:
+          [
+            businessDate = %2025-07-02
+          ]
+          asserts:
+          [
+            shouldReadTheNewProduct:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"Id":1,"Product":"Gadget"},{"Id":2,"Product":"Widget"}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}

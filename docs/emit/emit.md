@@ -895,6 +895,7 @@ infrastructure rather than the feature under test:
 | `grammar:nested-association` | Multi-level association traversal |
 | `grammar:nested-collection-property` | Property whose type is a class that itself declares a collection property, so the published shape is a nested tree rather than a flat record |
 | `grammar:profile` | Profile / stereotype / tag definition |
+| `grammar:property-call-unneeded-date` | Milestoning date argument passed to a property that is not milestoned, which the compiler accepts and keeps on the call as an extra parameter, so routing sees a property call with more than its source |
 | `grammar:qualified-property` | Qualified (parameterised) property |
 | `grammar:qualified-property-date-difference` | Qualified property computing an interval between two date properties of the owning class |
 | `grammar:quoted-identifier` | Package or element name written as a quoted identifier because it is not a legal bare name |
@@ -1211,6 +1212,7 @@ which `engine-review` compares across revisions, can be checked for the shapes t
 | `query:function-projection-delegation` | Projection delegating column derivation to a named function, so the projected expression is defined once and reused across endpoints |
 | `query:group-by` | Query stage grouping projected rows by key columns and reducing the remaining columns with aggregate functions |
 | `query:in-query-runtime-binding` | Runtime named inside the query body through `from()`, so the execution source is selected by the query rather than by the enclosing execution block |
+| `query:inlined-function-variable-argument` | Query calling a function whose body the router inlines, passing a variable (a service parameter) as an argument that the body uses, so the argument is bound to the function's parameter rather than written inline |
 | `query:join` | Query assembling its result by joining two independently projected tabular results on a shared column with an explicit join type, rather than by navigating a mapped property through a store join |
 | `query:join-traversal` | Query body reaching related instances by property path rather than by an explicit join operation — up to two hops, in the projection and again in the predicate — so the platform introduces the joins implicitly from the mapping's bindings and the to-many hop multiplies rows, which is what the de-duplication stage downstream then collapses; the taxonomy names only the explicit query join operation and the mapping-side multi-hop join path. Pending in the canonical `emit.md` §6.2 taxonomy |
 | `query:let-binding` | Local variable bindings opening a query body, evaluated before the extent is touched and reused by several later predicates and projected columns, so the body is a multi-statement sequence rather than a single expression |
