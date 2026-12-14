@@ -1,0 +1,102 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+import meta::pure::mapping::*;
+import meta::relational::mapping::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::HoistCandidate
+{
+  owner: SetPlan[1];
+  block: PlannedProperty[1];
+  newId: String[1];
+  blockClass: Type[1];
+}
+
+function meta::relational::transform::toRelationMapping::promotedTargetPlans(plans: SetPlan[*], mapping: Mapping[1], mode: ConversionMode[1]):SetPlan[*]
+{
+  let candidates = $plans.properties->allModelJoinProperties()->filter(p | $p.targetSetId->isNotEmpty())->map(p |
+    let target = $mapping->_classMappingByIdRecursive($p.targetSetId->toOne())->first();
+    let propertyClass = $p.property->functionReturnType().rawType->toOne();
+    if($target->isNotEmpty() && $target->toOne()->instanceOf(RootRelationalInstanceSetImplementation)
+        && $target->toOne().class != $propertyClass && $target->toOne().class->toOne()->subTypeOf($propertyClass)
+        && $mapping->rootClassMappingIds($propertyClass)->isEmpty(),
+      | pair($propertyClass, $target->cast(@RootRelationalInstanceSetImplementation)->toOne()),
+      | []
+    );
+  );
+  let classes = $candidates.first->removeDuplicates();
+  $classes->map(c |
+    let targets = $candidates->filter(x | $x.first == $c).second->removeDuplicatesBy(t | $t.id);
+    if($targets->size() != 1,
+      | [],
+      | let target = $targets->toOne();
+        let plan = $target->planSet($mode);
+        let kept = $plan.properties->filter(q | $q.kind == 'value' && ($c == $q.property.owner || $c->subTypeOf($q.property.owner->cast(@Type))));
+        if($plan.diagnostics->exists(d | $d.severity == Severity.ERROR),
+          | [],
+          | ^$plan(set = ^$target(id = $c->elementToPath()->replace('::', '_'), class = $c->cast(@meta::pure::metamodel::type::Class<Any>), root = true), parentId = [], promotedFrom = $target.id, properties = $kept, associations = [], diagnostics = [])
+        );
+    );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::hoistCandidates(plans: SetPlan[*]):HoistCandidate[*]
+{
+  $plans->filter(p | $p.shape == 'plain')->map(p |
+    $p.properties->ownProperties()->filter(b | $b->hoistable())->map(b |
+      ^HoistCandidate(owner = $p, block = $b, newId = if($p.set->isDefaultId(), | $p.set.class.name->toOne(), | $p.set.id) + '_' + $b.name, blockClass = $b.property->functionReturnType().rawType->toOne())
+    )
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::hoistable(block: PlannedProperty[1]):Boolean[1]
+{
+  $block.kind == 'embedded'
+    && $block.children->allPlannedProperties()->forAll(c | $c.kind->in(['value', 'modelJoin', 'unmapped']))
+    && $block.children->exists(c | $c.kind == 'modelJoin');
+}
+
+function meta::relational::transform::toRelationMapping::hoistEmbeddedBlocks(plans: SetPlan[*], mapping: Mapping[1], mode: ConversionMode[1]):SetPlan[*]
+{
+  let all = $plans->hoistCandidates();
+  let ownRoots = $all.blockClass->removeDuplicates()->filter(c | $mapping->rootClassMappingIds($c)->isNotEmpty());
+  let trial = $all->hoistedPlansOf($ownRoots);
+  let candidates = $all->zip($trial)->filter(c | $c.second.properties->allModelJoinProperties()->exists(m | $m->convertModelJoin($c.second, $plans, $mapping, $mode).value.condition->isNotEmpty()))->map(c | $c.first);
+  let hoisted = $candidates->hoistedPlansOf($ownRoots);
+  let replaced = $plans->map(p | ^$p(properties = $p.properties->map(b |
+    let c = $candidates->filter(x | $x.owner == $p && $x.block == $b)->first();
+    if($c->isEmpty(), | $b, | ^PlannedProperty(property = $b.property, name = $b.name, path = $b.path, kind = 'inline', local = false, inlineSetId = $c.newId));
+  )));
+  $replaced->concatenate($hoisted);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::hoistedPlansOf(candidates: HoistCandidate[*], ownRoots: Type[*]):SetPlan[*]
+{
+  range(0, $candidates->size())->map(i |
+    let c = $candidates->at($i);
+    let o = $c.owner;
+    let ownerSet = $o.set;
+    let firstOfClass = !$candidates->take($i).blockClass->contains($c.blockClass);
+    ^$o(
+      set = ^$ownerSet(id = $c.newId, class = $c.blockClass->cast(@meta::pure::metamodel::type::Class<Any>), root = $firstOfClass && !$c.blockClass->in($ownRoots)),
+      parentId = [],
+      properties = $c.block.children->map(k | ^$k(embeddedPath = [])),
+      associations = [],
+      diagnostics = []
+    );
+  );
+}

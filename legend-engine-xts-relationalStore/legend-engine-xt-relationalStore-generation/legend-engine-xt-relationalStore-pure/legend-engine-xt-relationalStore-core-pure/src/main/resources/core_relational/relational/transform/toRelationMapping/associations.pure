@@ -1,0 +1,76 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::mapping::*;
+import meta::relational::mapping::*;
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::LocalPropertyRequest
+{
+  setId: String[1];
+  name: String[1];
+  column: Column[1];
+  rhs: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[0..1];
+  localType: Type[0..1];
+  embeddedPath: String[0..1];
+}
+
+function meta::relational::transform::toRelationMapping::associationRequests(mapping: Mapping[1]):AssociationRequest[*]
+{
+  $mapping.associationMappings
+    ->filter(a | $a->instanceOf(RelationalAssociationImplementation))
+    ->map(a | $a.propertyMappings)
+    ->filter(pm | $pm->instanceOf(RelationalPropertyMapping) && $pm->cast(@RelationalPropertyMapping).relationalOperationElement->instanceOf(RelationalOperationElementWithJoin))
+    ->cast(@RelationalPropertyMapping)
+    ->map(pm | ^AssociationRequest(
+        property = $pm.property,
+        sourceSetId = $pm.sourceSetImplementationId,
+        targetSetId = $pm.targetSetImplementationId,
+        element = $pm.relationalOperationElement->cast(@RelationalOperationElementWithJoin)
+      ));
+}
+
+function meta::relational::transform::toRelationMapping::tableAliasColumns(op: RelationalOperationElement[1]):TableAliasColumn[*]
+{
+  $op->match([
+    t: TableAliasColumn[1] | $t,
+    d: DynaFunction[1] | $d.parameters->map(p | $p->tableAliasColumns()),
+    r: RelationalOperationElement[1] | []
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::reusableProperty(plan: SetPlan[1], column: Column[1]):String[0..1]
+{
+  $plan.properties
+    ->filter(p | $p.kind == 'value' && $p.transformer->isEmpty() && $p.property->functionReturnMultiplicity()->hasToOneUpperBound() && !($p.local && $p.inherited == true))
+    ->filter(p | $p.element->toOne()->match([
+        t: TableAliasColumn[1] | $t.column.name == $column.name && $t.alias.relationalElement == $plan.main,
+        r: RelationalOperationElement[1] | false
+      ]))
+    .name->first();
+}
+
+function meta::relational::transform::toRelationMapping::keyPropertyNames(plans: SetPlan[*], columns: Column[*]):Pair<List<Pair<String, String>>, List<LocalPropertyRequest>>[1]
+{
+  let names = $columns->removeDuplicatesBy(c | $c.name)->map(c |
+    let reused = $plans->map(p | $p->reusableProperty($c));
+    let name = if($reused->size() == $plans->size() && $reused->removeDuplicates()->size() == 1, | $reused->toOne(), | '_fk_' + $c.name);
+    pair($c.name, $name);
+  );
+  let locals = $names->filter(n | $n.second->startsWith('_fk_'))->map(n | $plans->map(p | ^LocalPropertyRequest(setId = $p.set.id, name = $n.second, column = $columns->filter(c | $c.name == $n.first)->first()->toOne())));
+  pair(^List<Pair<String, String>>(values = $names), ^List<LocalPropertyRequest>(values = $locals));
+}

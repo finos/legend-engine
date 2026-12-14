@@ -1,0 +1,294 @@
+{
+  "diagnostics" : [ ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_BOOK_ACCOUNT" ]
+        }
+      } ],
+      "name" : "NickAccount__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "Nick__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::NickAccount",
+        "id" : "meta_relational_tests_transform_toRelationMapping_NickAccount",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::NickAccount",
+            "property" : "name"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_NickAccount",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::NickAccount",
+            "property" : "nicks"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_NickAccount",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "and",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "isNotEmpty",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "s"
+                      } ],
+                      "property" : "_fk_BookAccount_AccountBook_DESK"
+                    } ]
+                  }, {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "s"
+                        } ],
+                        "property" : "_fk_BookAccount_AccountBook_DESK"
+                      } ]
+                    }, {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "t"
+                        } ],
+                        "property" : "nick"
+                      } ]
+                    } ]
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "String"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::NickAccount",
+            "property" : "_fk_BookAccount_AccountBook_DESK"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_NickAccount",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "src"
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ACCOUNT_BOOK" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      } ],
+                      "property" : "ID"
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "ACCOUNT_ID"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "DESK"
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions::NickAccount():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Nick",
+        "id" : "meta_relational_tests_transform_toRelationMapping_Nick",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NICKNAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Nick",
+            "property" : "nick"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_Nick",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Nick",
+            "property" : "first"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_Nick",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions::Nick():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "NullKeyJoinMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions::NickAccount__Relation_1_", "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingFunctions::Nick__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::NullKeyJoinMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

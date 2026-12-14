@@ -150,7 +150,7 @@ function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::r
 function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::relation::inlineJoin::stepped::testRenamedSourceColumnIsTheNameTheJoinConditionSees():Boolean[1]
 {
   assertSameSQL(
-    'select "persontable_2".LEGALNAME as "v" from PersonTable as "persontable_1" left outer join (select "persontable_6".ID as relJoinKey_ID, "firmtable_0".LEGALNAME as "LEGALNAME" from PersonTable as "persontable_6" left outer join (select "firmtable_1".ID as ID, "firmtable_1".LEGALNAME as LEGALNAME from FirmTable as "firmtable_1") as "firmtable_0" on ("persontable_6".FIRMID = "firmtable_0".ID)) as "persontable_2" on ("persontable_1".ID is not distinct from "persontable_2".relJoinKey_ID)',
+    'select "persontable_2".LEGALNAME as "v" from PersonTable as "persontable_1" left outer join (select "persontable_5".ID as relJoinKey_ID, "firmtable_0".LEGALNAME as "LEGALNAME" from PersonTable as "persontable_5" left outer join (select "firmtable_1".ID as ID, "firmtable_1".LEGALNAME as LEGALNAME from FirmTable as "firmtable_1") as "firmtable_0" on ("persontable_5".FIRMID = "firmtable_0".ID)) as "persontable_2" on ("persontable_1".ID is not distinct from "persontable_2".relJoinKey_ID)',
     steppedSql({|SteppedPerson.all()->project([p | $p.renamedFirmName], ['v'])}, SteppedSourceJoinMapping)
   );
 }
@@ -166,7 +166,7 @@ function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::r
 function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::relation::inlineJoin::stepped::testEveryStepBeforeJoinAppliesInTheOrderWritten():Boolean[1]
 {
   assertSameSQL(
-    'select "persontable_2".LEGALNAME as "v" from PersonTable as "persontable_1" left outer join (select "persontable_5"."ID" as relJoinKey_ID, "firmtable_0".LEGALNAME as "LEGALNAME" from (select "persontable_6".ID as "ID", "persontable_6".FIRMID + 1 as "K" from PersonTable as "persontable_6" where "persontable_6".FIRMID + 1 > 1) as "persontable_5" left outer join (select "firmtable_1".ID as ID, "firmtable_1".LEGALNAME as LEGALNAME from FirmTable as "firmtable_1") as "firmtable_0" on ("persontable_5"."K" = "firmtable_0".ID)) as "persontable_2" on ("persontable_1".ID is not distinct from "persontable_2".relJoinKey_ID)',
+    'select "persontable_2".LEGALNAME as "v" from PersonTable as "persontable_1" left outer join (select "persontable_4"."ID" as relJoinKey_ID, "firmtable_0".LEGALNAME as "LEGALNAME" from (select "persontable_5".ID as "ID", "persontable_5".FIRMID + 1 as "K" from PersonTable as "persontable_5" where "persontable_5".FIRMID + 1 > 1) as "persontable_4" left outer join (select "firmtable_1".ID as ID, "firmtable_1".LEGALNAME as LEGALNAME from FirmTable as "firmtable_1") as "firmtable_0" on ("persontable_4"."K" = "firmtable_0".ID)) as "persontable_2" on ("persontable_1".ID is not distinct from "persontable_2".relJoinKey_ID)',
     steppedSql({|SteppedPerson.all()->project([p | $p.allStepsFirmName], ['v'])}, SteppedSourceJoinMapping)
   );
 }

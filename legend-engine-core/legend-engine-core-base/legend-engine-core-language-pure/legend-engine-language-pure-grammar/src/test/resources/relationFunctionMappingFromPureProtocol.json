@@ -1,0 +1,39 @@
+{
+  "_type": "data",
+  "elements": [
+    {
+      "_type": "mapping",
+      "name": "myMapping",
+      "package": "test",
+      "classMappings": [
+        {
+          "_type": "relation",
+          "class": "test::Person",
+          "root": true,
+          "relationFunction": {
+            "path": "test::personFunc():Relation<Any>[1]",
+            "type": "FUNCTION"
+          },
+          "primaryKey": ["ID"],
+          "propertyMappings": [
+            {
+              "_type": "relationFunctionPropertyMapping",
+              "property": {"class": "test::Person", "property": "kind"},
+              "valueFn": {
+                "_type": "lambda",
+                "parameters": [],
+                "body": [{"_type": "string", "value": "F"}]
+              }
+            },
+            {
+              "_type": "inlineEmbeddedRelationFunctionPropertyMapping",
+              "property": {"class": "test::Person", "property": "address"},
+              "id": "addressSet",
+              "setImplementationId": "addressSet"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

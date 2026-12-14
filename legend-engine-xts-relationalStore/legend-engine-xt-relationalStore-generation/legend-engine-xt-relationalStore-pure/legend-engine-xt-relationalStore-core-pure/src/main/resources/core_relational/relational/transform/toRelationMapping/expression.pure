@@ -1,0 +1,199 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::metamodel::multiplicity::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::ColumnRef
+{
+  var: String[1];
+  prefix: String[0..1];
+  column: meta::relational::metamodel::Column[1];
+  nullable: Boolean[0..1];
+}
+
+Class meta::relational::transform::toRelationMapping::PExpr
+{
+  value: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1];
+  type: Type[1];
+  multiplicity: Multiplicity[1];
+  references: ColumnRef[*];
+}
+
+function meta::relational::transform::toRelationMapping::refs(exprs: PExpr[*]):ColumnRef[*]
+{
+  $exprs.references;
+}
+
+function meta::relational::transform::toRelationMapping::isOptional(e: PExpr[1]):Boolean[1]
+{
+  !$e.multiplicity->isToOne();
+}
+
+function meta::relational::transform::toRelationMapping::columnOf(e: PExpr[1], var: String[1]):String[0..1]
+{
+  $e.value->match([
+    p: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::AppliedProperty[1] |
+      if($p.parameters->size() == 1 && $p.parameters->toOne()->instanceOf(meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::Variable)
+          && $p.parameters->toOne()->cast(@meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::Variable).name == $var,
+        | $p.property,
+        | []
+      ),
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | []
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::stringValueOf(e: PExpr[1]):String[0..1]
+{
+  $e.value->match([
+    s: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CString[1] | $s.value,
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | []
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::nonNegativeIntegerOf(e: PExpr[1]):Integer[0..1]
+{
+  $e.value->match([
+    i: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CInteger[1] | if($i.value >= 0, | $i.value, | []),
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | []
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::column(var: String[1], name: String[1], type: Type[1], multiplicity: Multiplicity[1], reference: ColumnRef[0..1]):PExpr[1]
+{
+  ^PExpr(value = vsProperty(vsVariable($var), $name), type = $type, multiplicity = $multiplicity, references = $reference);
+}
+
+function meta::relational::transform::toRelationMapping::columnOfChain(chain: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1], name: String[1], type: Type[1], multiplicity: Multiplicity[1], reference: ColumnRef[0..1]):PExpr[1]
+{
+  ^PExpr(value = vsProperty($chain, $name), type = $type, multiplicity = $multiplicity, references = $reference);
+}
+
+function meta::relational::transform::toRelationMapping::emptyLiteral():PExpr[1]
+{
+  ^PExpr(value = vsCollection([]), type = Nil, multiplicity = ZeroOne);
+}
+
+function meta::relational::transform::toRelationMapping::collectionOf(values: PExpr[*]):PExpr[1]
+{
+  ^PExpr(value = vsCollection($values.value), type = $values->first().type->defaultIfEmpty(Any)->toOne(), multiplicity = ZeroMany, references = refs($values));
+}
+
+function meta::relational::transform::toRelationMapping::literal(value: Any[1]):PExpr[1]
+{
+  $value->match([
+    s: String[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CString(_type = 'string', value = $s), type = String, multiplicity = PureOne),
+    b: Boolean[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CBoolean(_type = 'boolean', value = $b), type = Boolean, multiplicity = PureOne),
+    i: Integer[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CInteger(_type = 'integer', value = $i), type = Integer, multiplicity = PureOne),
+    f: Float[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CFloat(_type = 'float', value = $f), type = Float, multiplicity = PureOne),
+    d: Decimal[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CDecimal(_type = 'decimal', value = $d), type = Decimal, multiplicity = PureOne),
+    sd: StrictDate[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CStrictDate(_type = 'strictDate', value = $sd->toString()), type = StrictDate, multiplicity = PureOne),
+    dt: DateTime[1] | ^PExpr(value = ^meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::primitive::CDateTime(_type = 'dateTime', value = $dt->toString()), type = DateTime, multiplicity = PureOne),
+    e: Enum[1] | ^PExpr(value = vsEnumValue($e->type()->cast(@Enumeration<Any>)->elementToPath(), $e->toString()), type = $e->type(), multiplicity = PureOne)
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::enumLiteral(enumerationPath: String[1], value: String[1], type: Type[1]):PExpr[1]
+{
+  ^PExpr(value = vsEnumValue($enumerationPath, $value), type = $type, multiplicity = PureOne);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::infixFunctionName(operator: String[1]):String[1]
+{
+  [
+    pair('+', 'plus'), pair('-', 'minus'), pair('*', 'times'), pair('/', 'divide'),
+    pair('&&', 'and'), pair('||', 'or'), pair('==', 'equal'),
+    pair('<', 'lessThan'), pair('<=', 'lessThanEqual'), pair('>', 'greaterThan'), pair('>=', 'greaterThanEqual')
+  ]->filter(p | $p.first == $operator).second->toOne();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isCollectionOperator(operator: String[1]):Boolean[1]
+{
+  $operator->in(['+', '-', '*']);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::isAssociative(operator: String[1]):Boolean[1]
+{
+  $operator->in(['+', '*', '&&', '||']);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::operands(left: PExpr[1], operator: String[1]):meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[*]
+{
+  $left.value->match([
+    f: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::AppliedFunction[1] |
+      if($operator->isAssociative() && $f.function == $operator->infixFunctionName()
+          && $f.parameters->size() == 1 && $f.parameters->toOne()->instanceOf(meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::Collection),
+        | $f.parameters->toOne()->cast(@meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::Collection).values,
+        | $left.value
+      ),
+    v: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification[1] | $v
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::infix(operator: String[1], left: PExpr[1], right: PExpr[1], type: Type[1], multiplicity: Multiplicity[1]):PExpr[1]
+{
+  let function = if($operator == '!=', | 'equal', | $operator->infixFunctionName());
+  let applied = if($operator->isCollectionOperator(),
+    | vsFunction($function, vsCollection($left->operands($operator)->concatenate($right.value))),
+    | vsFunction($function, [$left.value, $right.value])
+  );
+  ^PExpr(value = if($operator == '!=', | vsFunction('not', $applied), | $applied), type = $type, multiplicity = $multiplicity, references = refs([$left, $right]));
+}
+
+function meta::relational::transform::toRelationMapping::prefix(operator: String[1], operand: PExpr[1], type: Type[1], multiplicity: Multiplicity[1]):PExpr[1]
+{
+  ^PExpr(value = vsFunction(if($operator == '!', | 'not', | 'minus'), $operand.value), type = $type, multiplicity = $multiplicity, references = $operand.references);
+}
+
+function meta::relational::transform::toRelationMapping::arrow(receiver: PExpr[1], function: String[1], args: PExpr[*], type: Type[1], multiplicity: Multiplicity[1]):PExpr[1]
+{
+  ^PExpr(value = vsFunction($function, $receiver.value->concatenate($args.value)), type = $type, multiplicity = $multiplicity, references = refs($receiver->concatenate($args)));
+}
+
+function meta::relational::transform::toRelationMapping::castTo(receiver: PExpr[1], type: Type[1]):PExpr[1]
+{
+  ^PExpr(value = vsFunction('cast', [$receiver.value, vsTypeInstance($type->elementToPath())]), type = $type, multiplicity = $receiver.multiplicity, references = $receiver.references);
+}
+
+function meta::relational::transform::toRelationMapping::call(function: String[1], args: PExpr[*], type: Type[1], multiplicity: Multiplicity[1]):PExpr[1]
+{
+  ^PExpr(value = vsFunction($function, $args.value), type = $type, multiplicity = $multiplicity, references = refs($args));
+}
+
+function meta::relational::transform::toRelationMapping::ifThenElse(condition: PExpr[1], then: PExpr[1], else: PExpr[1]):PExpr[1]
+{
+  let type = if($then.type == Nil, | $else.type, | $then.type);
+  let multiplicity = if($then->isOptional() || $else->isOptional(), | ZeroOne, | PureOne);
+  ^PExpr(value = vsFunction('if', [$condition.value, vsLambda([], $then.value), vsLambda([], $else.value)]), type = $type, multiplicity = $multiplicity, references = refs([$condition, $then, $else]));
+}
+
+function meta::relational::transform::toRelationMapping::multiIf(branches: Pair<PExpr, PExpr>[*], else: PExpr[1]):PExpr[1]
+{
+  let values = $branches.second->concatenate($else);
+  let type = $values.type->filter(t | $t != Nil)->first()->defaultIfEmpty(Nil)->toOne();
+  let multiplicity = if($values->exists(v | $v->isOptional()), | ZeroOne, | PureOne);
+  let pairs = $branches->map(b | vsFunction('pair', [vsLambda([], $b.first.value), vsLambda([], $b.second.value)]));
+  ^PExpr(value = vsFunction('if', [vsCollection($pairs), vsLambda([], $else.value)]), type = $type, multiplicity = $multiplicity, references = refs($branches.first->concatenate($values)));
+}
+
+function meta::relational::transform::toRelationMapping::required(e: PExpr[1]):PExpr[1]
+{
+  if($e->isOptional(), | $e->arrow('toOne', [], $e.type, PureOne), | $e);
+}
+
+function meta::relational::transform::toRelationMapping::withReference(e: PExpr[1], name: String[1]):PExpr[1]
+{
+  ^$e(references = ^ColumnRef(var = 'x', column = ^meta::relational::metamodel::Column(name = $name, type = ^meta::relational::metamodel::datatype::Other())));
+}

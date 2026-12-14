@@ -1,0 +1,244 @@
+{
+  "diagnostics" : [ {
+    "code" : "OTHERWISE_AS_ASSOCIATION",
+    "message" : "The embedded part of the Otherwise mapping is dropped; the property is navigated through its join",
+    "property" : "firm",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_PersonWithFirm",
+    "severity" : "INFO"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "PersonWithFirm__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+        }
+      } ],
+      "name" : "firmSet__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithFirm",
+        "id" : "meta_relational_tests_transform_toRelationMapping_PersonWithFirm",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRST_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithFirm",
+            "property" : "firstName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonWithFirm",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithFirm",
+            "property" : "firm"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonWithFirm",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "equal",
+                  "parameters" : [ {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "s"
+                    } ],
+                    "property" : "_fk_FIRM_ID"
+                  }, {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "t"
+                    } ],
+                    "property" : "_fk_ID"
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRM_ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 1,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonWithFirm",
+            "property" : "_fk_FIRM_ID"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonWithFirm",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions::PersonWithFirm():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Firm",
+        "id" : "firmSet",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "LEGAL_NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Firm",
+            "property" : "legalName"
+          },
+          "source" : "firmSet",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "FIRM_TYPE",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Firm",
+            "property" : "firmType"
+          },
+          "source" : "firmSet",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 1,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Firm",
+            "property" : "_fk_ID"
+          },
+          "source" : "firmSet",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions::firmSet():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "OtherwiseEmbeddedMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions::PersonWithFirm__Relation_1_", "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingFunctions::firmSet__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::OtherwiseEmbeddedMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

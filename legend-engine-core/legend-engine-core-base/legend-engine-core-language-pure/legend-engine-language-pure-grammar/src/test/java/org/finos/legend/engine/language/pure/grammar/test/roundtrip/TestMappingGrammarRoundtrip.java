@@ -1209,6 +1209,21 @@ public class TestMappingGrammarRoundtrip extends TestGrammarRoundtrip.TestGramma
     }
 
     @Test
+    public void testRelationFunctionMappingStringConstant()
+    {
+        test("###Mapping\n" +
+                "Mapping mappingPackage::myMapping\n" +
+                "(\n" +
+                "  *my::Person[person]: Relation\n" +
+                "  {\n" +
+                "    ~func my::testFunc():Any[1]\n" +
+                "    kind: ('F'),\n" +
+                "    firstName: firstName\n" +
+                "  }\n" +
+                ")\n");
+    }
+
+    @Test
     public void testRelationFunctionMappingWithPrimaryKey()
     {
         // Single PK — no brackets.

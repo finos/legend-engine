@@ -76,4 +76,21 @@ public class TestMappingGrammarTo extends TestGrammarRoundtrip.TestGrammarRoundt
                 "  }\n" +
                 ")\n");
     }
+
+    @Test
+    public void testRelationFunctionMappingFromPureProtocol()
+    {
+        testTo("relationFunctionMappingFromPureProtocol.json",
+                "###Mapping\n" +
+                "Mapping test::myMapping\n" +
+                "(\n" +
+                "  *test::Person: Relation\n" +
+                "  {\n" +
+                "    ~func test::personFunc():Relation<Any>[1]\n" +
+                "    ~primaryKey: ID\n" +
+                "    kind: ('F'),\n" +
+                "    address () Inline [addressSet]\n" +
+                "  }\n" +
+                ")\n");
+    }
 }

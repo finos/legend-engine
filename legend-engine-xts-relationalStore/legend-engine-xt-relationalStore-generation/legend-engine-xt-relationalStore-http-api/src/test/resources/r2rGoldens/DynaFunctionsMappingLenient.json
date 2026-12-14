@@ -1,0 +1,536 @@
+{
+  "diagnostics" : [ {
+    "code" : "SEMANTIC_CHANGE",
+    "message" : "concat: string + generates a dialect joinStrings expression whose null handling can differ from concat",
+    "property" : "fullName",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+    "severity" : "WARNING"
+  }, {
+    "code" : "SEMANTIC_CHANGE",
+    "message" : "concat: string + generates a dialect joinStrings expression whose null handling can differ from concat",
+    "property" : "sortName",
+    "setId" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+    "severity" : "WARNING"
+  } ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_PERSON" ]
+        }
+      } ],
+      "name" : "PersonDerived__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::DynaFunctionsMappingLenientFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+        "id" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "fullName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "plus",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 3,
+                  "upperBound" : 3
+                },
+                "values" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "FIRST_NAME"
+                }, {
+                  "_type" : "string",
+                  "value" : " "
+                }, {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "LAST_NAME"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "sortName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "plus",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "LAST_NAME"
+                }, {
+                  "_type" : "func",
+                  "function" : "plus",
+                  "parameters" : [ {
+                    "_type" : "collection",
+                    "multiplicity" : {
+                      "lowerBound" : 2,
+                      "upperBound" : 2
+                    },
+                    "values" : [ {
+                      "_type" : "string",
+                      "value" : "/"
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "row"
+                      } ],
+                      "property" : "FIRST_NAME"
+                    } ]
+                  } ]
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "upperName"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "toUpper",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "row"
+                } ],
+                "property" : "FIRST_NAME"
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "ageInMonths"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "times",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "AGE"
+                }, {
+                  "_type" : "integer",
+                  "value" : 12
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "ageNextYear"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "plus",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "AGE"
+                }, {
+                  "_type" : "integer",
+                  "value" : 1
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "surnameGroup"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "equal",
+                "parameters" : [ {
+                  "_type" : "property",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "row"
+                  } ],
+                  "property" : "LAST_NAME"
+                }, {
+                  "_type" : "string",
+                  "value" : "Smith"
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "string",
+                  "value" : "A"
+                } ],
+                "parameters" : [ ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "string",
+                  "value" : "B"
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "isSmith"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "equal",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "row"
+                } ],
+                "property" : "LAST_NAME"
+              }, {
+                "_type" : "string",
+                "value" : "Smith"
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "ageBand"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "lessThan",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "AGE"
+                      }, {
+                        "_type" : "integer",
+                        "value" : 18
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "string",
+                      "value" : "minor"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                }, {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "lessThan",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "AGE"
+                      }, {
+                        "_type" : "integer",
+                        "value" : 40
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "string",
+                      "value" : "adult"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "string",
+                  "value" : "senior"
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PersonDerived",
+            "property" : "ageExtreme"
+          },
+          "source" : "meta_relational_tests_transform_toRelationMapping_PersonDerived",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "if",
+              "parameters" : [ {
+                "_type" : "collection",
+                "multiplicity" : {
+                  "lowerBound" : 2,
+                  "upperBound" : 2
+                },
+                "values" : [ {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "lessThan",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "AGE"
+                      }, {
+                        "_type" : "integer",
+                        "value" : 18
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "string",
+                      "value" : "minor"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                }, {
+                  "_type" : "func",
+                  "function" : "pair",
+                  "parameters" : [ {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "greaterThan",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "row"
+                        } ],
+                        "property" : "AGE"
+                      }, {
+                        "_type" : "integer",
+                        "value" : 50
+                      } ]
+                    } ],
+                    "parameters" : [ ]
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "string",
+                      "value" : "senior"
+                    } ],
+                    "parameters" : [ ]
+                  } ]
+                } ]
+              }, {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "collection",
+                  "multiplicity" : {
+                    "lowerBound" : 0,
+                    "upperBound" : 0
+                  },
+                  "values" : [ ]
+                } ],
+                "parameters" : [ ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::DynaFunctionsMappingLenientFunctions::PersonDerived():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "DynaFunctionsMappingLenient",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::DynaFunctionsMappingLenientFunctions::PersonDerived__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::DynaFunctionsMappingLenient" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

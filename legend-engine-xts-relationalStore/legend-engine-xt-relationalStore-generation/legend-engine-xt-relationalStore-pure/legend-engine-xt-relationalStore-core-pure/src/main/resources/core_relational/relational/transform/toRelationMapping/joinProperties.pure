@@ -1,0 +1,516 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::mapping::*;
+import meta::pure::metamodel::multiplicity::*;
+import meta::relational::mapping::*;
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::join::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::ModelJoinLine
+{
+  setId: String[1];
+  path: String[1];
+  name: String[1];
+  targetSetId: String[0..1];
+  condition: meta::protocols::pure::vX_X_X::metamodel::m3::function::LambdaFunction[0..1];
+  classic: String[1];
+  locals: LocalPropertyRequest[*];
+}
+
+Class meta::relational::transform::toRelationMapping::NavigationColumn
+{
+  name: String[1];
+  extend: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec[0..1];
+}
+
+function meta::relational::transform::toRelationMapping::printElement(element: RelationalOperationElement[1]):String[1]
+{
+  $element->match([
+    t: TableAliasColumn[1] | $t.alias.relationalElement->match([n: NamedRelation[1] | $n.name, r: RelationalOperationElement[1] | $t.alias.name]) + '.' + $t.column.name,
+    w: RelationalOperationElementWithJoin[1] | $w.joinTreeNode->joinNodes()->map(n | if($n.joinType == JoinType.INNER, | '(INNER) ', | '') + '@' + $n.joinName)->joinStrings(' > ')
+        + if($w.relationalOperationElement->isEmpty(), | '', | ' | ' + $w.relationalOperationElement->toOne()->printElement()),
+    d: DynaFunction[1] | $d.name + '(' + $d.parameters->map(p | $p->printElement())->joinStrings(', ') + ')',
+    l: Literal[1] | $l.value->match([r: RelationalOperationElement[1] | $r->printElement(), s: String[1] | '\'' + $s + '\'', a: Any[1] | $a->toString()]),
+    ll: LiteralList[1] | '[' + $ll.values->map(v | $v->printElement())->joinStrings(', ') + ']',
+    o: RelationalOperationElement[1] | $o->type()->elementToPath()
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::joinNodes(node: JoinTreeNode[0..1]):JoinTreeNode[*]
+{
+  $node->concatenate($node->map(n | $n->children()->first())->map(c | $c->joinNodes()));
+}
+
+function meta::relational::transform::toRelationMapping::classicText(element: RelationalOperationElement[1]):String[1]
+{
+  $element->printElement()->replace('\n', ' ');
+}
+
+function meta::relational::transform::toRelationMapping::notMapped(message: String[1], classic: String[1]):String[1]
+{
+  $message + '; the property is not mapped; classic expression: ' + $classic;
+}
+
+function meta::relational::transform::toRelationMapping::todoProperty(property: AbstractProperty<Any>[1], name: String[1], path: String[1], element: RelationalOperationElement[1], setId: String[1], code: String[1], message: String[1]):PropertyPlanning[1]
+{
+  ^PropertyPlanning(
+    properties = ^PlannedProperty(property = $property, name = $name, path = $path, kind = 'unmapped', local = false, element = $element),
+    diagnostics = diagnostic($code, Severity.WARNING, $setId, $path, notMapped($message, $element->classicText()))
+  );
+}
+
+function meta::relational::transform::toRelationMapping::nestedJoins(element: RelationalOperationElement[1]):RelationalOperationElementWithJoin[*]
+{
+  $element->match([
+    w: RelationalOperationElementWithJoin[1] | $w,
+    d: DynaFunction[1] | $d.parameters->map(p | $p->nestedJoins()),
+    r: RelationalOperationElement[1] | []
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::columnsOutsideJoins(element: RelationalOperationElement[1]):TableAliasColumn[*]
+{
+  $element->match([
+    t: TableAliasColumn[1] | $t,
+    w: RelationalOperationElementWithJoin[1] | [],
+    d: DynaFunction[1] | $d.parameters->map(p | $p->columnsOutsideJoins()),
+    r: RelationalOperationElement[1] | []
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::unwrapJoins(element: RelationalOperationElement[1]):RelationalOperationElement[1]
+{
+  $element->match([
+    w: RelationalOperationElementWithJoin[1] | $w.relationalOperationElement->toOne(),
+    d: DynaFunction[1] | ^$d(parameters = $d.parameters->map(p | $p->unwrapJoins())),
+    r: RelationalOperationElement[1] | $r
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::joinChainKey(node: JoinTreeNode[0..1]):String[1]
+{
+  $node->joinNodes()->map(n | $n.joinName + if($n.joinType == JoinType.INNER, | '(INNER)', | ''))->joinStrings('>');
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::hopCondition(hop: Hop[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  $hop.join.operation->translate([^AliasBinding(aliasName = $hop.source.name, var = 'l'), ^AliasBinding(aliasName = $hop.target.name, var = 'r')], $context);
+}
+
+function meta::relational::transform::toRelationMapping::navigationCalls(hops: Hop[*], lastTargetExtends: meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec[*], guard: PExpr[0..1], context: TranslationContext[1]):Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>[1]
+{
+  let calls = $hops->size()->range()->map(i |
+    let hop = $hops->at($i);
+    let last = $i == $hops->size() - 1;
+    let target = $hop->targetRelation()->relationSegments($context);
+    let condition = $hop->hopCondition($context);
+    if(!$target->isOk() || !$condition->isOk(),
+      | ^Res<Step>(diagnostics = $target.diagnostics->concatenate($condition.diagnostics)),
+      | let relation = applySteps($target.value->toOne().start, $target.value->toOne().steps->concatenate(if($last && $lastTargetExtends->isNotEmpty(), | step('extend', vsColSpecArray($lastTargetExtends)), | [])));
+        ^Res<Step>(
+          value = step('navigationJoin', $relation->concatenate(if($hop.inner, | joinKind('INNER'), | []))->concatenate(vsLambda(['l', 'r'], $condition.value->toOne().value))),
+          diagnostics = $condition.diagnostics
+        );
+    );
+  );
+  if(!$calls->allOk(),
+    | ^Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>(diagnostics = $calls.diagnostics),
+    | ^Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>(
+        value = applySteps(vsVariable('src'), $guard->map(g | step('filter', vsLambda(['x'], $g.value)))->concatenate($calls.value)),
+        diagnostics = $calls.diagnostics
+      )
+  );
+}
+
+function meta::relational::transform::toRelationMapping::joinKind(kind: String[1]):meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::datatype::EnumValue[1]
+{
+  vsEnumValue('meta::pure::functions::relation::JoinKind', $kind);
+}
+
+function meta::relational::transform::toRelationMapping::planJoinedValue(r: RelationalPropertyMapping[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], joinNode: JoinTreeNode[1], value: RelationalOperationElement[1], original: RelationalOperationElement[1], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  if($value->isNullPropagating(),
+    | planNavigation($r, $name, $path, $local, $transformer, $joinNode, $value, $original, [], $main, $setId, $context),
+    | planJoinExpression($r, $name, $path, $local, $transformer, $original, $main, $setId, $context)
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::guardedJoin(element: RelationalOperationElement[1]):Pair<RelationalOperationElement, RelationalOperationElement>[0..1]
+{
+  $element->match([
+    d: DynaFunction[1] |
+      let p = $d.parameters;
+      if($d.name->in(['case', 'if']) && $p->size() == 3
+          && $p->at(0)->nestedJoins()->isEmpty()
+          && $p->at(2)->nestedJoins()->isEmpty() && $p->at(2)->columnsOutsideJoins()->isEmpty() && $p->at(2)->valueWhenNoRow() == 'NULL'
+          && $p->at(1)->nestedJoins()->isNotEmpty() && $p->at(1)->columnsOutsideJoins()->isEmpty()
+          && $p->at(1)->nestedJoins()->map(w | $w.joinTreeNode->joinChainKey())->removeDuplicates()->size() == 1
+          && $p->at(1)->nestedJoins()->forAll(w | $w.relationalOperationElement->isNotEmpty())
+          && $p->at(1)->unwrapJoins()->isNullPropagating(),
+        | pair($p->at(0), $p->at(1)),
+        | []
+      );,
+    r: RelationalOperationElement[1] | []
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::planGuardedNavigation(r: RelationalPropertyMapping[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], guarded: Pair<RelationalOperationElement, RelationalOperationElement>[1], original: RelationalOperationElement[1], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  let guard = $guarded.first->translate(relationBinding($main, 'x', []), $context);
+  if(!$guard->isOk(),
+    | todoProperty($r.property, $name, $path, $original, $setId, 'UNTRANSLATABLE_JOIN_PROPERTY', $guard.diagnostics.message->joinStrings('; ')),
+    | let planned = planNavigation($r, $name, $path, $local, $transformer, $guarded.second->nestedJoins()->at(0).joinTreeNode->toOne(), $guarded.second->unwrapJoins(), $original, $guard.value, $main, $setId, $context);
+      ^$planned(diagnostics = $guard.diagnostics->concatenate($planned.diagnostics));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::planJoinExpression(r: RelationalPropertyMapping[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], element: RelationalOperationElement[1], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  let expr = $element->translateWithJoinChains($main, $setId, $path, $context);
+  let coerced = $expr.value->map(e | $e->coerce($r.property, $transformer->isNotEmpty(), $context));
+  if(!$expr->isOk() || $coerced->filter(c | $c->isOk())->isEmpty(),
+    | todoProperty($r.property, $name, $path, $element, $setId, 'UNTRANSLATABLE_JOIN_PROPERTY', $expr.diagnostics->concatenate($coerced.diagnostics)->filter(d | $d.severity != Severity.INFO).message->joinStrings('; ')),
+    | ^PropertyPlanning(
+        properties = ^PlannedProperty(property = $r.property, name = $name, path = $path, kind = 'joinExpression', local = $local, element = $element, transformer = $transformer, expr = $expr.value),
+        diagnostics = $expr.diagnostics
+      )
+  );
+}
+
+function meta::relational::transform::toRelationMapping::isNullPropagating(element: RelationalOperationElement[1]):Boolean[1]
+{
+  $element->valueWhenNoRow() == 'NULL'
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::valueWhenNoRow(element: RelationalOperationElement[1]):String[1]
+{
+  $element->match([
+    t: TableAliasColumn[1] | 'NULL',
+    w: RelationalOperationElementWithJoin[1] | if($w.relationalOperationElement->isEmpty(), | 'UNKNOWN', | $w.relationalOperationElement->toOne()->valueWhenNoRow()),
+    l: Literal[1] | if($l.value->instanceOf(SQLNull), | 'NULL', | 'VALUE'),
+    d: DynaFunction[1] | $d->dynaValueWhenNoRow(),
+    r: RelationalOperationElement[1] | 'UNKNOWN'
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::dynaValueWhenNoRow(d: DynaFunction[1]):String[1]
+{
+  let args = $d.parameters->map(p | $p->valueWhenNoRow());
+  if($d.name == 'sqlNull', | 'NULL',
+  | if($d.name == 'sqlTrue', | 'TRUE',
+  | if($d.name == 'sqlFalse', | 'FALSE',
+  | if($d.name->in(['isNull', 'isEmpty']), | if($args == ['NULL'], | 'TRUE', | if($args->size() == 1 && $args->toOne()->in(['VALUE', 'TRUE', 'FALSE']), | 'FALSE', | 'UNKNOWN')),
+  | if($d.name->in(['isNotNull', 'isNotEmpty']), | if($args == ['NULL'], | 'FALSE', | if($args->size() == 1 && $args->toOne()->in(['VALUE', 'TRUE', 'FALSE']), | 'TRUE', | 'UNKNOWN')),
+  | if($d.name == 'not', | if($args == ['TRUE'], | 'FALSE', | if($args == ['FALSE'], | 'TRUE', | if($args == ['NULL'], | 'NULL', | 'UNKNOWN'))),
+  | if($d.name == 'and', | if($args->contains('FALSE'), | 'FALSE', | if($args->forAll(a | $a == 'TRUE'), | 'TRUE', | if($args->forAll(a | $a->in(['TRUE', 'NULL'])), | 'NULL', | 'UNKNOWN'))),
+  | if($d.name == 'or', | if($args->contains('TRUE'), | 'TRUE', | if($args->forAll(a | $a == 'FALSE'), | 'FALSE', | if($args->forAll(a | $a->in(['FALSE', 'NULL'])), | 'NULL', | 'UNKNOWN'))),
+  | if($d.name->in(['case', 'if']), | $args->caseValueWhenNoRow(),
+  | if($d.name == 'coalesce', | $args->filter(a | $a != 'NULL')->first()->defaultIfEmpty('NULL')->toOne(),
+  | if($args->contains('NULL'), | 'NULL', | 'UNKNOWN')
+  ))))))))));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::caseValueWhenNoRow(args: String[*]):String[1]
+{
+  if($args->size() < 3,
+    | $args->last()->defaultIfEmpty('NULL')->toOne(),
+    | let condition = $args->at(0);
+      let rest = if($args->size() == 4, | $args->last(), | $args->drop(2))->caseValueWhenNoRow();
+      if($condition == 'TRUE',
+        | $args->at(1),
+        | if($condition->in(['FALSE', 'NULL']),
+            | $rest,
+            | if($args->at(1) == 'NULL' && $rest == 'NULL', | 'NULL', | 'UNKNOWN')
+          )
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::planNavigation(r: RelationalPropertyMapping[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], joinNode: JoinTreeNode[1], value: RelationalOperationElement[1], original: RelationalOperationElement[1], guard: PExpr[0..1], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  let hopsRes = $joinNode->hops($main, [], $setId, $path);
+  if(!$hopsRes->isOk(),
+    | todoProperty($r.property, $name, $path, $original, $setId, 'UNSUPPORTED_JOIN_PATH', $hopsRes.diagnostics.message->joinStrings('; ')),
+    | let hops = $hopsRes.value.values;
+      let expr = $value->translate(relationBinding($hops->last()->toOne()->targetRelation(), 'r', []), $context);
+      let calls = $hops->navigationCalls([], $guard, $context);
+      if(!$expr->isOk() || !$calls->isOk(),
+        | todoProperty($r.property, $name, $path, $original, $setId, 'UNTRANSLATABLE_JOIN_PROPERTY', $expr.diagnostics->concatenate($calls.diagnostics).message->joinStrings('; ')),
+        | ^PropertyPlanning(
+            properties = ^PlannedProperty(property = $r.property, name = $name, path = $path, kind = 'navigation', local = $local, element = $value, hops = $hops, transformer = $transformer, expr = $expr.value, guard = $guard),
+            diagnostics = $expr.diagnostics->concatenate($calls.diagnostics)
+          )
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::planExpressionWithJoins(r: RelationalPropertyMapping[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], element: RelationalOperationElement[1], nested: RelationalOperationElementWithJoin[*], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  let paths = $nested->map(w | $w.joinTreeNode->joinChainKey())->removeDuplicates();
+  if($nested->exists(w | $w.relationalOperationElement->isEmpty() || $w.joinTreeNode->isEmpty()),
+    | todoProperty($r.property, $name, $path, $element, $setId, 'JOIN_IN_EXPRESSION', 'A join inside the expression does not read a value'),
+    | if($paths->size() > 1,
+        | planJoinExpression($r, $name, $path, $local, $transformer, $element, $main, $setId, $context),
+        | if($element->columnsOutsideJoins()->isNotEmpty(),
+            | let guarded = $element->guardedJoin();
+              if($guarded->isNotEmpty(),
+                | planGuardedNavigation($r, $name, $path, $local, $transformer, $guarded->toOne(), $element, $main, $setId, $context),
+                | planJoinExpression($r, $name, $path, $local, $transformer, $element, $main, $setId, $context)
+              );,
+            | planJoinedValue($r, $name, $path, $local, $transformer, $nested->at(0).joinTreeNode->toOne(), $element->unwrapJoins(), $element, $main, $setId, $context)
+          )
+      )
+  );
+}
+
+function meta::relational::transform::toRelationMapping::translateWithJoins(element: RelationalOperationElement[1], main: NamedRelation[1], setId: String[1], path: String[1], context: TranslationContext[1], var: String[1]):Res<PExpr>[1]
+{
+  $element->match([
+    w: RelationalOperationElementWithJoin[1] |
+      let hops = $w.joinTreeNode->hops($main, [], $setId, $path);
+      if(!$hops->isOk(),
+        | ^Res<PExpr>(diagnostics = $hops.diagnostics),
+        | $w.relationalOperationElement->toOne()->translate(scope($main, $hops.value.values, $var), $context)
+      );,
+    d: DynaFunction[1] |
+      if($d->nestedJoins()->isEmpty(),
+        | $d->translate(scope($main, [], $var), $context),
+        | let normalized = $d->negatedEquality();
+          $normalized->translateDynaArguments($normalized.parameters->map(p | $p->translateWithJoins($main, $setId, $path, $context, $var)), $setId, $path, $context);
+      ),
+    o: RelationalOperationElement[1] | $o->translate(scope($main, [], $var), $context)
+  ]);
+}
+
+function meta::relational::transform::toRelationMapping::translateWithJoinChains(element: RelationalOperationElement[1], main: NamedRelation[1], setId: String[1], path: String[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  $element->match([
+    w: RelationalOperationElementWithJoin[1] |
+      let hops = $w.joinTreeNode->hops($main, [], $setId, $path);
+      let chain = if($hops->isOk(), | $hops.value.values->navigationCalls([], [], $context), | ^Res<meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::ValueSpecification>(diagnostics = $hops.diagnostics));
+      if(!$chain->isOk() || $w.relationalOperationElement->isEmpty(),
+        | ^Res<PExpr>(diagnostics = $chain.diagnostics->concatenate(if($chain->isOk(), | diagnostic('JOIN_IN_EXPRESSION', Severity.WARNING, $setId, $path, 'A join inside the expression does not read a value'), | []))),
+        | $w.relationalOperationElement->toOne()->translate(^AliasBinding(relation = $hops.value.values->last()->toOne()->targetRelation(), var = 'r', chain = $chain.value), $context)
+      );,
+    d: DynaFunction[1] |
+      if($d->nestedJoins()->isEmpty(),
+        | $d->translate(scope($main, [], 'row'), $context),
+        | let normalized = $d->negatedEquality();
+          $normalized->translateDynaArguments($normalized.parameters->map(p | $p->translateWithJoinChains($main, $setId, $path, $context)), $setId, $path, $context);
+      ),
+    o: RelationalOperationElement[1] | $o->translate(scope($main, [], 'row'), $context)
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::translateDynaArguments(d: DynaFunction[1], args: Res<PExpr>[*], setId: String[1], path: String[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  if(!$args->allOk(),
+    | ^Res<PExpr>(diagnostics = $args.diagnostics),
+    | let translated = translateDyna($d.name, $args.value);
+      if($translated->isEmpty(),
+        | ^Res<PExpr>(diagnostics = $args.diagnostics->concatenate(diagnostic('UNSUPPORTED_DYNA_FUNCTION', Severity.ERROR, $setId, $path, 'No Pure equivalent for ' + $d.name + '/' + $args->size()->toString()))),
+        | ^Res<PExpr>(value = $translated, diagnostics = $args.diagnostics->concatenate(semanticRisk($d.name)->map(k | diagnostic('SEMANTIC_CHANGE', riskSeverity($context.mode), $setId, $path, $d.name + ': ' + $k))))
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::renderNavigation(p: PlannedProperty[1], context: TranslationContext[1]):Res<PExpr>[1]
+{
+  let coerced = $p.expr->toOne()->coerce($p.property, $p.transformer->isNotEmpty(), $context);
+  if(!$coerced->isOk(),
+    | ^Res<PExpr>(diagnostics = $coerced.diagnostics),
+    | let column = $p->navigationColumn($coerced.value->toOne());
+      let extendColumns = $context.navigationExtends->filter(e | $e.first == $p->navigationKey()).second->removeDuplicatesBy(c | $c.name);
+      let calls = $p.hops->navigationCalls($extendColumns, $p.guard, $context);
+      if(!$calls->isOk(),
+        | ^Res<PExpr>(diagnostics = $calls.diagnostics),
+        | ^Res<PExpr>(
+            value = ^PExpr(value = vsProperty($calls.value->toOne(), $column.name), type = $coerced.value->toOne().type, multiplicity = $coerced.value->toOne().multiplicity),
+            diagnostics = $coerced.diagnostics
+          )
+      );
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::navigationKey(p: PlannedProperty[1]):String[1]
+{
+  $p.hops->map(h | $h.prefix + if($h.inner, | '(INNER)', | ''))->joinStrings('>') + '|' + $p.guard.value->map(g | $g->signature())->joinStrings('');
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::navigationColumn(p: PlannedProperty[1], value: PExpr[1]):NavigationColumn[1]
+{
+  let bare = $value->columnOf('r');
+  if($bare->isNotEmpty() && $value.references->size() == 1 && $value.references.column->toOne().name == $bare->toOne(),
+    | ^NavigationColumn(name = $value.references.column->toOne().name),
+    | ^NavigationColumn(name = '_' + $p.path, extend = vsColSpec('_' + $p.path, vsLambda(['r'], $value.value), []))
+  );
+}
+
+function meta::relational::transform::toRelationMapping::sharedNavigationExtends(properties: PlannedProperty[*], context: TranslationContext[1]):Pair<String, meta::protocols::pure::vX_X_X::metamodel::m3::valuespecification::constant::classInstance::relation::ColSpec>[*]
+{
+  $properties->allNavigationProperties()->map(p |
+    $p.expr->toOne()->coerce($p.property, $p.transformer->isNotEmpty(), $context).value
+      ->map(v | $p->navigationColumn($v))
+      ->filter(c | $c.extend->isNotEmpty())
+      ->map(c | pair($p->navigationKey(), $c.extend->toOne()))
+  );
+}
+
+function meta::relational::transform::toRelationMapping::convertModelJoins(plans: SetPlan[*], mapping: Mapping[1], mode: ConversionMode[1]):Res<ModelJoinLine>[*]
+{
+  $plans->map(plan | $plan.properties->ownProperties()->allModelJoinProperties()->map(p | $p->convertModelJoin($plan, $plans, $mapping, $mode)));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::allModelJoinProperties(properties: PlannedProperty[*]):PlannedProperty[*]
+{
+  $properties->map(p | if($p.kind == 'modelJoin', | $p, | $p.children->allModelJoinProperties()));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::reusedTargetNames(target: RootRelationalInstanceSetImplementation[1], columns: Column[*]):Pair<List<Pair<String, String>>, List<LocalPropertyRequest>>[0..1]
+{
+  let main = $target->mainRelation();
+  let names = $columns->removeDuplicatesBy(c | $c.name)->map(c | pair($c.name, $target.propertyMappings
+    ->filter(pm | $pm->instanceOf(RelationalPropertyMapping) && $pm.property->functionReturnMultiplicity()->hasToOneUpperBound() && $pm->cast(@RelationalPropertyMapping).transformer->isEmpty())
+    ->filter(pm | $pm->cast(@RelationalPropertyMapping).relationalOperationElement->match([
+        t: TableAliasColumn[1] | $t.column.name == $c.name && $t.alias.relationalElement == $main,
+        o: RelationalOperationElement[1] | false
+      ]))
+    .property->first()->map(pr | $pr->propertyName())->defaultIfEmpty('')->toOne()));
+  if($names->exists(n | $n.second == ''), | [], | pair(^List<Pair<String, String>>(values = $names), ^List<LocalPropertyRequest>()));
+}
+
+function meta::relational::transform::toRelationMapping::convertModelJoin(p: PlannedProperty[1], plan: SetPlan[1], plans: SetPlan[*], mapping: Mapping[1], mode: ConversionMode[1]):Res<ModelJoinLine>[1]
+{
+  let setId = $plan.set.id;
+  let classic = $p.element->toOne()->classicText();
+  let todo = {code: String[1], message: String[1] | ^Res<ModelJoinLine>(
+      value = ^ModelJoinLine(setId = $setId, path = $p.path, name = $p.name, targetSetId = $p.targetSetId, classic = $classic),
+      diagnostics = diagnostic($code, Severity.WARNING, $setId, $p.path, notMapped($message, $classic))
+    )};
+  let context = ^TranslationContext(setId = $setId, property = $p.path, mode = $mode, database = $plan.set.mainTableAlias.database);
+  let targetId = $p.targetSetId->toOne();
+  let target = $mapping->_classMappingByIdRecursive($targetId)->first();
+  let propertyClass = $p.property->functionReturnType().rawType->toOne();
+  let promoted = $plans->filter(x | $x.promotedFrom == $targetId && $x.set.class == $propertyClass)->first();
+  let manual = ' (modelJoin resolves its target as the one root class mapping of the class in the mapping and its includes; this needs manual modelling: make exactly one class mapping of ' + $propertyClass->elementToPath() + ' a root in the closure, or retype the property to a subclass owned by this mapping with its own Relation class mapping)';
+  if($target->isEmpty(),
+    | $todo->eval('MODEL_JOIN_TARGET_NOT_FOUND', 'Class mapping [' + $targetId + '] was not found'),
+  | if(!$target->toOne()->instanceOf(RootRelationalInstanceSetImplementation),
+    | $todo->eval('MODEL_JOIN_UNSUPPORTED_TARGET', 'The target [' + $targetId + '] is a ' + $target->toOne()->type()->elementToPath() + '; modelJoin needs an instance class mapping'),
+  | if($promoted->isEmpty() && ($target.class != $propertyClass || $target.root != true),
+    | $todo->eval('MODEL_JOIN_TARGET_NOT_ROOT', 'The target [' + $targetId + '] is not the root class mapping of ' + $propertyClass->elementToPath() + $manual),
+  | if($promoted->isEmpty() && $mapping->rootClassMappingIds($propertyClass)->size() != 1,
+    | $todo->eval('MODEL_JOIN_AMBIGUOUS_ROOT', 'Found ' + $mapping->rootClassMappingIds($propertyClass)->size()->toString() + ' root class mappings of ' + $propertyClass->elementToPath() + ' (' + $mapping->rootClassMappingIds($propertyClass)->joinStrings(', ') + ')' + $manual),
+    | let targetSet = $target->cast(@RootRelationalInstanceSetImplementation)->toOne();
+      let targetPlan = if($promoted->isEmpty(), | $plans->filter(x | $x.set.id == $targetSet.id), | $promoted);
+      let hopsRes = $p.element->cast(@RelationalOperationElementWithJoin).joinTreeNode->hops($plan.main, [], $setId, $p.path);
+      if(!$hopsRes->isOk(),
+        | $todo->eval('UNSUPPORTED_JOIN_PATH', $hopsRes.diagnostics.message->joinStrings('; ')),
+        | let hops = $hopsRes.value.values;
+          let last = $hops->last()->toOne();
+          let leading = $hops->take($hops->size() - 1);
+          let columns = $last.join.operation->tableAliasColumns();
+          let sourceColumns = $columns->filter(c | $c.alias.name == $last.source.name).column->removeDuplicatesBy(c | $c.name);
+          let targetColumns = $columns->filter(c | $c.alias.name == $last.target.name).column;
+          if($last->targetRelation() != $targetSet->mainRelation(),
+            | $todo->eval('ASSOCIATION_TARGET_MISMATCH', 'Join ' + $last.join.name + ' does not end at the main table of [' + $targetId + ']'),
+            | let targetNames = if($targetPlan->isEmpty(), | $targetSet->reusedTargetNames($targetColumns), | keyPropertyNames($targetPlan, $targetColumns));
+              let innerKey = $last.inner && $p.embeddedPath->isEmpty() && $targetColumns->isNotEmpty() && $last->targetColumnsOnlyCompared();
+              let keyHops = if($innerKey, | $hops, | $leading);
+              let keyColumns = if($innerKey, | $targetColumns->removeDuplicatesBy(c | $c.name), | $sourceColumns);
+              let navigationKey = if($keyHops->isEmpty(), | [], | $keyHops->navigationCalls([], [], $context));
+              let keys = $keyColumns->map(c | pair($c, '_fk_' + $keyHops->map(h | $h.join.name + if($h.inner, | '_inner', | ''))->joinStrings('_') + '_' + $c.name));
+              if($targetNames->isEmpty(),
+                | $todo->eval('MODEL_JOIN_TARGET_COLUMNS', 'The target class mapping \'' + $targetId + '\' maps no property to the join column' + if($targetColumns->removeDuplicatesBy(c | $c.name)->size() > 1, | 's ', | ' ') + $targetColumns->removeDuplicatesBy(c | $c.name).name->joinStrings(', ') + '; add a local +<name> key property on it'),
+              | if($navigationKey->isNotEmpty() && !$navigationKey->toOne()->isOk(),
+                | $todo->eval('UNTRANSLATABLE_JOIN_PROPERTY', $navigationKey.diagnostics.message->joinStrings('; ')),
+              | if($p.embeddedPath->isNotEmpty() && ($leading->isNotEmpty() || $sourceColumns->exists(c | $plan->embeddedReusableProperty($p.embeddedPath->toOne(), $c)->isEmpty())),
+                | $todo->eval('EMBEDDED_MODEL_JOIN_KEYS', 'The embedded class has no property mapping exactly the join columns, and a local property declared in an embedded block is not visible to modelJoin'),
+                | let sourceNames = if($leading->isEmpty() && !$innerKey,
+                    | if($p.embeddedPath->isEmpty(),
+                        | keyPropertyNames($plan, $sourceColumns),
+                        | pair(
+                            ^List<Pair<String, String>>(values = $sourceColumns->map(c | pair($c.name, $plan->embeddedReusableProperty($p.embeddedPath->toOne(), $c)->toOne()))),
+                            ^List<LocalPropertyRequest>()
+                          )
+                      ),
+                    | pair(
+                        ^List<Pair<String, String>>(values = if($innerKey, | [], | $keys->map(k | pair($k.first.name, $k.second)))),
+                        ^List<LocalPropertyRequest>(values = $keys->map(k | ^LocalPropertyRequest(setId = $setId, name = $k.second, column = $k.first,
+                          rhs = vsProperty($navigationKey.value->toOne(), $k.first.name),
+                          localType = $k.first->columnPureType($context), embeddedPath = $p.embeddedPath)))
+                      );
+                  );
+                  let bindings = [
+                    ^AliasBinding(aliasName = $last.source.name, var = 's', propertyNames = $sourceNames.first.values, optionalKeys = $leading->isNotEmpty()),
+                    ^AliasBinding(aliasName = $last.target.name, var = 't', propertyNames = $targetNames.first.values)
+                  ];
+                  let condition = if($innerKey,
+                    | let equalities = $keys->map(k |
+                        let source = column('s', $k.second, Any, ZeroOne, []);
+                        let comparison = infix('==', $source, column('t', $targetNames.first.values->filter(n | $n.first == $k.first.name)->toOne().second, Any, ZeroOne, []), Boolean, PureOne);
+                        if($k.first->columnMultiplicity()->isToOne(), | $comparison, | infix('&&', $source->arrow('isNotEmpty', [], Boolean, PureOne), $comparison, Boolean, PureOne));
+                      );
+                      ok($equalities->tail()->fold({e, acc | infix('&&', $acc, $e, Boolean, PureOne)}, $equalities->at(0)));,
+                    | $last.join.operation->translate($bindings, $context)
+                  );
+                  if(!$condition->isOk(),
+                    | $todo->eval('UNTRANSLATABLE_JOIN_PROPERTY', $condition.diagnostics.message->joinStrings('; ')),
+                    | ^Res<ModelJoinLine>(
+                        value = ^ModelJoinLine(setId = $setId, path = $p.path, name = $p.name, targetSetId = $p.targetSetId, condition = vsLambda(['s', 't'], $condition.value->toOne().value), classic = $classic,
+                          locals = $sourceNames.second.values->concatenate($targetNames.second.values)),
+                        diagnostics = $condition.diagnostics->concatenate(if($last.inner && !$innerKey,
+                          | diagnostic('MODEL_JOIN_INNER', Severity.WARNING, $setId, $p.path, 'The (INNER) on join ' + $last.join.name + ' is dropped: modelJoin has no join kind'),
+                          | []))
+                      )
+                  );
+              )));
+          );
+      );
+  ))));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::targetColumnsOnlyCompared(hop: Hop[1]):Boolean[1]
+{
+  $hop.join.operation->conjuncts()->forAll(c | !$c->referencesAlias($hop.target.name) || $c->match([
+      d: DynaFunction[1] | $d.name->in(['equal', 'notEqual', 'greaterThan', 'greaterThanEqual', 'lessThan', 'lessThanEqual'])
+          && $d.parameters->forAll(p | $p->instanceOf(TableAliasColumn) || !$p->referencesAlias($hop.target.name)),
+      r: RelationalOperationElement[1] | false
+    ]));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::rootClassMappingIds(mapping: Mapping[1], class: Type[1]):String[*]
+{
+  $mapping->withIncludedMappings().classMappings->filter(s | $s.class == $class && $s.root == true && !$s->instanceOf(EmbeddedSetImplementation)).id->removeDuplicates();
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::withIncludedMappings(mapping: Mapping[1]):Mapping[*]
+{
+  $mapping->concatenate($mapping.includes.included->map(m | $m->withIncludedMappings()));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::embeddedReusableProperty(plan: SetPlan[1], embeddedPath: String[1], column: Column[1]):String[0..1]
+{
+  $plan.properties->allPlannedProperties()->filter(p | $p.kind == 'embedded' && $p.path == $embeddedPath).children
+    ->filter(p | $p.kind == 'value' && $p.transformer->isEmpty() && !$p.local && $p.property->functionReturnMultiplicity()->hasToOneUpperBound())
+    ->filter(p | $p.element->toOne()->match([
+        t: TableAliasColumn[1] | $t.column.name == $column.name && $t.alias.relationalElement == $plan.main,
+        r: RelationalOperationElement[1] | false
+      ]))
+    .name->first();
+}

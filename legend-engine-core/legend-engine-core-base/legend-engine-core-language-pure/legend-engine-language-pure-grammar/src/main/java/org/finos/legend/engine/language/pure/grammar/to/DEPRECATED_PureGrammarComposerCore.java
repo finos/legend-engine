@@ -703,7 +703,10 @@ public final class DEPRECATED_PureGrammarComposerCore implements
         // back to semicolon-joined rendering using the LambdaFunction visitor.
         if (lambda.body.size() == 1 && (lambda.parameters == null || lambda.parameters.isEmpty()))
         {
-            return lambda.body.get(0).accept(this);
+            ValueSpecification body = lambda.body.get(0);
+            String rendered = body.accept(this);
+            // A bare quoted string reads as a quoted column name, so the constant is parenthesised.
+            return body instanceof CString ? "(" + rendered + ")" : rendered;
         }
         return lambda.accept(this);
     }
@@ -711,7 +714,8 @@ public final class DEPRECATED_PureGrammarComposerCore implements
     @Override
     public String visit(RelationFunctionEmbeddedPropertyMapping propertyMapping)
     {
-        if (propertyMapping.id != null && propertyMapping.propertyMappings.isEmpty())
+        List<PropertyMapping> embeddedPropertyMappings = propertyMapping.propertyMappings == null ? Collections.emptyList() : propertyMapping.propertyMappings;
+        if (propertyMapping.id != null && embeddedPropertyMappings.isEmpty())
         {
             return propertyMapping.property.property + " () Inline [" + propertyMapping.id + "]";
         }
@@ -719,7 +723,7 @@ public final class DEPRECATED_PureGrammarComposerCore implements
         {
             return propertyMapping.property.property + "\n" +
                     getTabString(getBaseTabLevel() + 1) + "(\n" +
-                    LazyIterate.collect(propertyMapping.propertyMappings, pm -> getTabString(getBaseTabLevel() + 2) + pm.accept(this)).makeString(",\n") + (propertyMapping.propertyMappings.isEmpty() ? "" : "\n") +
+                    LazyIterate.collect(embeddedPropertyMappings, pm -> getTabString(getBaseTabLevel() + 2) + pm.accept(this)).makeString(",\n") + (embeddedPropertyMappings.isEmpty() ? "" : "\n") +
                     getTabString(getBaseTabLevel() + 1) + ")";
         }
     }

@@ -1,0 +1,822 @@
+{
+  "diagnostics" : [ ],
+  "elements" : {
+    "_type" : "data",
+    "elements" : [ {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_INSTRUMENT" ]
+        }
+      } ],
+      "name" : "instrument__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "func",
+        "function" : "filter",
+        "parameters" : [ {
+          "_type" : "classInstance",
+          "type" : ">",
+          "value" : {
+            "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_INSTRUMENT" ]
+          }
+        }, {
+          "_type" : "lambda",
+          "body" : [ {
+            "_type" : "func",
+            "function" : "or",
+            "parameters" : [ {
+              "_type" : "func",
+              "function" : "equal",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "x"
+                } ],
+                "property" : "TYPE"
+              }, {
+                "_type" : "string",
+                "value" : "COMMON"
+              } ]
+            }, {
+              "_type" : "func",
+              "function" : "equal",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "x"
+                } ],
+                "property" : "TYPE"
+              }, {
+                "_type" : "string",
+                "value" : "PREFERRED"
+              } ]
+            } ]
+          } ],
+          "parameters" : [ {
+            "_type" : "var",
+            "name" : "x"
+          } ]
+        } ]
+      } ],
+      "name" : "equity__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "func",
+        "function" : "filter",
+        "parameters" : [ {
+          "_type" : "classInstance",
+          "type" : ">",
+          "value" : {
+            "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_INSTRUMENT" ]
+          }
+        }, {
+          "_type" : "lambda",
+          "body" : [ {
+            "_type" : "func",
+            "function" : "equal",
+            "parameters" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "var",
+                "name" : "x"
+              } ],
+              "property" : "TYPE"
+            }, {
+              "_type" : "string",
+              "value" : "COMMON"
+            } ]
+          } ],
+          "parameters" : [ {
+            "_type" : "var",
+            "name" : "x"
+          } ]
+        } ]
+      } ],
+      "name" : "commonEquity__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "func",
+        "function" : "filter",
+        "parameters" : [ {
+          "_type" : "classInstance",
+          "type" : ">",
+          "value" : {
+            "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_INSTRUMENT" ]
+          }
+        }, {
+          "_type" : "lambda",
+          "body" : [ {
+            "_type" : "func",
+            "function" : "equal",
+            "parameters" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "var",
+                "name" : "x"
+              } ],
+              "property" : "TYPE"
+            }, {
+              "_type" : "string",
+              "value" : "PREFERRED"
+            } ]
+          } ],
+          "parameters" : [ {
+            "_type" : "var",
+            "name" : "x"
+          } ]
+        } ]
+      } ],
+      "name" : "preferredEquity__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ISSUER" ]
+        }
+      } ],
+      "name" : "issuer__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "function",
+      "body" : [ {
+        "_type" : "classInstance",
+        "type" : ">",
+        "value" : {
+          "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_HOLDING" ]
+        }
+      } ],
+      "name" : "holding__Relation_1_",
+      "package" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions",
+      "parameters" : [ ],
+      "postConstraints" : [ ],
+      "preConstraints" : [ ],
+      "returnGenericType" : {
+        "multiplicityArguments" : [ ],
+        "rawType" : {
+          "_type" : "packageableType",
+          "fullPath" : "meta::pure::metamodel::relation::Relation"
+        },
+        "typeArguments" : [ {
+          "multiplicityArguments" : [ ],
+          "rawType" : {
+            "_type" : "packageableType",
+            "fullPath" : "Any"
+          },
+          "typeArguments" : [ ],
+          "typeVariableValues" : [ ]
+        } ],
+        "typeVariableValues" : [ ]
+      },
+      "returnMultiplicity" : {
+        "lowerBound" : 1,
+        "upperBound" : 1
+      },
+      "stereotypes" : [ ],
+      "taggedValues" : [ ],
+      "tests" : [ ]
+    }, {
+      "_type" : "mapping",
+      "associationMappings" : [ ],
+      "classMappings" : [ {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Instrument",
+        "id" : "instrument",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Instrument",
+            "property" : "id"
+          },
+          "source" : "instrument",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Instrument",
+            "property" : "name"
+          },
+          "source" : "instrument",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Instrument",
+            "property" : "issuerName"
+          },
+          "source" : "instrument",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "src"
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ISSUER" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "func",
+                      "function" : "toOne",
+                      "parameters" : [ {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "l"
+                        } ],
+                        "property" : "ISSUER_ID"
+                      } ]
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "ID"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "NAME"
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Instrument",
+            "property" : "holdings"
+          },
+          "source" : "instrument",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "equal",
+                  "parameters" : [ {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "s"
+                    } ],
+                    "property" : "id"
+                  }, {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "t"
+                    } ],
+                    "property" : "_fk_INSTRUMENT_ID"
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::instrument():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "operation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Equity",
+        "id" : "meta_relational_tests_transform_toRelationMapping_Equity",
+        "operation" : "STORE_UNION",
+        "parameters" : [ "commonEquity", "preferredEquity" ],
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Equity",
+        "extendsClassMappingId" : "instrument",
+        "id" : "equity",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "EQUITY_CLASS",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Equity",
+            "property" : "equityClass"
+          },
+          "source" : "equity",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Equity",
+            "property" : "issuerFirmType"
+          },
+          "source" : "equity",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "property",
+              "parameters" : [ {
+                "_type" : "func",
+                "function" : "navigationJoin",
+                "parameters" : [ {
+                  "_type" : "func",
+                  "function" : "navigationJoin",
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "src"
+                  }, {
+                    "_type" : "classInstance",
+                    "type" : ">",
+                    "value" : {
+                      "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_ISSUER" ]
+                    }
+                  }, {
+                    "_type" : "lambda",
+                    "body" : [ {
+                      "_type" : "func",
+                      "function" : "equal",
+                      "parameters" : [ {
+                        "_type" : "func",
+                        "function" : "toOne",
+                        "parameters" : [ {
+                          "_type" : "property",
+                          "parameters" : [ {
+                            "_type" : "var",
+                            "name" : "l"
+                          } ],
+                          "property" : "ISSUER_ID"
+                        } ]
+                      }, {
+                        "_type" : "property",
+                        "parameters" : [ {
+                          "_type" : "var",
+                          "name" : "r"
+                        } ],
+                        "property" : "ID"
+                      } ]
+                    } ],
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "l"
+                    }, {
+                      "_type" : "var",
+                      "name" : "r"
+                    } ]
+                  } ]
+                }, {
+                  "_type" : "classInstance",
+                  "type" : ">",
+                  "value" : {
+                    "path" : [ "meta::relational::tests::transform::toRelationMapping::R2RDB", "R2R_FIRM" ]
+                  }
+                }, {
+                  "_type" : "lambda",
+                  "body" : [ {
+                    "_type" : "func",
+                    "function" : "equal",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "l"
+                      } ],
+                      "property" : "NAME"
+                    }, {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "r"
+                      } ],
+                      "property" : "LEGAL_NAME"
+                    } ]
+                  } ],
+                  "parameters" : [ {
+                    "_type" : "var",
+                    "name" : "l"
+                  }, {
+                    "_type" : "var",
+                    "name" : "r"
+                  } ]
+                } ]
+              } ],
+              "property" : "FIRM_TYPE"
+            } ],
+            "parameters" : [ ]
+          }
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::equity():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : false
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::CommonEquity",
+        "extendsClassMappingId" : "equity",
+        "id" : "commonEquity",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 1,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::CommonEquity",
+            "property" : "_pk_ID"
+          },
+          "source" : "commonEquity",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::commonEquity():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::PreferredEquity",
+        "extendsClassMappingId" : "equity",
+        "id" : "preferredEquity",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PreferredEquity",
+            "property" : "name"
+          },
+          "source" : "preferredEquity",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "toUpper",
+              "parameters" : [ {
+                "_type" : "property",
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "row"
+                } ],
+                "property" : "NAME"
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PreferredEquity",
+            "property" : "issuer"
+          },
+          "source" : "preferredEquity",
+          "target" : "",
+          "valueFn" : {
+            "_type" : "lambda",
+            "body" : [ {
+              "_type" : "func",
+              "function" : "modelJoin",
+              "parameters" : [ {
+                "_type" : "lambda",
+                "body" : [ {
+                  "_type" : "func",
+                  "function" : "equal",
+                  "parameters" : [ {
+                    "_type" : "func",
+                    "function" : "toOne",
+                    "parameters" : [ {
+                      "_type" : "property",
+                      "parameters" : [ {
+                        "_type" : "var",
+                        "name" : "s"
+                      } ],
+                      "property" : "_fk_ISSUER_ID"
+                    } ]
+                  }, {
+                    "_type" : "property",
+                    "parameters" : [ {
+                      "_type" : "var",
+                      "name" : "t"
+                    } ],
+                    "property" : "_fk_ID"
+                  } ]
+                } ],
+                "parameters" : [ {
+                  "_type" : "var",
+                  "name" : "s"
+                }, {
+                  "_type" : "var",
+                  "name" : "t"
+                } ]
+              } ]
+            } ],
+            "parameters" : [ ]
+          }
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ISSUER_ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 0,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::PreferredEquity",
+            "property" : "_fk_ISSUER_ID"
+          },
+          "source" : "preferredEquity",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::preferredEquity():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Issuer",
+        "id" : "issuer",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "NAME",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Issuer",
+            "property" : "name"
+          },
+          "source" : "issuer",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 1,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Issuer",
+            "property" : "_fk_ID"
+          },
+          "source" : "issuer",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::issuer():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      }, {
+        "_type" : "relation",
+        "class" : "meta::relational::tests::transform::toRelationMapping::Holding",
+        "id" : "holding",
+        "primaryKey" : [ "ID" ],
+        "propertyMappings" : [ {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "AMOUNT",
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Holding",
+            "property" : "amount"
+          },
+          "source" : "holding",
+          "target" : ""
+        }, {
+          "_type" : "relationFunctionPropertyMapping",
+          "column" : "INSTRUMENT_ID",
+          "localMappingProperty" : {
+            "multiplicity" : {
+              "lowerBound" : 1,
+              "upperBound" : 1
+            },
+            "type" : "Integer"
+          },
+          "property" : {
+            "class" : "meta::relational::tests::transform::toRelationMapping::Holding",
+            "property" : "_fk_INSTRUMENT_ID"
+          },
+          "source" : "holding",
+          "target" : ""
+        } ],
+        "relationFunction" : {
+          "path" : "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::holding():Relation<Any>[1]",
+          "type" : "FUNCTION"
+        },
+        "root" : true
+      } ],
+      "enumerationMappings" : [ ],
+      "includedMappings" : [ ],
+      "name" : "ExtendsChainMappingRelation",
+      "package" : "meta::relational::tests::transform::toRelationMapping",
+      "tests" : [ ]
+    }, {
+      "_type" : "sectionIndex",
+      "name" : "SectionIndex",
+      "package" : "__internal__",
+      "sections" : [ {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::instrument__Relation_1_", "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::equity__Relation_1_", "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::commonEquity__Relation_1_", "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::preferredEquity__Relation_1_", "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::issuer__Relation_1_", "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingFunctions::holding__Relation_1_" ],
+        "imports" : [ "meta::pure::metamodel::relation", "meta::pure::functions::relation" ],
+        "parserName" : "Pure"
+      }, {
+        "_type" : "importAware",
+        "elements" : [ "meta::relational::tests::transform::toRelationMapping::ExtendsChainMappingRelation" ],
+        "imports" : [ ],
+        "parserName" : "Mapping"
+      } ]
+    } ],
+    "serializer" : {
+      "name" : "pure",
+      "version" : "vX_X_X"
+    }
+  },
+  "unconvertedSetIds" : [ ]
+}

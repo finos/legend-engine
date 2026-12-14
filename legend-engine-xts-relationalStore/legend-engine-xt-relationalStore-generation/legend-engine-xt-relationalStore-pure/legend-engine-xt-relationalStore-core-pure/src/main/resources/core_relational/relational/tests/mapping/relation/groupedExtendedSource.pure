@@ -1,0 +1,62 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+Class meta::relational::tests::mapping::relation::groupedExtend::FirmTotal
+{
+  firm: Integer[0..1];
+  total: Integer[0..1];
+}
+
+function meta::relational::tests::mapping::relation::groupedExtend::firmTotalRel(): meta::pure::metamodel::relation::Relation<Any>[1]
+{
+  #>{meta::relational::tests::mapping::relation::inlineJoin::JoinDB.PersonTable}#
+    ->meta::pure::functions::relation::extend(~_key1: x | $x.FIRMID)
+    ->meta::pure::functions::relation::groupBy(~_key1, ~TOTAL: x | $x.ID : y | $y->meta::pure::functions::math::sum())
+    ->meta::pure::functions::relation::extend(~FIRM: x | $x._key1)
+    ->meta::pure::functions::relation::select(~[FIRM, TOTAL])
+}
+
+###Mapping
+Mapping meta::relational::tests::mapping::relation::groupedExtend::GroupedExtendMapping
+(
+  *meta::relational::tests::mapping::relation::groupedExtend::FirmTotal[firmTotal]: Relation
+  {
+    ~func meta::relational::tests::mapping::relation::groupedExtend::firmTotalRel():Relation<Any>[1]
+    ~primaryKey: FIRM
+    firm: FIRM,
+    total: TOTAL
+  }
+)
+
+###Pure
+import meta::pure::executionPlan::*;
+import meta::relational::functions::asserts::*;
+import meta::relational::tests::mapping::relation::groupedExtend::*;
+
+function <<access.private>> meta::relational::tests::mapping::relation::groupedExtend::groupedExtendSql(query:FunctionDefinition<Any>[1]):String[1]
+{
+  executionPlan($query, GroupedExtendMapping, meta::external::store::relational::tests::testRuntime(meta::relational::tests::mapping::relation::inlineJoin::JoinDB), meta::relational::extension::relationalExtensions())
+    .rootExecutionNode.executionNodes->at(0)->cast(@meta::relational::mapping::SQLExecutionNode).sqlQuery;
+}
+
+// The column FIRM is an extend of the group-by key _key1: the nested select must expose it as FIRM, not under the name of its source column,
+// or the primary key and property lookups cannot find it.
+function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::relation::groupedExtend::testExtendedGroupByKeyIsFoundByItsRelationColumnName():Boolean[1]
+{
+  assertSameSQL(
+    'select "persontable_1"."_key1" as "firm", "persontable_1"."TOTAL" as "total" from (select "persontable_2".FIRMID as "_key1", sum("persontable_2".ID) as "TOTAL" from PersonTable as "persontable_2" group by "_key1") as "persontable_1"',
+    groupedExtendSql({|FirmTotal.all()->project([x | $x.firm, x | $x.total], ['firm', 'total'])})
+  );
+}

@@ -1,0 +1,312 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::mapping::*;
+import meta::pure::milestoning::*;
+import meta::relational::mapping::*;
+import meta::relational::metamodel::*;
+import meta::relational::metamodel::join::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::transform::toRelationMapping::*;
+
+Class meta::relational::transform::toRelationMapping::PlannedProperty
+{
+  property: AbstractProperty<Any>[1];
+  name: String[1];
+  path: String[1];
+  kind: String[1];
+  local: Boolean[1];
+  element: RelationalOperationElement[0..1];
+  hops: Hop[*];
+  transformer: String[0..1];
+  expr: PExpr[0..1];
+  children: PlannedProperty[*];
+  inlineSetId: String[0..1];
+  targetSetId: String[0..1];
+  embeddedPath: String[0..1];
+  guard: PExpr[0..1];
+  inherited: Boolean[0..1];
+}
+
+Class meta::relational::transform::toRelationMapping::AssociationRequest
+{
+  property: AbstractProperty<Any>[1];
+  sourceSetId: String[1];
+  targetSetId: String[1];
+  element: RelationalOperationElementWithJoin[1];
+}
+
+Class meta::relational::transform::toRelationMapping::PropertyPlanning
+{
+  properties: PlannedProperty[*];
+  associations: AssociationRequest[*];
+  diagnostics: Diagnostic[*];
+}
+
+Class meta::relational::transform::toRelationMapping::SetPlan
+{
+  set: RootRelationalInstanceSetImplementation[1];
+  main: NamedRelation[1];
+  shape: String[1];
+  parentId: String[0..1];
+  promotedFrom: String[0..1];
+  filterHops: Hop[*];
+  properties: PlannedProperty[*];
+  associations: AssociationRequest[*];
+  diagnostics: Diagnostic[*];
+}
+
+function meta::relational::transform::toRelationMapping::propertyName(property: AbstractProperty<Any>[1]):String[1]
+{
+  if($property->isEdgePointProperty(), | $property->originalPropertyNameForEdgePointProperty()->toOne(), | $property.name->toOne());
+}
+
+function meta::relational::transform::toRelationMapping::allValueProperties(properties: PlannedProperty[*]):PlannedProperty[*]
+{
+  $properties->map(p | if($p.kind == 'embedded', | $p.children->allValueProperties(), | if($p.kind == 'value', | $p, | [])));
+}
+
+function meta::relational::transform::toRelationMapping::allNavigationProperties(properties: PlannedProperty[*]):PlannedProperty[*]
+{
+  $properties->map(p | if($p.kind == 'navigation', | $p, | $p.children->allNavigationProperties()));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::merge(a: PropertyPlanning[1], b: PropertyPlanning[1]):PropertyPlanning[1]
+{
+  ^PropertyPlanning(
+    properties = $a.properties->concatenate($b.properties),
+    associations = $a.associations->concatenate($b.associations),
+    diagnostics = $a.diagnostics->concatenate($b.diagnostics)
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::failure(setId: String[1], property: String[1], code: String[1], message: String[1]):PropertyPlanning[1]
+{
+  ^PropertyPlanning(diagnostics = diagnostic($code, Severity.ERROR, $setId, $property, $message));
+}
+
+function meta::relational::transform::toRelationMapping::planPropertyMappings(propertyMappings: PropertyMapping[*], main: NamedRelation[1], setId: String[1], mode: ConversionMode[1], pathPrefix: String[0..1], database: Database[0..1]):PropertyPlanning[1]
+{
+  $propertyMappings
+    ->filter(pm | $pm.owner->isEmpty() || !$pm.owner->toOne()->instanceOf(AssociationImplementation))
+    ->excludeRangeMilestoningPropertyMapping()
+    ->fold({pm, acc | $acc->merge($pm->planPropertyMapping($main, $setId, $mode, $pathPrefix, $database))}, ^PropertyPlanning());
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::planPropertyMapping(pm: PropertyMapping[1], main: NamedRelation[1], setId: String[1], mode: ConversionMode[1], pathPrefix: String[0..1], database: Database[0..1]):PropertyPlanning[1]
+{
+  let name = $pm.property->propertyName();
+  let path = columnName($pathPrefix, $name)->replace('__', '_');
+  $pm->match([
+    o: OtherwiseEmbeddedRelationalInstanceSetImplementation[1] |
+      if(!$pathPrefix->isEmpty(),
+        | failure($setId, $path, 'UNSUPPORTED_NESTED_OTHERWISE', 'Otherwise-embedded mappings nested inside an embedded mapping cannot be converted'),
+        | $o.otherwisePropertyMapping->match([
+            r: RelationalPropertyMapping[1] | $r.relationalOperationElement->match([
+                w: RelationalOperationElementWithJoin[1] | ^PropertyPlanning(
+                    associations = ^AssociationRequest(property = $o.property, sourceSetId = $setId, targetSetId = $r.targetSetImplementationId, element = $w),
+                    diagnostics = diagnostic('OTHERWISE_AS_ASSOCIATION', Severity.INFO, $setId, $path, 'The embedded part of the Otherwise mapping is dropped; the property is navigated through its join')
+                  ),
+                e: RelationalOperationElement[1] | failure($setId, $path, 'UNSUPPORTED_OTHERWISE', 'Otherwise mapping without a join')
+              ]),
+            p: PropertyMapping[1] | failure($setId, $path, 'UNSUPPORTED_OTHERWISE', 'Otherwise mapping is not relational')
+          ])
+      ),
+    i: InlineEmbeddedRelationalInstanceSetImplementation[1] |
+      ^PropertyPlanning(
+        properties = ^PlannedProperty(property = $i.property, name = $name, path = $path, kind = 'inline', local = false, inlineSetId = $i.inlineSetImplementationId),
+        diagnostics = diagnostic('INLINE_EMBEDDED', Severity.INFO, $setId, $path, 'The inline target [' + $i.inlineSetImplementationId + '] is evaluated against this class mapping\'s relation; both must read the same columns')
+      ),
+    s: SemiStructuredEmbeddedRelationalInstanceSetImplementation[1] | failure($setId, $path, 'UNSUPPORTED_SEMI_STRUCTURED', 'Semi-structured property mappings are not converted'),
+    e: EmbeddedRelationalInstanceSetImplementation[1] |
+      if(!$pathPrefix->isEmpty(),
+        | ^PropertyPlanning(
+            properties = ^PlannedProperty(property = $e.property, name = $name, path = $path, kind = 'unmapped', local = false),
+            diagnostics = diagnostic('EMBEDDED_NESTED_BLOCK', Severity.WARNING, $setId, $path, 'The embedded mapping [' + $name + '] nested in another embedded mapping cannot be routed by the engine; this needs manual modelling: map the inner block as a separate class mapping and reach it with Inline; the property is not mapped')
+          ),
+        | let children = $e.propertyMappings->planPropertyMappings($main, $setId, $mode, $path, $database);
+          ^PropertyPlanning(
+            properties = ^PlannedProperty(property = $e.property, name = $name, path = $path, kind = 'embedded', local = false, children = $children.properties),
+            associations = $children.associations,
+            diagnostics = $children.diagnostics
+          );
+      );,
+    ss: SemiStructuredRelationalPropertyMapping[1] | failure($setId, $path, 'UNSUPPORTED_SEMI_STRUCTURED', 'Semi-structured property mappings are not converted'),
+    r: RelationalPropertyMapping[1] | $r->planRelationalPropertyMapping($name, $path, $main, $setId, $mode, $pathPrefix, $database),
+    p: PropertyMapping[1] | failure($setId, $path, 'UNSUPPORTED_PROPERTY_MAPPING', 'Unsupported property mapping ' + $p->type()->elementToPath())
+  ]);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::planRelationalPropertyMapping(r: RelationalPropertyMapping[1], name: String[1], path: String[1], main: NamedRelation[1], setId: String[1], mode: ConversionMode[1], pathPrefix: String[0..1], database: Database[0..1]):PropertyPlanning[1]
+{
+  let context = ^TranslationContext(setId = $setId, property = $path, mode = $mode, database = $database);
+  let returnType = $r.property->functionReturnType().rawType->toOne();
+  let transformer = $r.transformer->match([
+    e: EnumerationMapping<Any>[1] | 'EnumerationMapping ' + $e.name,
+    t: ValueTransformer<Any>[0..1] | if($returnType->instanceOf(Enumeration), | 'EnumerationMapping ' + $returnType->identityEnumerationMappingId(), | [])
+  ]);
+  let local = $r.localMappingProperty->isNotEmpty() && $r.localMappingProperty->toOne();
+  let planned = $r.relationalOperationElement->match([
+    w: RelationalOperationElementWithJoin[1] |
+      if($w.relationalOperationElement->isEmpty() || ($returnType->instanceOf(Class) && $w.joinTreeNode->isNotEmpty()),
+        | if(!$returnType->instanceOf(Class),
+            | todoProperty($r.property, $name, $path, $w, $setId, 'UNSUPPORTED_JOIN_PROPERTY', 'A join without a column can only map a class-valued property'),
+            | if(!$pathPrefix->isEmpty(),
+                | ^PropertyPlanning(properties = ^PlannedProperty(property = $r.property, name = $name, path = $path, kind = 'modelJoin', local = false, element = $w, targetSetId = $r.targetSetImplementationId, embeddedPath = $pathPrefix)),
+                | if($r.property.owner->toOne()->instanceOf(Association) && $w.joinTreeNode->joinNodes()->size() == 1,
+                    | ^PropertyPlanning(associations = ^AssociationRequest(property = $r.property, sourceSetId = $setId, targetSetId = $r.targetSetImplementationId, element = $w)),
+                    | ^PropertyPlanning(properties = ^PlannedProperty(property = $r.property, name = $name, path = $path, kind = 'modelJoin', local = false, element = $w, targetSetId = $r.targetSetImplementationId))
+                  )
+              )
+          ),
+        | if($w.joinTreeNode->isEmpty(),
+            | $r->planPlainProperty($w.relationalOperationElement->toOne(), $name, $path, $local, $transformer, $main, $setId, $context),
+            | planJoinedValue($r, $name, $path, $local, $transformer, $w.joinTreeNode->toOne(), $w.relationalOperationElement->toOne(), $w, $main, $setId, $context)
+          )
+      ),
+    e: RelationalOperationElement[1] | $r->planPlainProperty($e, $name, $path, $local, $transformer, $main, $setId, $context)
+  ]);
+  let stringSourceValues = $r.transformer->match([
+    e: EnumerationMapping<Any>[1] | $e.enumValueMappings.sourceValues->forAll(v | $v->instanceOf(String)),
+    t: ValueTransformer<Any>[0..1] | false
+  ]);
+  let ignoredColumn = $r.relationalOperationElement->match([
+    w: RelationalOperationElementWithJoin[1] | $returnType->instanceOf(Class) && $w.joinTreeNode->isNotEmpty() && $w.relationalOperationElement->isNotEmpty(),
+    e: RelationalOperationElement[1] | false
+  ]);
+  let withDiagnostics = if($ignoredColumn,
+    | ^$planned(diagnostics = $planned.diagnostics->concatenate(diagnostic('CLASS_JOIN_COLUMN_IGNORED', Severity.WARNING, $setId, $path, 'The column after the join of a class-valued property is ignored, as Relational navigates the join to the target class mapping'))),
+    | $planned
+  );
+  if($stringSourceValues, | ^$withDiagnostics(properties = $withDiagnostics.properties->map(p | $p->withStringEnumSource())), | $withDiagnostics);
+}
+
+// Relational applies an EnumerationMapping to the fetched value, so '50' matches an integer 50; a Relation mapping
+// compares in SQL, where a string source value against a numeric column is a type error on strict databases.
+function <<access.private>> meta::relational::transform::toRelationMapping::withStringEnumSource(p: PlannedProperty[1]):PlannedProperty[1]
+{
+  if($p.expr->isNotEmpty() && $p.expr.type->toOne()->in([Integer, Float, Decimal, Number]),
+    | ^$p(expr = $p.expr->toOne()->required()->arrow('toString', [], String, PureOne)),
+    | $p
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::planPlainProperty(r: RelationalPropertyMapping[1], e: RelationalOperationElement[1], name: String[1], path: String[1], local: Boolean[1], transformer: String[0..1], main: NamedRelation[1], setId: String[1], context: TranslationContext[1]):PropertyPlanning[1]
+{
+  let nested = $e->nestedJoins();
+  if($nested->isNotEmpty(),
+    | planExpressionWithJoins($r, $name, $path, $local, $transformer, $e, $nested, $main, $setId, $context),
+    | let expr = $e->aggregateFunction()->map(a | $a.second)->defaultIfEmpty($e)->toOne()->translate(scope($main, [], 'row'), $context);
+      ^PropertyPlanning(
+        properties = if($expr->isOk(), | ^PlannedProperty(property = $r.property, name = $name, path = $path, kind = 'value', local = $local, element = $e, transformer = $transformer, expr = $expr.value), | []),
+        diagnostics = $expr.diagnostics
+      );
+  );
+}
+
+function meta::relational::transform::toRelationMapping::planSet(set: RootRelationalInstanceSetImplementation[1], mode: ConversionMode[1]):SetPlan[1]
+{
+  let main = $set->mainRelation()->cast(@NamedRelation);
+  let filter = $set->resolveFilter();
+  let filterHops = if($filter.joinTreeNode->isEmpty(), | ^Res<List<Hop>>(value = ^List<Hop>()), | $filter.joinTreeNode->hops($main, [], $set.id, []));
+  let parent = $set->extendedParent();
+  let ownMappings = if($parent->isEmpty(), | $set->allPropertyMappings(), | $set.propertyMappings);
+  let own = $ownMappings->planPropertyMappings($main, $set.id, $mode, [], $set.mainTableAlias.database);
+  let inherited = $set->allPropertyMappings()->filter(pm | !$pm->in($ownMappings))->planPropertyMappings($main, $set.id, $mode, [], $set.mainTableAlias.database);
+  let planning = ^$own(properties = $own.properties->concatenate($inherited.properties->map(p | ^$p(inherited = true))));
+  let shape = $set->shape();
+  let properties = if($shape == 'plain', | $planning.properties, | $planning.properties->map(p | $p->joinExpressionAsTodo()));
+  ^SetPlan(
+    set = $set,
+    main = $main,
+    shape = $shape,
+    parentId = $parent.id,
+    filterHops = $filterHops.value.values,
+    properties = $properties,
+    associations = $planning.associations,
+    diagnostics = $filterHops.diagnostics->concatenate($planning.diagnostics)
+      ->concatenate(if($shape == 'plain', | [], | $planning.properties->ownProperties()->allPlannedProperties()->filter(p | $p.kind == 'joinExpression')
+        ->map(p | diagnostic('JOIN_IN_EXPRESSION', Severity.WARNING, $set.id, $p.path, notMapped('The ~func of a ~groupBy or ~distinct class mapping keeps only the property columns, which the joins and columns of this expression read', $p.element->toOne()->classicText())))))
+  );
+}
+
+// Relational ignores the ~filter of a class mapping when it is reached through Inline (the inline path reads the owner's
+// relation), and a bare ~filter on a table other than the main table is invalid SQL when the class mapping is queried
+// itself. Such conjuncts are dropped from the ~func of an inline target; the conjuncts on the main table stay.
+function meta::relational::transform::toRelationMapping::isInlineTarget(set: RootRelationalInstanceSetImplementation[1]):Boolean[1]
+{
+  $set.id->in($set.parent.classMappings->filter(s | $s->instanceOf(RootRelationalInstanceSetImplementation))->cast(@RootRelationalInstanceSetImplementation)->map(s | $s.propertyMappings->inlineSetIds()));
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::inlineSetIds(propertyMappings: PropertyMapping[*]):String[*]
+{
+  $propertyMappings->map(pm | $pm->match([
+    i: InlineEmbeddedRelationalInstanceSetImplementation[1] | $i.inlineSetImplementationId,
+    e: EmbeddedRelationalInstanceSetImplementation[1] | $e.propertyMappings->inlineSetIds(),
+    p: PropertyMapping[1] | []
+  ]));
+}
+
+function meta::relational::transform::toRelationMapping::filterOperation(set: RootRelationalInstanceSetImplementation[1]):RelationalOperationElement[0..1]
+{
+  let operation = $set->resolveFilter().filter.operation;
+  if($operation->isEmpty() || !$set->isInlineTarget() || $set->resolveFilter().joinTreeNode->isNotEmpty(),
+    | $operation,
+    | let main = $set->mainRelation();
+      let kept = $operation->toOne()->conjuncts()->filter(c | $c->tableAliasColumns()->forAll(t | $t.alias.relationalElement == $main));
+      if($kept->isEmpty(), | [], | if($kept->size() == 1, | $kept->toOne(), | ^DynaFunction(name = 'and', parameters = $kept)));
+  );
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::shape(set: RootRelationalInstanceSetImplementation[1]):String[1]
+{
+  if($set->resolveGroupBy()->isNotEmpty(), | 'groupBy', | if($set->resolveDistinct() == true, | 'distinct', | 'plain'));
+}
+
+function meta::relational::transform::toRelationMapping::extendedParent(set: RootRelationalInstanceSetImplementation[1]):RootRelationalInstanceSetImplementation[0..1]
+{
+  $set.superSetImplementationId->map(id | $set.parent.classMappings->filter(s | $s.id == $id))
+    ->filter(p | $p->instanceOf(RootRelationalInstanceSetImplementation))->cast(@RootRelationalInstanceSetImplementation)
+    ->filter(p | ($p.class == $set.class || $set.class->cast(@Class<Any>).generalizations.general.rawType == [$p.class])
+        && $p->mainRelation() == $set->mainRelation()
+        && $p->shape() == $set->shape()
+        && ($set->shape() == 'plain' || ($set.groupBy->isEmpty() && $set.distinct != true)))
+    ->first();
+}
+
+function meta::relational::transform::toRelationMapping::ownProperties(properties: PlannedProperty[*]):PlannedProperty[*]
+{
+  $properties->filter(p | $p.inherited != true);
+}
+
+function <<access.private>> meta::relational::transform::toRelationMapping::joinExpressionAsTodo(p: PlannedProperty[1]):PlannedProperty[1]
+{
+  if($p.kind == 'joinExpression',
+    | ^$p(kind = 'unmapped'),
+    | ^$p(children = $p.children->map(c | $c->joinExpressionAsTodo()))
+  );
+}
+
+// Relational resolves an enum property mapped without an EnumerationMapping by value name; a Relation mapping
+// needs the EnumerationMapping spelled out.
+function meta::relational::transform::toRelationMapping::identityEnumerationMappingId(enumeration: Type[1]):String[1]
+{
+  $enumeration->elementToPath()->replace('::', '_') + '_byName';
+}
+
+function meta::relational::transform::toRelationMapping::allPlannedProperties(properties: PlannedProperty[*]):PlannedProperty[*]
+{
+  $properties->map(p | $p->concatenate($p.children->allPlannedProperties()));
+}
