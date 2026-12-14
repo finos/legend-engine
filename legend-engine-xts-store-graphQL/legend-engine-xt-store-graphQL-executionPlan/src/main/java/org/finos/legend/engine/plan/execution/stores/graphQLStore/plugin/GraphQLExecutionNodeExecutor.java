@@ -21,7 +21,6 @@ import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.util.EntityUtils;
-import org.eclipse.collections.api.factory.Lists;
 import org.eclipse.collections.api.factory.Maps;
 import org.finos.legend.authentication.credentialprovider.CredentialProviderProvider;
 import org.finos.legend.engine.plan.execution.nodes.state.ExecutionState;
@@ -30,9 +29,11 @@ import org.finos.legend.engine.plan.execution.result.InputStreamResult;
 import org.finos.legend.engine.plan.execution.result.Result;
 import org.finos.legend.engine.plan.execution.stores.StoreType;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.GraphQLHttpConnectionBuilder;
+import org.finos.legend.engine.plan.execution.stores.graphQLStore.GraphQLHttpFailure;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.auth.GraphQLConnectionProvider;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.auth.GraphQLStoreConnectionSpecification;
 import org.finos.legend.engine.protocol.graphQLStore.executionPlan.GraphQLExecutionNode;
+import org.finos.legend.engine.protocol.graphQLStore.executionPlan.GraphQLListVariable;
 import org.finos.legend.engine.protocol.graphQLStore.executionPlan.GraphQLVariableBinding;
 import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.nodes.AggregationAwareExecutionNode;
 import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.nodes.AllocationExecutionNode;
@@ -59,7 +60,6 @@ import org.finos.legend.engine.shared.core.operational.errorManagement.EngineExc
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 
 public class GraphQLExecutionNodeExecutor implements ExecutionNodeVisitor<Result>
@@ -134,16 +134,14 @@ public class GraphQLExecutionNodeExecutor implements ExecutionNodeVisitor<Result
 
             if (statusCode != HttpStatus.SC_OK)
             {
-                throw new EngineException("GraphQL request [" + node.url + "] failed with status " + statusCode + " - " + responseBody);
+                throw new EngineException("GraphQL request [" + node.url + "] failed with " + GraphQLHttpFailure.describe(httpResponse, responseBody));
             }
 
             JsonNode responseJson = OBJECT_MAPPER.readTree(responseBody);
             JsonNode errors = responseJson.get("errors");
             if (errors != null && errors.isArray() && errors.size() > 0)
             {
-                List<String> errorMessages = Lists.mutable.empty();
-                errors.forEach(e -> errorMessages.add(e.has("message") ? e.get("message").asText() : e.toString()));
-                throw new EngineException("GraphQL request [" + node.url + "] returned errors: " + String.join("; ", errorMessages));
+                throw new EngineException("GraphQL request [" + node.url + "] returned errors: " + GraphQLHttpFailure.errorMessages(errors));
             }
 
             return responseJson.get("data");
@@ -166,14 +164,10 @@ public class GraphQLExecutionNodeExecutor implements ExecutionNodeVisitor<Result
         {
             node.requiredVariableInputs.forEach(v ->
             {
-                Result result = this.executionState.getResult(v.name);
+                ConstantResult result = this.constantResult(v.name);
                 if (result != null)
                 {
-                    if (!(result instanceof ConstantResult))
-                    {
-                        throw new RuntimeException("GraphQL store: expected a constant value for variable '" + v.name + "', got " + result.getClass().getSimpleName());
-                    }
-                    variables.put(v.name, ((ConstantResult) result).getValue());
+                    variables.put(v.name, result.getValue());
                 }
                 else if (v.multiplicity != null && v.multiplicity.lowerBound >= 1)
                 {
@@ -181,7 +175,47 @@ public class GraphQLExecutionNodeExecutor implements ExecutionNodeVisitor<Result
                 }
             });
         }
+
+        if (node.listVariables != null)
+        {
+            for (GraphQLListVariable listVariable : node.listVariables)
+            {
+                JsonNode resolved = GraphQLListVariableResolver.resolve(listVariable, this.constantVariables());
+                if (resolved != null)
+                {
+                    variables.put(listVariable.name, resolved);
+                }
+            }
+        }
         return variables;
+    }
+
+    private GraphQLListVariableResolver.VariableLookup constantVariables()
+    {
+        return new GraphQLListVariableResolver.VariableLookup()
+        {
+            @Override
+            public boolean has(String name)
+            {
+                return executionState.getResult(name) != null;
+            }
+
+            @Override
+            public Object get(String name)
+            {
+                return constantResult(name).getValue();
+            }
+        };
+    }
+
+    private ConstantResult constantResult(String variableName)
+    {
+        Result result = this.executionState.getResult(variableName);
+        if (result != null && !(result instanceof ConstantResult))
+        {
+            throw new EngineException("GraphQL store: expected a constant value for variable '" + variableName + "', got " + result.getClass().getSimpleName());
+        }
+        return (ConstantResult) result;
     }
 
     private static String buildRequestBody(String query, Map<String, Object> variables) throws Exception

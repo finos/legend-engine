@@ -33,6 +33,8 @@ Class meta::external::store::graphQL::transformation::filter::GraphQLPushedDownA
   value: Any[*];
   requiredVariableInput: VariableInput[*];
   isList: Boolean[1];
+  listVariable: meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable[0..1];
+  propertyName: String[0..1];
 }
 
 // Carries the pieces produced while recursively rendering an inline instance-creation (or one of its field
@@ -77,7 +79,7 @@ function <<access.private>> meta::external::store::graphQL::transformation::filt
 
 function <<access.private>> meta::external::store::graphQL::transformation::filter::toVariableTypeReferenceForParameter(ve: VariableExpression[1], qualifiedProperty: QualifiedProperty<Any>[0..1], argName: String[0..1], embeddingProperty: Property<Nil,Any|*>[0..1]): TypeReference[1]
 {
-  let isOptional = $ve.multiplicity.lowerBound.value == 0;
+  let isOptional = $ve->meta::external::store::graphQL::transformation::filter::isOptionalVariable();
   let scalarTypeName = $ve.genericType.rawType->toOne()->meta::external::store::graphQL::transformation::filter::graphQLScalarTypeNameForType();
   let isRequiredList = ($qualifiedProperty->isNotEmpty() && $argName->isNotEmpty()
                      && $qualifiedProperty->toOne()->meta::external::store::graphQL::transformation::filter::isRequiredListArgument($argName->toOne()))
@@ -107,20 +109,29 @@ function <<access.private>> meta::external::store::graphQL::transformation::filt
 // deep still resolves to its own innermost owning field, not some outer one.
 function <<access.private>> meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperty(sfe: SimpleFunctionExpression[1], variableName: String[1]): Property<Nil,Any|*>[0..1]
 {
+  $sfe->meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperties($variableName)->first();
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::propertyNamed(class: Class<Any>[1], name: String[1]): Property<Nil,Any|*>[1]
+{
+  let matches = $class->meta::pure::functions::meta::hierarchicalProperties()->filter(p | $p.name == $name);
+  assert($matches->isNotEmpty(), | 'Class ' + $class.name->toOne() + ' has no property named \'' + $name + '\'');
+  $matches->first()->toOne();
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperties(sfe: SimpleFunctionExpression[1], variableName: String[1]): Property<Nil,Any|*>[*]
+{
   let targetClass = $sfe.genericType.rawType->toOne()->cast(@Class<Any>);
   let keyExpressions = $sfe.parametersValues->evaluateAndDeactivate()->drop(2)->cast(@InstanceValue).values->cast(@KeyExpression);
-  $keyExpressions->fold({ke, found |
-    if($found->isNotEmpty(),
-      | $found,
-      | if($ke.expression->instanceOf(VariableExpression) && $ke.expression->cast(@VariableExpression).name == $variableName,
-          | $targetClass.properties->filter(p | $p.name == $ke.key->cast(@InstanceValue).values->toOne()->cast(@String))->toOne(),
-          | if($ke.expression->instanceOf(SimpleFunctionExpression),
-              | $ke.expression->cast(@SimpleFunctionExpression)->meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperty($variableName),
-              | []
-            )
+  $keyExpressions->map(ke |
+    if($ke.expression->instanceOf(VariableExpression) && $ke.expression->cast(@VariableExpression).name == $variableName,
+      | $targetClass->meta::external::store::graphQL::transformation::filter::propertyNamed($ke.key->cast(@InstanceValue).values->toOne()->cast(@String)),
+      | if($ke.expression->instanceOf(SimpleFunctionExpression),
+          | $ke.expression->cast(@SimpleFunctionExpression)->meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperties($variableName),
+          | []
         )
     );
-  }, []);
+  );
 }
 
 function meta::external::store::graphQL::transformation::filter::graphQLScalarTypeNameForType(type: meta::pure::metamodel::type::Type[1]): String[1]
@@ -161,8 +172,8 @@ function <<access.private>> meta::external::store::graphQL::transformation::filt
     | ^Variable(name = $ke.expression->cast(@VariableExpression).name);,
     | if($ke.expression->instanceOf(SimpleFunctionExpression),
         | $ke.expression->cast(@SimpleFunctionExpression)->meta::external::store::graphQL::transformation::filter::instanceCreationToValue().value;,
-        | let literal = $ke.expression->cast(@InstanceValue).values->toOne();
-          $literal->meta::external::store::graphQL::transformation::filter::literalToValue();
+        | let literals = $ke.expression->cast(@InstanceValue).values->map(v | $v->meta::external::store::graphQL::transformation::filter::literalToValue());
+          if($literals->size() == 1, | $literals->toOne(), | ^ListValue(values = $literals));
       );
   );
 }
@@ -264,6 +275,81 @@ function <<access.private>> meta::external::store::graphQL::transformation::filt
   );
 }
 
+function <<access.private>> meta::external::store::graphQL::transformation::filter::isDropInstanceWhenAbsentProperty(property: Property<Nil,Any|*>[1]): Boolean[1]
+{
+  $property.stereotypes->contains(meta::external::store::graphQL::generation::DropInstanceWhenAbsentProfile->stereotype('dropInstanceWhenAbsent'));
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::hasDropInstanceWhenAbsentField(type: meta::pure::metamodel::type::Type[1]): Boolean[1]
+{
+  $type->instanceOf(Class) && $type->cast(@Class<Any>)->meta::pure::functions::meta::hierarchicalProperties()->exists(p | $p->meta::external::store::graphQL::transformation::filter::isDropInstanceWhenAbsentProperty());
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::literalTemplateJson(literal: Any[1]): String[1]
+{
+  $literal->match([
+    e: meta::pure::metamodel::type::Enum[1] | $e.name->toOne()->meta::json::toJSON(),
+    a: Any[1]                               | $a->meta::json::toJSON()
+  ]);
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::elementVariables(element: Any[1]): VariableExpression[*]
+{
+  if($element->instanceOf(ValueSpecification),
+    | $element->cast(@ValueSpecification)->meta::pure::functions::meta::findVariableExpressionsInValueSpecification()->removeDuplicatesBy(ve | $ve.name),
+    | []
+  );
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::isDropWhenAbsentVariable(sfe: SimpleFunctionExpression[1], variable: VariableExpression[1]): Boolean[1]
+{
+  $sfe->meta::external::store::graphQL::transformation::filter::resolveEmbeddingProperties($variable.name->toOne())->exists(p | $p->meta::external::store::graphQL::transformation::filter::isDropInstanceWhenAbsentProperty());
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::isOptionalVariable(variable: VariableExpression[1]): Boolean[1]
+{
+  $variable.multiplicity.lowerBound.value == 0;
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::canTemplateListArgument(declaredType: meta::pure::metamodel::type::Type[1], declaredMultiplicity: Multiplicity[1], elements: Any[*]): Boolean[1]
+{
+  $declaredMultiplicity->meta::pure::functions::meta::isToMany()
+    && $declaredType->meta::external::store::graphQL::transformation::filter::hasDropInstanceWhenAbsentField()
+    && $elements->filter(e | $e->instanceOf(SimpleFunctionExpression))->map(e | $e->meta::external::store::graphQL::transformation::filter::elementVariables())->exists(ve | $ve->meta::external::store::graphQL::transformation::filter::isOptionalVariable());
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::listElementJson(element: Any[1]): String[1]
+{
+  let optional = $element->meta::external::store::graphQL::transformation::filter::elementVariables()->filter(ve | $ve->meta::external::store::graphQL::transformation::filter::isOptionalVariable());
+  let dropWhenAbsent = $element->match([
+    s: SimpleFunctionExpression[1] | $optional->filter(ve | $s->meta::external::store::graphQL::transformation::filter::isDropWhenAbsentVariable($ve)).name,
+    v: VariableExpression[1]       | $optional.name,
+    a: Any[1]                      | []
+  ]);
+  $element->match([
+    s: SimpleFunctionExpression[1] | $s->meta::external::store::graphQL::transformation::filter::instanceCreationToValue().value->meta::external::store::graphQL::transformation::document::renderValueAsTemplateJson($dropWhenAbsent, $optional.name->removeAll($dropWhenAbsent)),
+    v: VariableExpression[1]       | ^Variable(name = $v.name->toOne())->meta::external::store::graphQL::transformation::document::renderValueAsTemplateJson($dropWhenAbsent, []),
+    a: Any[1]                      | $a->meta::external::store::graphQL::transformation::filter::literalTemplateJson()
+  ]);
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::filter::dropInstanceWhenAbsentArgument(qualifiedProperty: QualifiedProperty<Any>[1], argName: String[1], rhs: ValueSpecification[1], declaredType: meta::pure::metamodel::type::Type[1], declaredMultiplicity: Multiplicity[1]): meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[0..1]
+{
+  let elements = if($rhs->instanceOf(InstanceValue), | $rhs->cast(@InstanceValue).values, | $rhs);
+  if(!meta::external::store::graphQL::transformation::filter::canTemplateListArgument($declaredType, $declaredMultiplicity, $elements),
+    | [],
+    | let templates = $elements->map(e | $e->meta::external::store::graphQL::transformation::filter::listElementJson());
+      let isRequired = $qualifiedProperty->meta::external::store::graphQL::transformation::filter::isRequiredListArgument($argName);
+      ^meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument(
+        argument = ^Argument(name = $argName, value = ^Variable(name = $argName)),
+        variableDefinition = ^VariableDefinition(name = $argName, type = ^ListTypeReference(itemType = ^NamedTypeReference(name = $declaredType->meta::external::store::graphQL::transformation::filter::graphQLScalarTypeNameForType()), nullable = !$isRequired)),
+        value = [],
+        isList = true,
+        listVariable = ^meta::external::store::graphQL::executionPlan::nodes::GraphQLListVariable(name = $argName, sendWhenEmpty = $isRequired, elements = $templates)
+      );
+  );
+}
+
 function meta::external::store::graphQL::transformation::filter::toGraphQLArgumentsForQualifiedProperty(subTree: RoutedPropertyGraphFetchTree[1]): meta::external::store::graphQL::transformation::filter::GraphQLPushedDownArgument[*]
 {
   if(!$subTree.property->instanceOf(QualifiedProperty),
@@ -274,7 +360,12 @@ function meta::external::store::graphQL::transformation::filter::toGraphQLArgume
       $declaredParams->toIndexed()->map(idxParam |
         let idx = $idxParam.first;
         let param = $idxParam.second;
-        $qualifiedProperty->meta::external::store::graphQL::transformation::filter::valueSpecToPushedDownArgument($param.name->toOne(), $callSiteValues->at($idx), $param.multiplicity, $param.genericType.rawType->toOne());
+        let dropInstanceWhenAbsent = $qualifiedProperty->meta::external::store::graphQL::transformation::filter::dropInstanceWhenAbsentArgument($param.name->toOne(), $callSiteValues->at($idx), $param.genericType.rawType->toOne(), $param.multiplicity);
+        let inferred = if($dropInstanceWhenAbsent->isNotEmpty(),
+          | $dropInstanceWhenAbsent,
+          | $qualifiedProperty->meta::external::store::graphQL::transformation::filter::valueSpecToPushedDownArgument($param.name->toOne(), $callSiteValues->at($idx), $param.multiplicity, $param.genericType.rawType->toOne())
+        );
+        $inferred->map(a | ^$a(propertyName = $qualifiedProperty.name));
       );
   );
 }

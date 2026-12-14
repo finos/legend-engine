@@ -21,6 +21,7 @@ import org.apache.http.util.EntityUtils;
 import org.eclipse.collections.api.factory.Maps;
 import org.finos.legend.authentication.credentialprovider.CredentialProviderProvider;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.GraphQLHttpConnectionBuilder;
+import org.finos.legend.engine.plan.execution.stores.graphQLStore.GraphQLHttpFailure;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.auth.GraphQLConnectionProvider;
 import org.finos.legend.engine.plan.execution.stores.graphQLStore.auth.GraphQLStoreConnectionSpecification;
 import org.finos.legend.engine.protocol.graphQLStore.introspection.GraphQLIntrospectionSchema;
@@ -51,7 +52,7 @@ public class GraphQLIntrospectionClient
             String responseBody = httpResponse.getEntity() == null ? "" : EntityUtils.toString(httpResponse.getEntity());
             if (statusCode != 200)
             {
-                throw new EngineException("Introspection request to [" + url + "] failed with status " + statusCode + " - " + responseBody);
+                throw new EngineException("Introspection request to [" + url + "] failed with " + GraphQLHttpFailure.describe(httpResponse, responseBody));
             }
 
             GraphQLIntrospectionResponse response = OBJECT_MAPPER.readValue(responseBody, GraphQLIntrospectionResponse.class);

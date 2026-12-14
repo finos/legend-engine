@@ -21,6 +21,13 @@ Class meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::G
   value: String[1];
 }
 
+Class meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLListVariable
+{
+  name: String[1];
+  sendWhenEmpty: Boolean[1];
+  elements: String[*];
+}
+
 Class meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLExecutionNode extends meta::protocols::pure::vX_X_X::metamodel::executionPlan::ExecutionNode
 {
   url: String[1];
@@ -28,4 +35,5 @@ Class meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::G
   authenticationSpecification: AuthenticationSpecification[0..1];
   variables: meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLVariableBinding[*];
   unwrapAlias: String[0..1];
+  listVariables: meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLListVariable[*];
 }

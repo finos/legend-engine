@@ -37,7 +37,12 @@ function meta::protocols::pure::vX_X_X::extension::store::graphQL::getGraphQLSto
                    query                        = $n.query,
                    authenticationSpecification  = $n.authenticationSpecification->map(a | $a->meta::protocols::pure::vX_X_X::transformation::fromPureGraph::authentication::transformAuthenticationSpecification($extensions)),
                    variables                    = $n.variables->map(v | ^meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLVariableBinding(name = $v.name, value = $v.value)),
-                   unwrapAlias                  = $n.unwrapAlias
+                   unwrapAlias                  = $n.unwrapAlias,
+                   listVariables                = $n.listVariables->map(l | ^meta::protocols::pure::vX_X_X::metamodel::executionPlan::store::graphQL::GraphQLListVariable(
+                                                     name          = $l.name,
+                                                     sendWhenEmpty = $l.sendWhenEmpty,
+                                                     elements      = $l.elements
+                                                   ))
                 )
           ]}
    )

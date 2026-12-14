@@ -90,17 +90,48 @@ function <<access.private>> meta::external::store::graphQL::transformation::docu
   );
 }
 
+Class meta::external::store::graphQL::transformation::document::ValueSyntax
+{
+  itemSeparator: String[1];
+  fieldSeparator: String[1];
+  fieldName: Function<{String[1]->String[1]}>[1];
+  enumValue: Function<{String[1]->String[1]}>[1];
+  variable: Function<{String[1]->String[1]}>[1];
+}
+
 function <<access.private>> meta::external::store::graphQL::transformation::document::renderValue(value: Value[1]): String[1]
+{
+  $value->meta::external::store::graphQL::transformation::document::renderValueWith(^meta::external::store::graphQL::transformation::document::ValueSyntax(
+    itemSeparator  = ', ',
+    fieldSeparator = ': ',
+    fieldName      = {name:String[1] | $name},
+    enumValue      = {value:String[1] | $value},
+    variable       = {name:String[1] | '$' + $name}
+  ));
+}
+
+function meta::external::store::graphQL::transformation::document::renderValueAsTemplateJson(value: Value[1], dropWhenAbsent: String[*], omitWhenAbsent: String[*]): String[1]
+{
+  $value->meta::external::store::graphQL::transformation::document::renderValueWith(^meta::external::store::graphQL::transformation::document::ValueSyntax(
+    itemSeparator  = ',',
+    fieldSeparator = ':',
+    fieldName      = {name:String[1] | $name->meta::json::toJSON()},
+    enumValue      = {value:String[1] | $value->meta::json::toJSON()},
+    variable       = {name:String[1] | '{"$var":' + $name->meta::json::toJSON() + if($dropWhenAbsent->contains($name), | ',"onAbsent":"drop"', | if($omitWhenAbsent->contains($name), | ',"onAbsent":"omit"', | '')) + '}'}
+  ));
+}
+
+function <<access.private>> meta::external::store::graphQL::transformation::document::renderValueWith(value: Value[1], syntax: meta::external::store::graphQL::transformation::document::ValueSyntax[1]): String[1]
 {
   $value->match([
     s: StringValue[1]  | $s.value->meta::json::toJSON(),
     b: BooleanValue[1] | $b.value->toString(),
     i: IntValue[1]     | $i.value->toString(),
     f: FloatValue[1]   | $f.value->toString(),
-    l: ListValue[1]    | '[' + $l.values->map(v | $v->meta::external::store::graphQL::transformation::document::renderValue())->joinStrings(', ') + ']',
-    o: ObjectValue[1]  | '{' + $o.fields->map(f | $f.name + ': ' + $f.value->meta::external::store::graphQL::transformation::document::renderValue())->joinStrings(', ') + '}',
+    l: ListValue[1]    | '[' + $l.values->map(v | $v->meta::external::store::graphQL::transformation::document::renderValueWith($syntax))->joinStrings($syntax.itemSeparator) + ']',
+    o: ObjectValue[1]  | '{' + $o.fields->map(f | $syntax.fieldName->eval($f.name) + $syntax.fieldSeparator + $f.value->meta::external::store::graphQL::transformation::document::renderValueWith($syntax))->joinStrings($syntax.itemSeparator) + '}',
     n: NullValue[1]    | 'null',
-    e: EnumValue[1]    | $e.value,
-    v: Variable[1]     | '$' + $v.name
+    e: EnumValue[1]    | $syntax.enumValue->eval($e.value),
+    v: Variable[1]     | $syntax.variable->eval($v.name)
   ]);
 }

@@ -29,6 +29,7 @@ public class GraphQLExecutionNode extends ExecutionNode
     // Set only when the query's single top-level selection is a synthetic wrapper (e.g. a cross-instance
     // join's ~joinAccessor call) that has no counterpart in the result type being internalized
     public String unwrapAlias;
+    public List<GraphQLListVariable> listVariables;
 
     @Override
     public <T> T accept(ExecutionNodeVisitor<T> executionNodeVisitor)
