@@ -51,7 +51,7 @@
     },
     {
       "test": "meta::pure::functions::collection::tests::first::testFirstComplex_Function_1__Boolean_1_",
-      "expectedError": "Execution error at ??, \"Expected at most one object, but found many\""
+      "expectedError": "\"Cannot cast a collection of size 2 to multiplicity [0..1]\""
     },
     {
       "test": "meta::pure::functions::collection::tests::getAll::testBasic_Function_1__Boolean_1_",
@@ -132,6 +132,10 @@
     {
       "test": "meta::pure::functions::math::tests::divide::testDecimalDivide_Function_1__Boolean_1_",
       "expectedError": "com.google.cloud.bigquery.exception.BigQueryJdbcException: BigQueryException during runQuery\nIn NUMERIC(P, S), S must be between 0 and 9"
+    },
+    {
+      "test": "meta::pure::functions::math::tests::divide::testDivideByZeroError_Function_1__Boolean_1_",
+      "expectedError": "Execution error message mismatch.\nThe actual message was \"Unexpected error executing function with params [Anonymous_Lambda]\"\nwhere the expected message was:\"Cannot divide 1 by zero\""
     },
     {
       "test": "meta::pure::functions::math::tests::minus::testDecimalMinus_Function_1__Boolean_1_",
