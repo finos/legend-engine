@@ -1,0 +1,20 @@
+name: m2m-helper-reads-on-unfetched-instances
+title: "M2M helpers read properties on instances that never come from the source, including Pair values"
+description: |
+  A helper reads holder.leaf.c on a parameter that the mapping passes empty,
+  so no Holder or Leaf comes from the source: their Java types still need the
+  getters the helper calls. Another helper looks a code up in a list of
+  pair(...) values and reads first and second: Pair is a platform class with
+  its own Java type, and first and second return type parameters, so these
+  reads must not be added to the plan's type infos.
+modelSources:
+  model:
+    root: m2m-helper-reads-on-unfetched-instances
+    files:
+      - model.pure
+features:
+  - mapping:mapping
+stores: []
+complexity: basic
+tags:
+  - m2m
