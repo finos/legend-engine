@@ -71,13 +71,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "contractlogtable_2".FROM_Z <= DATE\'2024-01-01\' and "contractlogtable_2".THRU_Z > DATE\'2024-01-01\') as "contractlogtable_0" on ("persontable_1".ID = "contractlogtable_0"."PERSONID")';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'First Name', Contract
        Alice, ContractA
        Bob, ContractC
-    #->toString(),
-    $result.values->at(0)->sort([~'First Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -147,13 +147,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "ordertable_2".FROM_Z <= DATE\'2024-01-01\' and "ordertable_2".THRU_Z > DATE\'2024-01-01\') as "ordertable_0" on ("ordertable_0"."CATEGORY" = "sectiontable_0"."ZONE")';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Warehouse, Order
        WarehouseA, OrderA
        WarehouseB, OrderC
-    #->toString(),
-    $result.values->at(0)->sort([~'Warehouse'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -222,13 +222,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "ordertable_1".FROM_Z <= DATE\'2024-01-01\' and "ordertable_1".THRU_Z > DATE\'2024-01-01\'';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Warehouse
        OrderA, WarehouseA
        OrderC, WarehouseB
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -299,14 +299,14 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "shipmenttable_2".FROM_Z <= DATE\'2024-07-01\' and "shipmenttable_2".THRU_Z > DATE\'2024-07-01\') as "shipmenttable_0" on ("producttable_0"."CODE" = "shipmenttable_0"."PREFIX") where "ordertable_1".FROM_Z <= DATE\'2024-03-01\' and "ordertable_1".THRU_Z > DATE\'2024-03-01\'';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Carrier
        OrderA, TDSNull
        OrderB, DHL
        OrderB, UPS
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending(), ~'Carrier'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -366,12 +366,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "ordertable_1".FROM_Z <= DATE\'2024-01-01\' and "ordertable_1".THRU_Z > DATE\'2024-01-01\'';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Audit
        OrderA, Audit1
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -503,13 +503,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "root".FROM_Z <= DATE\'2024-01-01\' and "root".THRU_Z > DATE\'2024-01-01\') as "ordertable_0" on ("ordertable_0".CATEGORY = "sectiontable_0".ZONE)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Warehouse, Order
        WarehouseA, OrderA
        WarehouseB, OrderC
-    #->toString(),
-    $result.values->at(0)->sort([~'Warehouse'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -575,13 +575,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "root".FROM_Z <= DATE\'2024-01-01\' and "root".THRU_Z > DATE\'2024-01-01\'';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Warehouse
        OrderA, WarehouseA
        OrderC, WarehouseB
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -650,14 +650,14 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "root".FROM_Z <= DATE\'2024-03-01\' and "root".THRU_Z > DATE\'2024-03-01\''; 
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Carrier
        OrderA, TDSNull
        OrderB, DHL
        OrderB, UPS
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending(), ~'Carrier'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -715,10 +715,10 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "root".FROM_Z <= DATE\'2024-01-01\' and "root".THRU_Z > DATE\'2024-01-01\'';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        Order, Audit
        OrderA, Audit1
-    #->toString(),
-    $result.values->at(0)->sort([~'Order'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }

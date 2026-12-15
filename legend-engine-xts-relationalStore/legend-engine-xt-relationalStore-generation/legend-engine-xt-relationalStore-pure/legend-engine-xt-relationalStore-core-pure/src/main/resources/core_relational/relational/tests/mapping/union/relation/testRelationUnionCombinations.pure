@@ -229,15 +229,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, firm
         Anand, Firm X
         Scott, Firm X
         Taylor, Firm X
         Wright, Firm X
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testBothSidesUnion_ProjectToManyEmployees():Boolean[1]
@@ -248,7 +248,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         legalName, name
         Firm A, Roberts
@@ -256,8 +256,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Firm X, Scott
         Firm X, Taylor
         Firm X, Wright
-     #->toString(),
-     $result.values->at(0)->sort([~legalName->ascending(), ~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testBothSidesUnion_GroupByFirm():Boolean[1]
@@ -268,13 +268,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         firm, count
         Firm A, 1
         Firm X, 4
-     #->toString(),
-     $result.values->at(0)->sort([~firm->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testBothSidesUnion_FilterOnEmployeesOfFirm():Boolean[1]
@@ -285,12 +285,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         legalName
         Firm X
-     #->toString(),
-     $result.values->at(0)->sort([~legalName->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testBothSidesUnion_MultiHopColleaguesThroughFirm():Boolean[1]
@@ -301,15 +301,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name
         Anand
         Scott
         Taylor
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testSubAggregationsToFirmUnion_FilterAndProject():Boolean[1]
@@ -320,13 +320,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, firm
         Scott, Firm X
         Wright, Firm X
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testRelationAndRelationalFirmUnion_FilterAndProjectThroughFirm():Boolean[1]
@@ -337,12 +337,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, firm
         Roberts, Firm A
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testRelationAndRelationalFirmUnion_ProjectToManyEmployees():Boolean[1]
@@ -353,7 +353,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         legalName, name
         Firm A, Roberts
@@ -361,8 +361,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Firm X, Scott
         Firm X, Taylor
         Firm X, Wright
-     #->toString(),
-     $result.values->at(0)->sort([~legalName->ascending(), ~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testSelfModelJoinAcrossUnion_ProjectCoworkers():Boolean[1]
@@ -373,15 +373,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, coworker
         Taylor, Anand
         Taylor, Scott
         Taylor, Taylor
         Taylor, Wright
-     #->toString(),
-     $result.values->at(0)->sort([~coworker->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testSelfModelJoinAcrossUnion_FilterOnCoworkers():Boolean[1]
@@ -392,12 +392,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name
         Roberts
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 ###Mapping
@@ -503,15 +503,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, firm
         Anand, Firm X
         Scott, Firm X
         Taylor, Firm X
         Wright, Firm X
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedBothSides_ProjectToManyEmployees():Boolean[1]
@@ -522,7 +522,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         legalName, name
         Firm A, Roberts
@@ -530,8 +530,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Firm X, Scott
         Firm X, Taylor
         Firm X, Wright
-     #->toString(),
-     $result.values->at(0)->sort([~legalName->ascending(), ~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedBothSides_GroupByFirm():Boolean[1]
@@ -542,13 +542,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         firm, count
         Firm A, 1
         Firm X, 4
-     #->toString(),
-     $result.values->at(0)->sort([~firm->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedBothSides_FilterOnEmployeesOfFirm():Boolean[1]
@@ -559,12 +559,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         legalName
         Firm X
-     #->toString(),
-     $result.values->at(0)->sort([~legalName->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedBothSides_MultiHopColleaguesThroughFirm():Boolean[1]
@@ -575,15 +575,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name
         Anand
         Scott
         Taylor
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedSelfModelJoinAcrossUnion_FilterOnCoworkers():Boolean[1]
@@ -594,12 +594,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name
         Roberts
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::combinations::testMixedSelfModelJoinAcrossUnion_ProjectCoworkers():Boolean[1]
@@ -610,13 +610,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   meta::pure::functions::relation::assertTdsEquivalent(
      #TDS
         name, coworker
         Taylor, Anand
         Taylor, Scott
         Taylor, Taylor
         Taylor, Wright
-     #->toString(),
-     $result.values->at(0)->sort([~coworker->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
