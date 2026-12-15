@@ -955,7 +955,29 @@ function meta::relational::functions::sqlQueryToString::default::processJoinStri
                   | if(eq($suffix, '\'\''), | $strings->add(0, $prefix), | $strings->add(0, $prefix)->add($suffix)));
     if ($strs->size() == 0, | $strs->at(0), | if ($isGroupByCat,
         |assert($groupByCat->isNotEmpty(), 'The database type \''+$sgc.dbConfig.dbType->id()+'\' is not supported yet!'); $groupByCat->toOne()->eval($strs->at(0), $separator);,
-        |assert($stringCat->isNotEmpty(), 'The database type \''+$sgc.dbConfig.dbType->id()+'\' is not supported yet!'); $stringCat->toOne()->eval($strs, $separator);));
+        |assert($stringCat->isNotEmpty(), 'The database type \''+$sgc.dbConfig.dbType->id()+'\' is not supported yet!');
+         let maxFunctionArguments = $sgc.dbConfig.dbExtension.maxFunctionArguments;
+         if($maxFunctionArguments->isEmpty(),
+            | $stringCat->toOne()->eval($strs, $separator),
+            | concatWithArgumentLimit($strs, $separator, $stringCat, $maxFunctionArguments->toOne(), $sgc));));
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::default::concatWithArgumentLimit(strs:String[*], separator:String[1], stringCat:meta::pure::metamodel::function::Function<{String[*], String[1] -> String[1]}>[0..1], maxFunctionArguments:Integer[1], sgc:SqlGenerationContext[1]):String[1]
+{
+   let stringCount = $strs->size();
+   let isEmptySeparator = $separator == (^meta::relational::metamodel::Literal(value='')->processOperation($sgc));
+   let maxStringsPerCall = if($isEmptySeparator, | $maxFunctionArguments, | (($maxFunctionArguments + 1) / 2)->floor());
+   assert($maxStringsPerCall >= 2, | 'The database type \'' + $sgc.dbConfig.dbType->id() + '\' allows at most ' + $maxFunctionArguments->toString() + ' function arguments, too few to split concat of ' + $stringCount->toString() + ' arguments');
+   if($stringCount <= $maxStringsPerCall,
+      | $stringCat->toOne()->eval($strs, $separator),
+      | let chunkCount = ($stringCount / $maxStringsPerCall)->ceiling();
+        let baseChunkSize = ($stringCount / $chunkCount)->floor();
+        let largerChunkCount = $stringCount - ($chunkCount * $baseChunkSize);
+        let chunkResults = range($chunkCount)->map(i | let start = ($i * $baseChunkSize) + if($i < $largerChunkCount, | $i, | $largerChunkCount);
+                                                      let chunk = $strs->slice($start, $start + $baseChunkSize + if($i < $largerChunkCount, | 1, | 0));
+                                                      if($chunk->size() == 1, | $chunk->toOne(), | $stringCat->toOne()->eval($chunk, $separator)););
+        concatWithArgumentLimit($chunkResults, $separator, $stringCat, $maxFunctionArguments, $sgc);
+   );
 }
 
 function meta::relational::functions::sqlQueryToString::default::convertDateTimeFunctionHasCorrectParams(params:String[*]):Boolean[1]
