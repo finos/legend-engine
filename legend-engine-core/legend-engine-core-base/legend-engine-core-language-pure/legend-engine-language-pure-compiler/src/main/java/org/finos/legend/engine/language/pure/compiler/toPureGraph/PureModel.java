@@ -14,6 +14,8 @@
 
 package org.finos.legend.engine.language.pure.compiler.toPureGraph;
 
+import io.opentracing.Scope;
+import io.opentracing.util.GlobalTracer;
 import org.eclipse.collections.api.RichIterable;
 import org.eclipse.collections.api.block.predicate.Predicate;
 import org.eclipse.collections.api.factory.Lists;
@@ -202,7 +204,7 @@ public class PureModel implements IPureModel
         this.extensions = extensions;
         this.deploymentMode = deploymentMode;
         this.pureModelProcessParameter = pureModelProcessParameter;
-        try
+        try (Scope ignored = GlobalTracer.get().buildSpan("Build Pure Model").startActive(true))
         {
             ConsoleCompiled console = new ConsoleCompiled();
             // Opt-in Pure console: setting -Dlegend.pure.console.enabled=true keeps println(...) output
