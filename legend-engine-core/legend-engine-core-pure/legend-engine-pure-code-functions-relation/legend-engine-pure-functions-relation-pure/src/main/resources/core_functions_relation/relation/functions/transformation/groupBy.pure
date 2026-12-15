@@ -132,15 +132,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newColSorted\n'+
-                  '   0,J\n'+
-                  '   1,BFH\n'+
-                  '   2,AE\n'+
-                  '   3,CG\n'+
-                  '   4,D\n'+
-                  '   5,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newColSorted
+            0,J
+            1,BFH
+            2,AE
+            3,CG
+            4,D
+            5,I
+        #,
+        $resSorted->select(~[grp, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_SingleSingle_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -165,15 +168,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newColSorted\n'+
-                  '   0,J\n'+
-                  '   1,BFH\n'+
-                  '   2,AE\n'+
-                  '   3,CG\n'+
-                  '   4,D\n'+
-                  '   5,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newColSorted
+            0,J
+            1,BFH
+            2,AE
+            3,CG
+            4,D
+            5,I
+        #,
+        $resSorted->select(~[grp, newColSorted])
+    );
 }
 
 
@@ -197,15 +203,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
     
-    assertEquals( '#TDS\n'+
-                  '   grp,newColSorted\n'+
-                  '   0,J\n'+
-                  '   1,BFH\n'+
-                  '   2,AE\n'+
-                  '   3,CG\n'+
-                  '   4,D\n'+
-                  '   5,I\n'+
-                  '#',  $resSorted->sort(~grp->ascending())->select(~[grp, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newColSorted
+            0,J
+            1,BFH
+            2,AE
+            3,CG
+            4,D
+            5,I
+        #,
+        $resSorted->select(~[grp, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_MultipleSingle_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -230,15 +239,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newColSorted\n'+
-                  '   0,J\n'+
-                  '   1,BFH\n'+
-                  '   2,AE\n'+
-                  '   3,CG\n'+
-                  '   4,D\n'+
-                  '   5,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newColSorted
+            0,J
+            1,BFH
+            2,AE
+            3,CG
+            4,D
+            5,I
+        #,
+        $resSorted->select(~[grp, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_SingleMultiple<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -262,15 +274,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,YoCol,newColSorted\n'+
-                  '   0,10,J\n'+
-                  '   1,16,BFH\n'+
-                  '   2,6,AE\n'+
-                  '   3,10,CG\n'+
-                  '   4,4,D\n'+
-                  '   5,9,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, YoCol, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,YoCol,newColSorted
+            0,10,J
+            1,16,BFH
+            2,6,AE
+            3,10,CG
+            4,4,D
+            5,9,I
+        #,
+        $resSorted->select(~[grp, YoCol, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_SingleMultiple_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -295,15 +310,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,YoCol,newColSorted\n'+
-                  '   0,10,J\n'+
-                  '   1,16,BFH\n'+
-                  '   2,6,AE\n'+
-                  '   3,10,CG\n'+
-                  '   4,4,D\n'+
-                  '   5,9,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, YoCol, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,YoCol,newColSorted
+            0,10,J
+            1,16,BFH
+            2,6,AE
+            3,10,CG
+            4,4,D
+            5,9,I
+        #,
+        $resSorted->select(~[grp, YoCol, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_MultipleMultiple<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -327,15 +345,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,YoCol,newColSorted\n'+
-                  '   0,10,J\n'+
-                  '   1,16,BFH\n'+
-                  '   2,6,AE\n'+
-                  '   3,10,CG\n'+
-                  '   4,4,D\n'+
-                  '   5,9,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, YoCol, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,YoCol,newColSorted
+            0,10,J
+            1,16,BFH
+            2,6,AE
+            3,10,CG
+            4,4,D
+            5,9,I
+        #,
+        $resSorted->select(~[grp, YoCol, newColSorted])
+    );
 }
 
 
@@ -361,14 +382,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res =  $f->eval($expr);
     let resSorted = $res->extend(~newColSorted : c | $c.newCol->toOne()->chunk(1)->sort()->joinStrings(''););
 
-    assertEquals( '#TDS\n'+
-                  '   grp,YoCol,newColSorted\n'+
-                  '   0,10,J\n'+
-                  '   1,16,BFH\n'+
-                  '   2,6,AE\n'+
-                  '   3,10,CG\n'+
-                  '   4,4,D\n'+
-                  '   5,9,I\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, YoCol, newColSorted])->toString()
-);
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,YoCol,newColSorted
+            0,10,J
+            1,16,BFH
+            2,6,AE
+            3,10,CG
+            4,4,D
+            5,9,I
+        #,
+        $resSorted->select(~[grp, YoCol, newColSorted])
+    );
 }

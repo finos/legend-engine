@@ -62,13 +62,16 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::test
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   date,dayOfWeek\n'+
-                  '   1985-01-12T06:30:00.000+0000,Saturday\n'+
-                  '   2008-07-17T06:30:00.000+0000,Thursday\n'+
-                  '   2020-03-18T06:30:00.000+0000,Wednesday\n'+
-                  '   2025-09-22T06:30:00.000+0000,Monday\n'+
-                  '#', $res->sort(~date->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            date,dayOfWeek
+            1985-01-12T06:30:00.000+0000,Saturday
+            2008-07-17T06:30:00.000+0000,Thursday
+            2020-03-18T06:30:00.000+0000,Wednesday
+            2025-09-22T06:30:00.000+0000,Monday
+        #,
+        $res
+    );
 }
 
 function meta::pure::functions::date::dayOfWeek(number:Integer[1]):DayOfWeek[1]

@@ -85,7 +85,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
                      B, 22, 0.5
                      B, 26, 1.5
                   #,
-                  $res->cast(@Relation<(grp:String, x:Integer, x_zscore:Float)>)->sort([~grp->ascending(), ~x->ascending()]),
+                  $res->cast(@Relation<(grp:String, x:Integer, x_zscore:Float)>),
                   0
     );
 }
@@ -114,7 +114,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
                      A, 5, 0.0
                      B, 10, 0.0
                   #,
-                  $res->cast(@Relation<(grp:String, x:Integer, x_zscore:Float)>)->sort([~grp->ascending(), ~x->ascending()]),
+                  $res->cast(@Relation<(grp:String, x:Integer, x_zscore:Float)>),
                   0
     );
 }
@@ -146,7 +146,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
                      A, 4.0, 0.7071067811865476
                      A, 5.0, 1.414213562373095
                   #,
-                  $res->cast(@Relation<(grp:String, x:Float, x_zscore:Float)>)->sort([~grp->ascending(), ~x->ascending()]),
+                  $res->cast(@Relation<(grp:String, x:Float, x_zscore:Float)>),
                   0.0001
     );
 }

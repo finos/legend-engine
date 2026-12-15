@@ -183,7 +183,7 @@ function <<PCT.test>> meta::external::scenario::quant::volatility::close::testAn
          AAPL,2026-02-18T00:00:00.000+0000,159.10,0.0018873866,0.0001652287
          AAPL,2026-02-19T00:00:00.000+0000,159.40,0.001883831,0.0001646015
       #,
-      $res->sort([~symbol->ascending(), ~time->ascending()]),
+      $res,
       0.00001
     );
 }

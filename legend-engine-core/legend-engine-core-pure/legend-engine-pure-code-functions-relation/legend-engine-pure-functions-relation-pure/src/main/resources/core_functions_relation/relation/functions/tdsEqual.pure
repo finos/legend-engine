@@ -1,0 +1,49 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::pure::metamodel::relation::*;
+import meta::pure::test::pct::*;
+import meta::pure::functions::relation::*;
+
+'''
+Asserts two relations are equal: the same rows, in the same order, with the same values.
+
+This is the strict comparison. For tests whose subject is ordering: the query ends in a `sort`, or
+in a `sort` followed only by operations that keep row order (`limit`, `drop`, `slice`, `select`,
+`filter`, ...). Anywhere else the order a store returns is not defined, and an ordered comparison
+makes the test depend on it; use `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1]):Boolean[1]`.
+
+Values compare exactly, with no tolerance; numbers compare by value, so `1` matches `1.0`. A test
+whose values are computed rather than exact needs a tolerance, which only the looser
+`assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1], Number[1]):Boolean[1]` accepts.
+
+**Examples**
+```pure
+assertTdsEqual(
+  #TDS
+    id
+    1
+    2
+    3
+  #,
+  $res
+)
+```
+
+**See also** `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1]):Boolean[1]`
+'''
+function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEqual(expected:Relation<Any>[1], actual:Relation<Any>[1]):Boolean[1]
+{
+   $expected->tdsAssertEquivalent($actual, 0, 0, true);
+}

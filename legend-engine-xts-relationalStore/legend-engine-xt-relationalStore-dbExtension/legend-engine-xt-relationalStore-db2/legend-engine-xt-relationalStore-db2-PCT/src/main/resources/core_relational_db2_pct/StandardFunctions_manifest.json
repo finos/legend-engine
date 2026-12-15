@@ -179,7 +179,7 @@
     },
     {
       "test" : "meta::pure::functions::math::tests::corr::testSimpleWindowCorr_Function_1__Boolean_1_",
-      "expectedError" : "\nexpected: '#TDS\\n   id,valA,valB,newCol\\n   1,1,10,1.0\\n   1,2,20,1.0\\n   2,2,40,-1.0\\n   2,4,15,-1.0\\n#'\nactual:   '#TDS\\n   id,valA,valB,newCol\\n   1,1,10,0.9999999999999998\\n   1,2,20,0.9999999999999998\\n   2,2,40,-0.9999999999999999\\n   2,4,15,-0.9999999999999999\\n#'"
+      "expectedError" : "#TDS\n   id:Integer[0..1],valA:Integer[0..1],valB:Integer[0..1],newCol:Float[0..1]\n   1,1,10,1.0\n   1,2,20,1.0\n   2,2,40,-1.0\n   2,4,15,-1.0\n#\n is not equivalent to:\n"
     },
     {
       "test" : "meta::pure::functions::math::tests::covarPopulation::testCovarPopulation_Function_1__Boolean_1_",

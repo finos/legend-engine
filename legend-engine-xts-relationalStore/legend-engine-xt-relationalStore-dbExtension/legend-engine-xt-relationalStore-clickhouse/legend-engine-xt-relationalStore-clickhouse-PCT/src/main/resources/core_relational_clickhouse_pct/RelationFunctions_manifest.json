@@ -26,7 +26,7 @@
     "expectedError" : "Aggregate function with name 'concatWithSeparator' does not exist."
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testExtendWindowFilter_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,grp,name,newCol\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n#'\nactual:   '#TDS\\n   id,grp,name,newCol\\n   10,0,J,10\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n   1,2,A,6\\n   5,2,E,6\\n   3,3,C,10\\n   7,3,G,10\\n   4,4,D,4\\n   9,5,I,9\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],grp:Integer[0..1],name:String[0..1],newCol:Integer[0..1]\n   2,1,B,16\n   6,1,F,16\n   8,1,H,16\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testFilterWithStoredBooleanPropertyAsIfCondition_Function_1__Boolean_1_",
     "expectedError" : "Error while executing: Create Table leSchema.FlagTypeForCompositionTests"
@@ -38,7 +38,7 @@
     "expectedError" : "Error while executing: Create Table leSchema.FirmTypeForCompositionTests"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testGroupByFilterExtendFilter_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   A,2,8,3\\n#'\nactual:   '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   D,1,10,1\\n   A,2,8,3\\n   B,2,8,2\\n#'"
+    "expectedError" : "#TDS\n   grp:String[0..1],rank:Integer[0..1],sumId:Integer[0..1],sumRank:Integer[0..1]\n   A,1,9,3\n   A,2,8,3\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testMultiCoalesceInProject_Function_1__Boolean_1_",
     "expectedError" : "Error while executing: Create Table leSchema.OptionalPersonTypeForCompositionTests"
@@ -128,7 +128,7 @@
     "expectedError" : "Aggregate function with name 'cume_dist' does not exist"
   }, {
     "test" : "meta::pure::functions::relation::tests::equalAll::testEqualAll_EmptyRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::equalTo::testEqualTo_CorrelatedSubQuery_Function_1__Boolean_1_",
     "expectedError" : "from parent scope only supported for constants and CTE"
@@ -197,10 +197,10 @@
     "expectedError" : "Aggregate function with name 'concatWithSeparator' does not exist."
   }, {
     "test" : "meta::pure::functions::relation::tests::extend::testSimpleExtendFloat_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   val,doub,name\\n   1,1.2,2.2\\n   3,2.3,3.3\\n   4,4.2,5.2\\n   5,4.2,5.2\\n   6,4.5,5.5\\n#'\nactual:   '#TDS\\n   val,doub,name\\n   1,1.2,2.200000047683716\\n   3,2.3,3.299999952316284\\n   4,4.2,5.199999809265137\\n   5,4.2,5.199999809265137\\n   6,4.5,5.5\\n#'"
+    "expectedError" : "#TDS\n   val:Integer[0..1],doub:Float[0..1],name:Float[0..1]\n   1,1.2,2.2\n   3,2.3,3.3\n   4,4.2,5.2\n   5,4.2,5.2\n   6,4.5,5.5\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::extend::testSimpleExtendFloat_MultipleExpressions_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   val,doub,name\\n   1,1.2,2.2\\n   3,2.3,3.3\\n   4,4.2,5.2\\n   5,4.2,5.2\\n   6,4.5,5.5\\n#'\nactual:   '#TDS\\n   val,doub,name\\n   1,1.2,2.200000047683716\\n   3,2.3,3.299999952316284\\n   4,4.2,5.199999809265137\\n   5,4.2,5.199999809265137\\n   6,4.5,5.5\\n#'"
+    "expectedError" : "#TDS\n   val:Integer[0..1],doub:Float[0..1],name:Float[0..1]\n   1,1.2,2.2\n   3,2.3,3.3\n   4,4.2,5.2\n   5,4.2,5.2\n   6,4.5,5.5\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::extend::testVariantColumn_Function_1__Boolean_1_",
     "expectedError" : "Error while executing: Create Table leSchema.tb"
@@ -245,16 +245,16 @@
     "expectedError" : "from parent scope only supported for constants and CTE"
   }, {
     "test" : "meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_EmptyRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_OnlyNullsInRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_CorrelatedSubQuery_Function_1__Boolean_1_",
     "expectedError" : "from parent scope only supported for constants and CTE"
   }, {
     "test" : "meta::pure::functions::relation::tests::greaterThanEqualAll::testGreaterThanEqualAll_EmptyRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_MultipleMultiple_Function_1__Boolean_1_",
     "expectedError" : "name is not under aggregate function and not in GROUP BY keys"
@@ -347,10 +347,10 @@
     "expectedError" : "\"[unsupported-api] Lateral operation not supported for Database Type: ClickHouse\""
   }, {
     "test" : "meta::pure::functions::relation::tests::lessThanAll::testLessThanAll_EmptyRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::lessThanEqualAll::testLessThanEqualAll_EmptyRelation_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   productId,price\\n   1,100\\n   2,250\\n#'\nactual:   '#TDS\\n   productId,price\\n\\n#'"
+    "expectedError" : "#TDS\n   productId:Integer[0..1],price:Integer[0..1]\n   1,100\n   2,250\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRangeInterval_CurrentRow_NFollowing_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
     "expectedError" : "\"Window function with range frame using interval is not supported for this database type: ClickHouse\""
@@ -413,16 +413,16 @@
     "expectedError" : "\"Window function with range frame using interval is not supported for this database type: ClickHouse\""
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRange_ExplicitOffsets_WithNullValues_WithSinglePartition_WithOrderByDESC_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,30\\n   200,null,10,30\\n   200,3,30,60\\n   200,3,30,60\\n   200,1,10,20\\n   200,1,10,20\\n   100,null,30,50\\n   100,null,20,50\\n   100,3,30,50\\n   100,2,20,60\\n   100,1,10,30\\n   0,null,30,30\\n   0,1,10,20\\n   0,1,10,20\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,110\\n   200,null,10,110\\n   200,3,30,110\\n   200,3,30,110\\n   200,1,10,110\\n   200,1,10,110\\n   100,null,30,110\\n   100,null,20,110\\n   100,3,30,110\\n   100,2,20,110\\n   100,1,10,110\\n   0,null,30,50\\n   0,1,10,50\\n   0,1,10,50\\n#'"
+    "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,20\n   0,1,10,20\n   0,null,30,30\n   100,1,10,30\n   100,2,20,60\n   100,3,30,50\n   100,null,20,50\n   100,null,30,50\n   200,1,10,20\n   200,1,10,20\n   200,3,30,60\n   200,3,30,60\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRange_ExplicitOffsets_WithNullValues_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   p,o,i,newCol\\n   0,1,10,20\\n   0,1,10,20\\n   0,null,30,30\\n   100,1,10,30\\n   100,2,20,60\\n   100,3,30,50\\n   100,null,20,50\\n   100,null,30,50\\n   200,1,10,20\\n   200,1,10,20\\n   200,3,30,60\\n   200,3,30,60\\n   200,null,10,30\\n   200,null,20,30\\n   300,1,10,30\\n   300,2,20,30\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   0,1,10,50\\n   0,1,10,50\\n   0,null,30,50\\n   100,1,10,30\\n   100,2,20,110\\n   100,3,30,100\\n   100,null,20,100\\n   100,null,30,100\\n   200,1,10,20\\n   200,1,10,20\\n   200,3,30,90\\n   200,3,30,90\\n   200,null,10,90\\n   200,null,20,90\\n   300,1,10,30\\n   300,2,20,30\\n#'"
+    "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,20\n   0,1,10,20\n   0,null,30,30\n   100,1,10,30\n   100,2,20,60\n   100,3,30,50\n   100,null,20,50\n   100,null,30,50\n   200,1,10,20\n   200,1,10,20\n   200,3,30,60\n   200,3,30,60\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRange_NPreceding_UnboundedFollowing_WithNullValues_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   p,o,i,newCol\\n   0,1,10,50\\n   0,1,10,50\\n   0,null,30,30\\n   100,1,10,110\\n   100,2,20,110\\n   100,3,30,100\\n   100,null,20,50\\n   100,null,30,50\\n   200,1,10,110\\n   200,1,10,110\\n   200,3,30,90\\n   200,3,30,90\\n   200,null,10,30\\n   200,null,20,30\\n   300,1,10,30\\n   300,2,20,30\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   0,1,10,50\\n   0,1,10,50\\n   0,null,30,50\\n   100,1,10,110\\n   100,2,20,110\\n   100,3,30,100\\n   100,null,20,100\\n   100,null,30,100\\n   200,1,10,110\\n   200,1,10,110\\n   200,3,30,90\\n   200,3,30,90\\n   200,null,10,90\\n   200,null,20,90\\n   300,1,10,30\\n   300,2,20,30\\n#'"
+    "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,50\n   0,1,10,50\n   0,null,30,30\n   100,1,10,110\n   100,2,20,110\n   100,3,30,100\n   100,null,20,50\n   100,null,30,50\n   200,1,10,110\n   200,1,10,110\n   200,3,30,90\n   200,3,30,90\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRange_UnboundedPreceding_NFollowing_WithNullValues_WithSinglePartition_WithOrderByDESC_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,30\\n   200,null,10,30\\n   200,3,30,90\\n   200,3,30,90\\n   200,1,10,110\\n   200,1,10,110\\n   100,null,30,50\\n   100,null,20,50\\n   100,3,30,100\\n   100,2,20,110\\n   100,1,10,110\\n   0,null,30,30\\n   0,1,10,50\\n   0,1,10,50\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,110\\n   200,null,10,110\\n   200,3,30,110\\n   200,3,30,110\\n   200,1,10,110\\n   200,1,10,110\\n   100,null,30,110\\n   100,null,20,110\\n   100,3,30,110\\n   100,2,20,110\\n   100,1,10,110\\n   0,null,30,50\\n   0,1,10,50\\n   0,1,10,50\\n#'"
+    "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,50\n   0,1,10,50\n   0,null,30,30\n   100,1,10,110\n   100,2,20,110\n   100,3,30,100\n   100,null,20,50\n   100,null,30,50\n   200,1,10,110\n   200,1,10,110\n   200,3,30,90\n   200,3,30,90\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::over::testRange_WithNumbers_CurrentRow_NFollowing_WithoutPartition_WithSingleOrderBy_Function_1__Boolean_1_",
     "expectedError" : "Frame end offset for 'RANGE' frame must be a nonnegative 32-bit integer, '2.1' of type 'Float64' given."
@@ -554,7 +554,7 @@
     "expectedError" : "from parent scope only supported for constants and CTE"
   }, {
     "test" : "meta::pure::functions::relation::tests::exceptAll::testSimpleExceptAll_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   val,str\\n   1,a\\n   2,b\\n#'\nactual:   '#TDS\\n   val,str\\n   2,b\\n#'"
+    "expectedError" : "#TDS\n   val:Integer[0..1],str:String[0..1]\n   1,a\n   2,b\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::generateSeries::testGenerateSeries_Empty_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] generateSeries is not supported for Database Type: ClickHouse\""
@@ -576,5 +576,8 @@
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Unpivot_Pivot_RoundTrip_Function_1__Boolean_1_",
     "expectedError" : "pivot is not supported for ClickHouse"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::reduce::testRange_ExplicitOffsets_WithNullValues_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
+    "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,20\n   0,1,10,20\n   0,null,30,30\n   100,1,10,30\n   100,2,20,60\n   100,3,30,50\n   100,null,20,50\n   100,null,30,50\n   200,1,10,20\n   200,1,10,20\n   200,3,30,60\n   200,3,30,60\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[1]\n   0,1,10,50\n   0,1,10,50\n   0,null,30,50\n   100,1,10,30\n   100,2,20,110\n   100,3,30,100\n   100,null,20,100\n   100,null,30,100\n   200,1,10,20\n   200,1,10,20\n   200,3,30,90\n   200,3,30,90\n   200,null,10,90\n   200,null,20,90\n   300,1,10,30\n   300,2,20,30\n#\nexpected rows not found: [0,1,10,20; 0,1,10,20; 0,null,30,30; 100,2,20,60; 100,3,30,50; 100,null,20,50; 100,null,30,50; 200,3,30,60; 200,3,30,60; 200,null,10,30; 200,null,20,30], unexpected rows: [0,1,10,50; 0,1,10,50; 0,null,30,50; 100,2,20,110; 100,3,30,100; 100,null,20,100; 100,null,30,100; 200,3,30,90; 200,3,30,90; 200,null,10,90; 200,null,20,90]"
   } ]
 }

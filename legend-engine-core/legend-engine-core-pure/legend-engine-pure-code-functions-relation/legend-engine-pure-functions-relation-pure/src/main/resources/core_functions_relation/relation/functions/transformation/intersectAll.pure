@@ -64,10 +64,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::intersectAll::test
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   1,a\n'+
-                  '   3,c\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            1,a
+            3,c
+        #,
+        $res
+    );
 }
