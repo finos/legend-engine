@@ -204,7 +204,7 @@ public class PureModel implements IPureModel
         this.extensions = extensions;
         this.deploymentMode = deploymentMode;
         this.pureModelProcessParameter = pureModelProcessParameter;
-        try (Scope ignored = GlobalTracer.get().buildSpan("Build Pure Model").startActive(true))
+        try (Scope ignore = GlobalTracer.get().buildSpan("Build Pure Model").startActive(true))
         {
             ConsoleCompiled console = new ConsoleCompiled();
             // Opt-in Pure console: setting -Dlegend.pure.console.enabled=true keeps println(...) output
