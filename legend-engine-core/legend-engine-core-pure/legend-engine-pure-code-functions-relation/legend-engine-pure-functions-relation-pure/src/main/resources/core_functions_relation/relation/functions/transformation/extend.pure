@@ -140,14 +140,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name\n'+
-                  '   1,a,a1\n'+
-                  '   3,ewe,ewe3\n'+
-                  '   4,qw,qw4\n'+
-                  '   5,wwe,wwe5\n'+
-                  '   6,weq,weq6\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name
+            1,a,a1
+            3,ewe,ewe3
+            4,qw,qw4
+            5,wwe,wwe5
+            6,weq,weq6
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleExtendStr_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -166,14 +169,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name\n'+
-                  '   1,a,a1\n'+
-                  '   3,ewe,ewe3\n'+
-                  '   4,qw,qw4\n'+
-                  '   5,wwe,wwe5\n'+
-                  '   6,weq,weq6\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name
+            1,a,a1
+            3,ewe,ewe3
+            4,qw,qw4
+            5,wwe,wwe5
+            6,weq,weq6
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleExtendInt<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -191,14 +197,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name\n'+
-                  '   1,a,2\n'+
-                  '   3,ewe,4\n'+
-                  '   4,qw,5\n'+
-                  '   5,wwe,6\n'+
-                  '   6,weq,7\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name
+            1,a,2
+            3,ewe,4
+            4,qw,5
+            5,wwe,6
+            6,weq,7
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleExtendInt_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -217,14 +226,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name\n'+
-                  '   1,a,2\n'+
-                  '   3,ewe,4\n'+
-                  '   4,qw,5\n'+
-                  '   5,wwe,6\n'+
-                  '   6,weq,7\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name
+            1,a,2
+            3,ewe,4
+            4,qw,5
+            5,wwe,6
+            6,weq,7
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleExtendFloat<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -242,14 +254,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,doub,name\n'+
-                  '   1,1.2,2.2\n'+
-                  '   3,2.3,3.3\n'+
-                  '   4,4.2,5.2\n'+
-                  '   5,4.2,5.2\n'+
-                  '   6,4.5,5.5\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,doub,name
+            1,1.2,2.2
+            3,2.3,3.3
+            4,4.2,5.2
+            5,4.2,5.2
+            6,4.5,5.5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleExtendFloat_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -268,14 +283,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,doub,name\n'+
-                  '   1,1.2,2.2\n'+
-                  '   3,2.3,3.3\n'+
-                  '   4,4.2,5.2\n'+
-                  '   5,4.2,5.2\n'+
-                  '   6,4.5,5.5\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,doub,name
+            1,1.2,2.2
+            3,2.3,3.3
+            4,4.2,5.2
+            5,4.2,5.2
+            6,4.5,5.5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -293,14 +311,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name,other\n'+
-                  '   1,a,2,a_ext\n'+
-                  '   3,ewe,4,ewe_ext\n'+
-                  '   4,qw,5,qw_ext\n'+
-                  '   5,wwe,6,wwe_ext\n'+
-                  '   6,weq,7,weq_ext\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name,other
+            1,a,2,a_ext
+            3,ewe,4,ewe_ext
+            4,qw,5,qw_ext
+            5,wwe,6,wwe_ext
+            6,weq,7,weq_ext
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimpleMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -319,14 +340,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,name,other\n'+
-                  '   1,a,2,a_ext\n'+
-                  '   3,ewe,4,ewe_ext\n'+
-                  '   4,qw,5,qw_ext\n'+
-                  '   5,wwe,6,wwe_ext\n'+
-                  '   6,weq,7,weq_ext\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,name,other
+            1,a,2,a_ext
+            3,ewe,4,ewe_ext
+            4,qw,5,qw_ext
+            5,wwe,6,wwe_ext
+            6,weq,7,weq_ext
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -349,19 +373,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   1,2,A,55\n'+
-                  '   2,1,B,55\n'+
-                  '   3,3,C,55\n'+
-                  '   4,4,D,55\n'+
-                  '   5,2,E,55\n'+
-                  '   6,1,F,55\n'+
-                  '   7,3,G,55\n'+
-                  '   8,1,H,55\n'+
-                  '   9,5,I,55\n'+
-                  '   10,0,J,55\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            1,2,A,55
+            2,1,B,55
+            3,3,C,55
+            4,4,D,55
+            5,2,E,55
+            6,1,F,55
+            7,3,G,55
+            8,1,H,55
+            9,5,I,55
+            10,0,J,55
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindow_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -385,19 +412,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   1,2,A,55\n'+
-                  '   2,1,B,55\n'+
-                  '   3,3,C,55\n'+
-                  '   4,4,D,55\n'+
-                  '   5,2,E,55\n'+
-                  '   6,1,F,55\n'+
-                  '   7,3,G,55\n'+
-                  '   8,1,H,55\n'+
-                  '   9,5,I,55\n'+
-                  '   10,0,J,55\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            1,2,A,55
+            2,1,B,55
+            3,3,C,55
+            4,4,D,55
+            5,2,E,55
+            6,1,F,55
+            7,3,G,55
+            8,1,H,55
+            9,5,I,55
+            10,0,J,55
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindowMultipleColums<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -420,19 +450,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   1,2,A,55,22\n'+
-                  '   2,1,B,55,22\n'+
-                  '   3,3,C,55,22\n'+
-                  '   4,4,D,55,22\n'+
-                  '   5,2,E,55,22\n'+
-                  '   6,1,F,55,22\n'+
-                  '   7,3,G,55,22\n'+
-                  '   8,1,H,55,22\n'+
-                  '   9,5,I,55,22\n'+
-                  '   10,0,J,55,22\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            1,2,A,55,22
+            2,1,B,55,22
+            3,3,C,55,22
+            4,4,D,55,22
+            5,2,E,55,22
+            6,1,F,55,22
+            7,3,G,55,22
+            8,1,H,55,22
+            9,5,I,55,22
+            10,0,J,55,22
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindowMultipleColums_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -456,19 +489,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   1,2,A,55,22\n'+
-                  '   2,1,B,55,22\n'+
-                  '   3,3,C,55,22\n'+
-                  '   4,4,D,55,22\n'+
-                  '   5,2,E,55,22\n'+
-                  '   6,1,F,55,22\n'+
-                  '   7,3,G,55,22\n'+
-                  '   8,1,H,55,22\n'+
-                  '   9,5,I,55,22\n'+
-                  '   10,0,J,55,22\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            1,2,A,55,22
+            2,1,B,55,22
+            3,3,C,55,22
+            4,4,D,55,22
+            5,2,E,55,22
+            6,1,F,55,22
+            7,3,G,55,22
+            8,1,H,55,22
+            9,5,I,55,22
+            10,0,J,55,22
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -492,19 +528,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n'+
-                  '   1,2,A,6\n'+
-                  '   5,2,E,6\n'+
-                  '   3,3,C,10\n'+
-                  '   7,3,G,10\n'+
-                  '   4,4,D,4\n'+
-                  '   9,5,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            2,1,B,16
+            6,1,F,16
+            8,1,H,16
+            1,2,A,6
+            5,2,E,6
+            3,3,C,10
+            7,3,G,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -528,19 +567,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
     let res =  $f->eval($expr);
 
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,10,0\n'+
-                  '   2,1,B,16,3\n'+
-                  '   6,1,F,16,3\n'+
-                  '   8,1,H,16,3\n'+
-                  '   1,2,A,6,4\n'+
-                  '   5,2,E,6,4\n'+
-                  '   3,3,C,10,6\n'+
-                  '   7,3,G,10,6\n'+
-                  '   4,4,D,4,4\n'+
-                  '   9,5,I,9,5\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,10,0
+            2,1,B,16,3
+            6,1,F,16,3
+            8,1,H,16,3
+            1,2,A,6,4
+            5,2,E,6,4
+            3,3,C,10,6
+            7,3,G,10,6
+            4,4,D,4,4
+            9,5,I,9,5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionWindowMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -565,19 +607,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
     let res =  $f->eval($expr);
 
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,10,0\n'+
-                  '   2,1,B,16,3\n'+
-                  '   6,1,F,16,3\n'+
-                  '   8,1,H,16,3\n'+
-                  '   1,2,A,6,4\n'+
-                  '   5,2,E,6,4\n'+
-                  '   3,3,C,10,6\n'+
-                  '   7,3,G,10,6\n'+
-                  '   4,4,D,4,4\n'+
-                  '   9,5,I,9,5\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,10,0
+            2,1,B,16,3
+            6,1,F,16,3
+            8,1,H,16,3
+            1,2,A,6,4
+            5,2,E,6,4
+            3,3,C,10,6
+            7,3,G,10,6
+            4,4,D,4,4
+            9,5,I,9,5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithOrderWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -601,19 +646,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   9,5,I,19\n'+
-                  '   8,1,H,27\n'+
-                  '   7,3,G,34\n'+
-                  '   6,1,F,40\n'+
-                  '   5,2,E,45\n'+
-                  '   4,4,D,49\n'+
-                  '   3,3,C,52\n'+
-                  '   2,1,B,54\n'+
-                  '   1,2,A,55\n'+
-                  '#', $res->sort(~id->descending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            9,5,I,19
+            8,1,H,27
+            7,3,G,34
+            6,1,F,40
+            5,2,E,45
+            4,4,D,49
+            3,3,C,52
+            2,1,B,54
+            1,2,A,55
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithOrderWindow_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -638,19 +686,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   9,5,I,19\n'+
-                  '   8,1,H,27\n'+
-                  '   7,3,G,34\n'+
-                  '   6,1,F,40\n'+
-                  '   5,2,E,45\n'+
-                  '   4,4,D,49\n'+
-                  '   3,3,C,52\n'+
-                  '   2,1,B,54\n'+
-                  '   1,2,A,55\n'+
-                  '#', $res->sort(~id->descending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            9,5,I,19
+            8,1,H,27
+            7,3,G,34
+            6,1,F,40
+            5,2,E,45
+            4,4,D,49
+            3,3,C,52
+            2,1,B,54
+            1,2,A,55
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithNullableOrderEmptyLast<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -667,13 +718,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,value,runningTotal\n'+
-                 '   1,10,10\n'+
-                 '   2,20,30\n'+
-                 '   3,30,60\n'+
-                 '   null,40,100\n'+
-                 '#', $res->sort(~id->ascending()->emptyLast())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,value,runningTotal
+            1,10,10
+            2,20,30
+            3,30,60
+            null,40,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithNullableOrderEmptyFirst<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -690,13 +744,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,value,runningTotal\n'+
-                 '   null,40,40\n'+
-                 '   1,10,50\n'+
-                 '   2,20,70\n'+
-                 '   3,30,100\n'+
-                 '#', $res->sort(~id->ascending()->emptyFirst())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,value,runningTotal
+            null,40,40
+            1,10,50
+            2,20,70
+            3,30,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndOrderWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -720,19 +777,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,J\n'+
-                  '   8,1,H,H\n'+
-                  '   6,1,F,HF\n'+
-                  '   2,1,B,HFB\n'+
-                  '   5,2,E,E\n'+
-                  '   1,2,A,EA\n'+
-                  '   7,3,G,G\n'+
-                  '   3,3,C,GC\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,J
+            8,1,H,H
+            6,1,F,HF
+            2,1,B,HFB
+            5,2,E,E
+            1,2,A,EA
+            7,3,G,G
+            3,3,C,GC
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndOrderWindow_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -757,19 +817,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,J\n'+
-                  '   8,1,H,H\n'+
-                  '   6,1,F,HF\n'+
-                  '   2,1,B,HFB\n'+
-                  '   5,2,E,E\n'+
-                  '   1,2,A,EA\n'+
-                  '   7,3,G,G\n'+
-                  '   3,3,C,GC\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,J
+            8,1,H,H
+            6,1,F,HF
+            2,1,B,HFB
+            5,2,E,E
+            1,2,A,EA
+            7,3,G,G
+            3,3,C,GC
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggIntegerWithPartitionAndOrderWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -792,19 +855,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   8,1,H,8\n'+
-                  '   6,1,F,14\n'+
-                  '   2,1,B,16\n'+
-                  '   5,2,E,5\n'+
-                  '   1,2,A,6\n'+
-                  '   7,3,G,7\n'+
-                  '   3,3,C,10\n'+
-                  '   4,4,D,4\n'+
-                  '   9,5,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            8,1,H,8
+            6,1,F,14
+            2,1,B,16
+            5,2,E,5
+            1,2,A,6
+            7,3,G,7
+            3,3,C,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggIntegerWithPartitionAndOrderWindow_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -828,19 +894,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   8,1,H,8\n'+
-                  '   6,1,F,14\n'+
-                  '   2,1,B,16\n'+
-                  '   5,2,E,5\n'+
-                  '   1,2,A,6\n'+
-                  '   7,3,G,7\n'+
-                  '   3,3,C,10\n'+
-                  '   4,4,D,4\n'+
-                  '   9,5,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            8,1,H,8
+            6,1,F,14
+            2,1,B,16
+            5,2,E,5
+            1,2,A,6
+            7,3,G,7
+            3,3,C,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionAndOrderWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -864,19 +933,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,J,10\n'+
-                  '   8,1,H,H,8\n'+
-                  '   6,1,F,HF,14\n'+
-                  '   2,1,B,HFB,16\n'+
-                  '   5,2,E,E,5\n'+
-                  '   1,2,A,EA,6\n'+
-                  '   7,3,G,G,7\n'+
-                  '   3,3,C,GC,10\n'+
-                  '   4,4,D,D,4\n'+
-                  '   9,5,I,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,J,10
+            8,1,H,H,8
+            6,1,F,HF,14
+            2,1,B,HFB,16
+            5,2,E,E,5
+            1,2,A,EA,6
+            7,3,G,G,7
+            3,3,C,GC,10
+            4,4,D,D,4
+            9,5,I,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionAndOrderWindowMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -902,19 +974,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,J,10\n'+
-                  '   8,1,H,H,8\n'+
-                  '   6,1,F,HF,14\n'+
-                  '   2,1,B,HFB,16\n'+
-                  '   5,2,E,E,5\n'+
-                  '   1,2,A,EA,6\n'+
-                  '   7,3,G,G,7\n'+
-                  '   3,3,C,GC,10\n'+
-                  '   4,4,D,D,4\n'+
-                  '   9,5,I,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,J,10
+            8,1,H,H,8
+            6,1,F,HF,14
+            2,1,B,HFB,16
+            5,2,E,E,5
+            1,2,A,EA,6
+            7,3,G,G,7
+            3,3,C,GC,10
+            4,4,D,D,4
+            9,5,I,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithPartitionAndMultipleOrderWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -937,19 +1012,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,height,newCol,other\n'+
-                  '   7,3,A,13,4,A\n'+
-                  '   4,3,B,11,3,A\n'+
-                  '   3,3,C,12,null,A\n'+
-                  '   1,2,A,11,5,A\n'+
-                  '   5,2,B,13,10,A\n'+
-                  '   10,2,D,11,null,A\n'+
-                  '   2,1,B,12,8,B\n'+
-                  '   8,1,B,14,9,B\n'+
-                  '   9,1,C,11,6,B\n'+
-                  '   6,1,C,12,null,B\n'+
-                  '#', $res->sort([~grp->descending(), ~name->ascending(), ~height->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,height,newCol,other
+            7,3,A,13,4,A
+            4,3,B,11,3,A
+            3,3,C,12,null,A
+            1,2,A,11,5,A
+            5,2,B,13,10,A
+            10,2,D,11,null,A
+            2,1,B,12,8,B
+            8,1,B,14,9,B
+            9,1,C,11,6,B
+            6,1,C,12,null,B
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithPartitionAndMultipleOrderWindowMultipleColumnsWithFilter<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -973,17 +1051,20 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,height,newCol,other\n'+
-                  '   7,3,A,13,4,A\n'+
-                  '   4,3,B,11,3,A\n'+
-                  '   3,3,C,12,null,A\n'+
-                  '   1,2,A,11,5,A\n'+
-                  '   5,2,B,13,null,A\n'+
-                  '   2,1,B,12,8,B\n'+
-                  '   8,1,B,14,6,B\n'+
-                  '   6,1,C,12,null,B\n'+
-                  '#', $res->sort([~grp->descending(), ~name->ascending(), ~height->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,height,newCol,other
+            7,3,A,13,4,A
+            4,3,B,11,3,A
+            3,3,C,12,null,A
+            1,2,A,11,5,A
+            5,2,B,13,null,A
+            2,1,B,12,8,B
+            8,1,B,14,6,B
+            6,1,C,12,null,B
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithPartitionAndOrderWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1007,19 +1088,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,null,J\n'+
-                  '   8,1,H,6,H\n'+
-                  '   6,1,F,2,H\n'+
-                  '   2,1,B,null,H\n'+
-                  '   5,2,E,1,E\n'+
-                  '   1,2,A,null,E\n'+
-                  '   7,3,G,3,G\n'+
-                  '   3,3,C,null,G\n'+
-                  '   4,4,D,null,D\n'+
-                  '   9,5,I,null,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,null,J
+            8,1,H,6,H
+            6,1,F,2,H
+            2,1,B,null,H
+            5,2,E,1,E
+            1,2,A,null,E
+            7,3,G,3,G
+            3,3,C,null,G
+            4,4,D,null,D
+            9,5,I,null,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithPartitionAndOrderWindowMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1045,19 +1129,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,null,J\n'+
-                  '   8,1,H,6,H\n'+
-                  '   6,1,F,2,H\n'+
-                  '   2,1,B,null,H\n'+
-                  '   5,2,E,1,E\n'+
-                  '   1,2,A,null,E\n'+
-                  '   7,3,G,3,G\n'+
-                  '   3,3,C,null,G\n'+
-                  '   4,4,D,null,D\n'+
-                  '   9,5,I,null,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,null,J
+            8,1,H,6,H
+            6,1,F,2,H
+            2,1,B,null,H
+            5,2,E,1,E
+            1,2,A,null,E
+            7,3,G,3,G
+            3,3,C,null,G
+            4,4,D,null,D
+            9,5,I,null,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindowChainedWithSimple<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1081,19 +1168,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   1,2,A,55,55\n'+
-                  '   2,1,B,55,27\n'+
-                  '   3,3,C,55,18\n'+
-                  '   4,4,D,55,13\n'+
-                  '   5,2,E,55,11\n'+
-                  '   6,1,F,55,9\n'+
-                  '   7,3,G,55,7\n'+
-                  '   8,1,H,55,6\n'+
-                  '   9,5,I,55,6\n'+
-                  '   10,0,J,55,5\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            1,2,A,55,55
+            2,1,B,55,27
+            3,3,C,55,18
+            4,4,D,55,13
+            5,2,E,55,11
+            6,1,F,55,9
+            7,3,G,55,7
+            8,1,H,55,6
+            9,5,I,55,6
+            10,0,J,55,5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAggNoWindowChainedWithSimple_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1118,19 +1208,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::extend::testOLAPAg
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   1,2,A,55,55\n'+
-                  '   2,1,B,55,27\n'+
-                  '   3,3,C,55,18\n'+
-                  '   4,4,D,55,13\n'+
-                  '   5,2,E,55,11\n'+
-                  '   6,1,F,55,9\n'+
-                  '   7,3,G,55,7\n'+
-                  '   8,1,H,55,6\n'+
-                  '   9,5,I,55,6\n'+
-                  '   10,0,J,55,5\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            1,2,A,55,55
+            2,1,B,55,27
+            3,3,C,55,18
+            4,4,D,55,13
+            5,2,E,55,11
+            6,1,F,55,9
+            7,3,G,55,7
+            8,1,H,55,6
+            9,5,I,55,6
+            10,0,J,55,5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithMultiplePartitionsAndOrderWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1154,19 +1247,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,grp2,name,newCol,other\n'+
-                  '   10,0,0,J,null,J\n'+
-                  '   8,1,1,H,2,H\n'+
-                  '   2,1,1,B,null,H\n'+
-                  '   6,1,2,F,null,F\n'+
-                  '   5,2,2,E,1,E\n'+
-                  '   1,2,2,A,null,E\n'+
-                  '   7,3,3,G,3,G\n'+
-                  '   3,3,3,C,null,G\n'+
-                  '   4,4,4,D,null,D\n'+
-                  '   9,5,5,I,null,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~grp2->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,grp2,name,newCol,other
+            10,0,0,J,null,J
+            8,1,1,H,2,H
+            2,1,1,B,null,H
+            6,1,2,F,null,F
+            5,2,2,E,1,E
+            1,2,2,A,null,E
+            7,3,3,G,3,G
+            3,3,3,C,null,G
+            4,4,4,D,null,D
+            9,5,5,I,null,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPWithMultiplePartitionsAndOrderWindowMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1192,19 +1288,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,grp2,name,newCol,other\n'+
-                  '   10,0,0,J,null,J\n'+
-                  '   8,1,1,H,2,H\n'+
-                  '   2,1,1,B,null,H\n'+
-                  '   6,1,2,F,null,F\n'+
-                  '   5,2,2,E,1,E\n'+
-                  '   1,2,2,A,null,E\n'+
-                  '   7,3,3,G,3,G\n'+
-                  '   3,3,3,C,null,G\n'+
-                  '   4,4,4,D,null,D\n'+
-                  '   9,5,5,I,null,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~grp2->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,grp2,name,newCol,other
+            10,0,0,J,null,J
+            8,1,1,H,2,H
+            2,1,1,B,null,H
+            6,1,2,F,null,F
+            5,2,2,E,1,E
+            1,2,2,A,null,E
+            7,3,3,G,3,G
+            3,3,3,C,null,G
+            4,4,4,D,null,D
+            9,5,5,I,null,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndUnboundedWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1227,19 +1326,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr)->extend(~newColSorted:r|$r.newCol->toOne()->chunk(1)->sort()->joinStrings(''));
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newColSorted\n'+
-                  '   10,0,J,J\n'+
-                  '   2,1,B,BFH\n'+
-                  '   6,1,F,BFH\n'+
-                  '   8,1,H,BFH\n'+
-                  '   1,2,A,AE\n'+
-                  '   5,2,E,AE\n'+
-                  '   3,3,C,CG\n'+
-                  '   7,3,G,CG\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->select(~[id, grp, name, newColSorted])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newColSorted
+            10,0,J,J
+            2,1,B,BFH
+            6,1,F,BFH
+            8,1,H,BFH
+            1,2,A,AE
+            5,2,E,AE
+            3,3,C,CG
+            7,3,G,CG
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res->select(~[id, grp, name, newColSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndOrderUnboundedWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1262,19 +1364,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,J\n'+
-                  '   8,1,H,HFB\n'+
-                  '   6,1,F,HFB\n'+
-                  '   2,1,B,HFB\n'+
-                  '   5,2,E,EA\n'+
-                  '   1,2,A,EA\n'+
-                  '   7,3,G,GC\n'+
-                  '   3,3,C,GC\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,J
+            8,1,H,HFB
+            6,1,F,HFB
+            2,1,B,HFB
+            5,2,E,EA
+            1,2,A,EA
+            7,3,G,GC
+            3,3,C,GC
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndOrderASCUnboundedWindow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1297,19 +1402,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,J\n'+
-                  '   2,1,B,BFH\n'+
-                  '   6,1,F,BFH\n'+
-                  '   8,1,H,BFH\n'+
-                  '   1,2,A,AE\n'+
-                  '   5,2,E,AE\n'+
-                  '   3,3,C,CG\n'+
-                  '   7,3,G,CG\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,J
+            2,1,B,BFH
+            6,1,F,BFH
+            8,1,H,BFH
+            1,2,A,AE
+            5,2,E,AE
+            3,3,C,CG
+            7,3,G,CG
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggStringWithPartitionAndOrderUnboundedWindow_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1333,19 +1441,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,J\n'+
-                  '   8,1,H,HFB\n'+
-                  '   6,1,F,HFB\n'+
-                  '   2,1,B,HFB\n'+
-                  '   5,2,E,EA\n'+
-                  '   1,2,A,EA\n'+
-                  '   7,3,G,GC\n'+
-                  '   3,3,C,GC\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,J
+            8,1,H,HFB
+            6,1,F,HFB
+            2,1,B,HFB
+            5,2,E,EA
+            1,2,A,EA
+            7,3,G,GC
+            3,3,C,GC
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionAndOrderUnboundedWindowMultipleColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1368,19 +1479,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,J,10\n'+
-                  '   8,1,H,HFB,16\n'+
-                  '   6,1,F,HFB,16\n'+
-                  '   2,1,B,HFB,16\n'+
-                  '   5,2,E,EA,6\n'+
-                  '   1,2,A,EA,6\n'+
-                  '   7,3,G,GC,10\n'+
-                  '   3,3,C,GC,10\n'+
-                  '   4,4,D,D,4\n'+
-                  '   9,5,I,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,J,10
+            8,1,H,HFB,16
+            6,1,F,HFB,16
+            2,1,B,HFB,16
+            5,2,E,EA,6
+            1,2,A,EA,6
+            7,3,G,GC,10
+            3,3,C,GC,10
+            4,4,D,D,4
+            9,5,I,I,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::extend::testOLAPAggWithPartitionAndOrderUnboundedWindowMultipleColumns_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1406,19 +1520,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol,other\n'+
-                  '   10,0,J,J,10\n'+
-                  '   8,1,H,HFB,16\n'+
-                  '   6,1,F,HFB,16\n'+
-                  '   2,1,B,HFB,16\n'+
-                  '   5,2,E,EA,6\n'+
-                  '   1,2,A,EA,6\n'+
-                  '   7,3,G,GC,10\n'+
-                  '   3,3,C,GC,10\n'+
-                  '   4,4,D,D,4\n'+
-                  '   9,5,I,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol,other
+            10,0,J,J,10
+            8,1,H,HFB,16
+            6,1,F,HFB,16
+            2,1,B,HFB,16
+            5,2,E,EA,6
+            1,2,A,EA,6
+            7,3,G,GC,10
+            3,3,C,GC,10
+            4,4,D,D,4
+            9,5,I,I,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -1444,14 +1561,17 @@ meta::pure::functions::relation::tests::extend::testVariantColumn<T|m>(f:Functio
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,passthru\n'+
-                '   1,\'[1,2,3]\',\'[1,2,3]\'\n'+
-                '   2,\'[4,5,6]\',\'[4,5,6]\'\n'+
-                '   3,\'[7,8,9]\',\'[7,8,9]\'\n'+
-                '   4,\'[10,11,12]\',\'[10,11,12]\'\n'+
-                '   5,\'[13,14,15]\',\'[13,14,15]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,passthru:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','[1,2,3]'
+           2,'[4,5,6]','[4,5,6]'
+           3,'[7,8,9]','[7,8,9]'
+           4,'[10,11,12]','[10,11,12]'
+           5,'[13,14,15]','[13,14,15]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1478,14 +1598,17 @@ meta::pure::functions::relation::tests::extend::testVariantColumn_indexExtractio
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,atCol0,atCol1\n'+
-                '   1,\'[1,2,3]\',\'1\',\'2\'\n'+
-                '   2,\'[4,5,6]\',\'4\',\'5\'\n'+
-                '   3,\'[7,8,9]\',\'7\',\'8\'\n'+
-                '   4,\'[10,11,12]\',\'10\',\'11\'\n'+
-                '   5,\'[13,14,15]\',\'13\',\'14\'\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,atCol0:meta::pure::metamodel::variant::Variant,atCol1:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','1','2'
+           2,'[4,5,6]','4','5'
+           3,'[7,8,9]','7','8'
+           4,'[10,11,12]','10','11'
+           5,'[13,14,15]','13','14'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1517,12 +1640,15 @@ meta::pure::functions::relation::tests::extend::testVariantColumn_keyExtraction<
    // The payload is not what this test asserts, and echoing it would pin the key order of a
    // json object. A store that keeps a canonical form (Postgres jsonb) cannot preserve it,
    // and key order is not part of the variant contract, so the column is projected away.
-   assertEquals('#TDS\n'+
-                '   id,booleanKey,integerKey,stringKey\n'+
-                '   1,\'true\',\'1\',\'"hello"\'\n'+
-                '   2,\'false\',\'2\',\'"world"\'\n'+
-                '   3,\'true\',\'3\',\'"world"\'\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,booleanKey:meta::pure::metamodel::variant::Variant,integerKey:meta::pure::metamodel::variant::Variant,stringKey:meta::pure::metamodel::variant::Variant
+           1,'true','1','"hello"'
+           2,'false','2','"world"'
+           3,'true','3','"world"'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1548,14 +1674,17 @@ meta::pure::functions::relation::tests::extend::testVariantColumn_filter<T|m>(f:
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,divBy2\n'+
-                '   1,\'[1,2,3]\',\'[2]\'\n'+
-                '   2,\'[4,5,6]\',\'[4,6]\'\n'+
-                '   3,\'[7,8,9]\',\'[8]\'\n'+
-                '   4,\'[10,11,12]\',\'[10,12]\'\n'+
-                '   5,\'[13,14,15]\',\'[14]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,divBy2:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','[2]'
+           2,'[4,5,6]','[4,6]'
+           3,'[7,8,9]','[8]'
+           4,'[10,11,12]','[10,12]'
+           5,'[13,14,15]','[14]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1580,14 +1709,17 @@ meta::pure::functions::relation::tests::extend::testVariantColumn_map<T|m>(f:Fun
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,payloadMod\n'+
-                '   1,\'[1,2,3]\',\'[1,0,1]\'\n'+
-                '   2,\'[4,5,6]\',\'[0,1,0]\'\n'+
-                '   3,\'[7,8,9]\',\'[1,0,1]\'\n'+
-                '   4,\'[10,11,12]\',\'[0,1,0]\'\n'+
-                '   5,\'[13,14,15]\',\'[1,0,1]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,payloadMod:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','[1,0,1]'
+           2,'[4,5,6]','[0,1,0]'
+           3,'[7,8,9]','[1,0,1]'
+           4,'[10,11,12]','[0,1,0]'
+           5,'[13,14,15]','[1,0,1]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1613,12 +1745,15 @@ meta::pure::functions::relation::tests::extend::testVariantColumn_fold<T|m>(f:Fu
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,payloadFoldMult\n'+
-                '   1,\'[1,2,3]\',6\n'+
-                '   2,\'[4,5,6]\',120\n'+
-                '   3,\'[7,8,9]\',504\n'+
-                '   4,\'[10,11,12]\',1320\n'+
-                '   5,\'[13,14,15]\',2730\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,payloadFoldMult
+           1,'[1,2,3]',6
+           2,'[4,5,6]',120
+           3,'[7,8,9]',504
+           4,'[10,11,12]',1320
+           5,'[13,14,15]',2730
+       #,
+       $res
+   );
 }

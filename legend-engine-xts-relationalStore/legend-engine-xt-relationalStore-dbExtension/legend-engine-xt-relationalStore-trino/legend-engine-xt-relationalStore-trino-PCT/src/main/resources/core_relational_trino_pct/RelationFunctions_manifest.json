@@ -26,10 +26,10 @@
     "expectedError" : "Error while executing: insert into leSchema"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testExtendWindowFilter_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,grp,name,newCol\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n#'\nactual:   '#TDS\\n   id,grp,name,newCol\\n   10,0,J,10\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n   1,2,A,6\\n   5,2,E,6\\n   3,3,C,10\\n   7,3,G,10\\n   4,4,D,4\\n   9,5,I,9\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],grp:Integer[0..1],name:String[0..1],newCol:Integer[0..1]\n   2,1,B,16\n   6,1,F,16\n   8,1,H,16\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testGroupByFilterExtendFilter_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   A,2,8,3\\n#'\nactual:   '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   D,1,10,1\\n   A,2,8,3\\n   B,2,8,2\\n#'"
+    "expectedError" : "#TDS\n   grp:String[0..1],rank:Integer[0..1],sumId:Integer[0..1],sumRank:Integer[0..1]\n   A,1,9,3\n   A,2,8,3\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testNestedJoinArithmeticComparisonExpression_Function_1__Boolean_1_",
     "expectedError" : "Error while executing: Create Table leSchema"
@@ -38,10 +38,10 @@
     "expectedError" : "Error while executing: insert into leSchema"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testStaticPivot_AfterConcatenate_Function_1__Boolean_1_",
-    "expectedError" : "Column ''a__|__newcol'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testStaticPivot_AfterExtendConcatenate_Function_1__Boolean_1_",
-    "expectedError" : "Column ''a__|__newval'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::testVariantArrayColumn_joinStrings_Function_1__Boolean_1_",
     "expectedError" : "\"[unsupported-api] The function 'array_to_string' (state: [Select, false]) is not supported yet\""
@@ -89,22 +89,22 @@
     "expectedError" : "SEMISTRUCTURED"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Extend_Filter_Select_ComplexGroupBy_Pivot_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (bigint, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Extend_Filter_Select_GroupBy_Pivot_Extend_Sort_Limit_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Extend_Filter_Select_Pivot_GroupBy_Extend_Sort_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Pivot_Filter_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Project_Filter_Before_Static_Pivot_Function_1__Boolean_1_",
-    "expectedError" : "Column ''2000__|__newcol'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Static_Pivot_Filter_Function_1__Boolean_1_",
-    "expectedError" : "Column ''2000__|__newcol'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::equalTo::testEqualTo_MoreThanOneRow_Function_1__Boolean_1_",
     "expectedError" : "Scalar sub-query has returned multiple rows"
@@ -353,25 +353,25 @@
     "expectedError" : "Window function with range frame using interval is not supported for this database type: Trino"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testPivot_SingleMultiple_Dynamic_Aggregation_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(3)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testPivot_SingleMultiple_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(3)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testPivot_SingleMultiple_MultipleExpressions_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(3)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testPivot_SingleSingle_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testPivot_SingleSingle_MultipleExpressions_Function_1__Boolean_1_",
-    "expectedError" : "Unexpected parameters (integer, varchar(5), varchar(6)) for function concat. Expected: concat(E, array(E)) E, concat(array(E)) E, concat(array(E), E) E, concat(char(x), char(y)), concat(varbinary), concat(varchar)"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testStaticPivot_SingleSingle_Function_1__Boolean_1_",
-    "expectedError" : "Column ''2000__|__newcol'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::pivot::testStaticPivot_SingleSingle_StringPivotValue_Function_1__Boolean_1_",
-    "expectedError" : "Column ''monday__|__newcol'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
   }, {
     "test" : "meta::pure::functions::relation::tests::reduce::testRangeInterval_NFollowing_NFollowing_WithDifferentDurationUnits_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
     "expectedError" : "Window function with range frame using interval is not supported for this database type: Trino"
@@ -419,6 +419,21 @@
     "expectedError" : "[unsupported-api] generateSeries is not supported for Database Type: Trino"
   }, {
     "test" : "meta::pure::functions::relation::tests::composition::test_Unpivot_Pivot_RoundTrip_Function_1__Boolean_1_",
-    "expectedError" : "Column 'subselect.'q1__|__amount'' cannot be resolved"
+    "expectedError" : "pivot is not supported"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleSingle_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleSingle_MultipleExpressions_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleMultiple_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleMultiple_MultipleExpressions_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
+  }, {
+    "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleMultiple_Dynamic_Aggregation_Function_1__Boolean_1_",
+    "expectedError" : "pivot is not supported"
   } ]
 }

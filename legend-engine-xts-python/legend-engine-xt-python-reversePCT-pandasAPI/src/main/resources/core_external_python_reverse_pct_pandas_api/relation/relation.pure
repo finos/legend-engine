@@ -1268,7 +1268,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                 '5,weq\n'+
                 '5,weq}#->meta::pure::functions::relation::distinct(~[val])',
            '(lambda frame:' +
-               '  frame.drop_duplicates(subset=["val"])' +
+               '  frame[["val"]].drop_duplicates()' +
            ')(csv_frame("\\nval,str\\n1,a\\n3,ewe\\n1,qw\\n5,weq\\n5,weq"))')
         ]
       ),
@@ -1285,7 +1285,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                             ' $t->meta::pure::functions::relation::distinct(~[val]);\n'+
                             '',
            '(lambda frame:' +
-               '  frame.drop_duplicates(subset=["val"])' +
+               '  frame[["val"]].drop_duplicates()' +
            ')(csv_frame("\\nval,str\\n1,a\\n3,ewe\\n1,qw\\n5,weq\\n5,weq"))')
         ]
       ),
@@ -4183,7 +4183,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                '(lambda frame:' +
                '  (lambda frame:' +
                '    frame[frame["val"] > 2]' +
-               '  )(frame.drop_duplicates(["val", "str"]))' +
+               '  )(frame[["val", "str"]].drop_duplicates())' +
                ')(csv_frame("\\nval,str,str2\\n2,a,b\\n3,a,b\\n4,qw,b\\n5,qw,c\\n2,weq,c"))')
         ]
       ),
@@ -4217,7 +4217,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                   '2,weq,c}#->meta::pure::functions::relation::groupBy(~[str,str2], ~newCol:x: (val:Integer[0..1], str:String[0..1], str2:String[0..1])[1]|$x.val:x: Integer[*]|$x->plus())->meta::pure::functions::relation::distinct(~[str])'+
                   '',
                '(lambda frame:' +
-               '  frame.groupby(["str","str2"], sort=False)[["val"]].sum().rename({"val": "newCol"}).drop_duplicates("str")' +
+               '  frame.groupby(["str","str2"], sort=False)[["val"]].sum().rename({"val": "newCol"})[["str"]].drop_duplicates()' +
                ')(csv_frame("\\nval,str,str2\\n2,a,b\\n3,a,b\\n4,qw,b\\n5,qw,c\\n2,weq,c"))')
         ]
       ),
@@ -4253,7 +4253,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                '(lambda frame:' +
                '  (lambda frame:' +
                '    frame[frame["newCol"] > 2]' +
-               '  )( frame.groupby(["str", "str2"], sort=False)[["val"]].sum().rename({"val": "newCol"}).drop_duplicates(["str","newCol"]) )' +
+               '  )( frame.groupby(["str", "str2"], sort=False)[["val"]].sum().rename({"val": "newCol"})[["str", "newCol"]].drop_duplicates() )' +
                ')(csv_frame("\\nval,str,str2\\n2,a,b\\n2,a,b\\n4,qw,b\\n5,qw,c\\n2,weq,c"))')
         ]
       ),
@@ -4591,7 +4591,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                   '',
                '(lambda frame:' +
                '  frame.__setitem__( "val3", frame["val"]+frame["val2"] )' +
-               '  or frame' +
+               '  or frame[["val3"]]' +
                ')(csv_frame("\\nval,val2\\n1,2\\n3,5\\n4,9\\n5,14\\n6,20"))')
         ]
       ),
@@ -4674,7 +4674,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesE
                '  frame.__setitem__( "plus", frame["val"] + frame["val2"] )' +
                '  or frame.__setitem__( "times", frame["val"] * frame["val2"] )' +
                '  or frame.__setitem__( "minus", frame["val"] - frame["val2"] )' +
-               '  or frame' +
+               '  or frame[["plus", "times", "minus"]]' +
                ')(csv_frame("\\nid,val,val2\\n1,1,2\\n2,3,5\\n3,4,9\\n4,5,14\\n5,6,20"))')
         ]
       ),

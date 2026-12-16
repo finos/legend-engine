@@ -323,9 +323,9 @@
     "expectedError" : "A non-scalar value ' [1.0,2.0,3.0]' is used as a scalar"
   }, {
     "test" : "meta::pure::functions::math::tests::wavg::testSimpleGroupByMultipleWavg_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   grp,wavgCol1,wavgCol2\\n   1,180.0,220.0\\n   2,150.0,175.0\\n   3,362.5,325.0\\n   4,700.0,700.0\\n   5,350.0,350.0\\n#'\nactual:   '#TDS\\n   grp,wavgCol1,wavgCol2\\n   1,180.00000268220901,220.00000029802322\\n   2,150.0,175.0\\n   3,362.5,325.0\\n   4,700.0,700.0\\n   5,350.0,350.0\\n#'"
+    "expectedError" : "#TDS\n   grp:Integer[0..1],wavgCol1:Float[0..1],wavgCol2:Float[0..1]\n   1,180.0,220.0\n   2,150.0,175.0\n   3,362.5,325.0\n   4,700.0,700.0\n   5,350.0,350.0\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::math::tests::wavg::testSimpleGroupByWavg_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   grp,wavgCol\\n   1,180.0\\n   2,150.0\\n   3,362.5\\n   4,700.0\\n   5,350.0\\n#'\nactual:   '#TDS\\n   grp,wavgCol\\n   1,180.00000268220901\\n   2,150.0\\n   3,362.5\\n   4,700.0\\n   5,350.0\\n#'"
+    "expectedError" : "#TDS\n   grp:Integer[0..1],wavgCol:Float[0..1]\n   1,180.0\n   2,150.0\n   3,362.5\n   4,700.0\n   5,350.0\n#\n is not equivalent to:\n"
   } ]
 }

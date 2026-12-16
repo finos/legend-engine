@@ -16,67 +16,192 @@ import meta::pure::functions::variant::convert::*;
 import meta::pure::metamodel::variant::*;
 import meta::pure::metamodel::relation::*;
 import meta::pure::test::pct::*;
+import meta::pure::functions::relation::*;
 
 '''
-Asserts two relations match, comparing numbers within a tolerance.
+Asserts two relations hold the same rows, in any order, comparing values exactly.
 
-For tests whose expected values are computed rather than exact — anything involving division, roots
-or accumulated floating point, where a bit-for-bit comparison would fail differently on each target
-database. Column count, column names and row count must all agree exactly; only numeric values are
-allowed to differ, and only by at most `delta`.
+A query's result is a bag of rows: unless the query ends in a `sort`, stores may return the same
+rows in a different order. This compares the rows as a multiset, so a test does not need to sort
+its result just to make the comparison deterministic. Use
+`assertTdsEqual(Relation<Any>[1], Relation<Any>[1]):Boolean[1]` when the order is what
+the test is about.
 
-Prefer this to comparing `toString` output whenever the result contains a computed number.
+Column names must agree, in order, and so must the number of rows. Numbers compare by value, so `1`
+matches `1.0`; dates compare by instant; absent values must be absent in the matching row.
 
 **Parameters**
-- `one` — the expected relation.
-- `two` — the actual relation.
-- `delta` — the tolerance allowed on numeric values.
+- `expected` — the expected relation.
+- `actual` — the actual relation.
 
-**Returns** `true` when the relations match; fails otherwise.
+**Returns** `true` when the relations match; fails otherwise, printing both relations (rows in
+sorted order) followed by the rows that did not match.
 
 **Examples**
 ```pure
-assertTdsEquivalent(#TDS symbol,vwap AAPL,192.71 #, $res, 0.00001)
+assertTdsEquivalent(
+  #TDS
+    id,name
+    1,a
+    2,b
+  #,
+  $res
+)
 ```
 
-**See also** `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1], Number[1], Number[1]):Boolean[1]`,
-`toString(Relation<T>[1]):String[1]`
+**See also** `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1], Number[1]):Boolean[1]`,
+`assertTdsEqual(Relation<Any>[1], Relation<Any>[1]):Boolean[1]`
 '''
-function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEquivalent(one:Relation<Any>[1], two:Relation<Any>[1], delta:Number[1]):Boolean[1]
+function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEquivalent(expected:Relation<Any>[1], actual:Relation<Any>[1]):Boolean[1]
 {
-   meta::pure::functions::relation::assertTdsEquivalent($one, $two, $delta, 0);
+   meta::pure::functions::relation::assertTdsEquivalent($expected, $actual, 0, 0);
+}
+
+'''
+As `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1]):Boolean[1]`, with numbers allowed to
+differ by at most `delta`.
+
+For results whose values are computed rather than exact — anything involving division, roots or
+accumulated floating point, where a bit-for-bit comparison would fail differently on each target
+database.
+
+**Examples**
+```pure
+assertTdsEquivalent(
+  #TDS
+    symbol,vwap
+    AAPL,192.71
+  #,
+  $res,
+  0.00001
+)
+```
+'''
+function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEquivalent(expected:Relation<Any>[1], actual:Relation<Any>[1], delta:Number[1]):Boolean[1]
+{
+   meta::pure::functions::relation::assertTdsEquivalent($expected, $actual, $delta, 0);
 }
 
 '''
 As `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1], Number[1]):Boolean[1]`, with a separate
-tolerance for date and time values, in seconds. The three-argument form passes 0, requiring
-timestamps to match exactly.
+tolerance for date and time values, in seconds. The shorter forms pass 0, requiring timestamps to
+match exactly.
 '''
-function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEquivalent(one:Relation<Any>[1], two:Relation<Any>[1], delta:Number[1], timeDeltaInSeconds:Number[1]):Boolean[1]
+function <<PCT.function, PCT.platformOnly>> meta::pure::functions::relation::assertTdsEquivalent(expected:Relation<Any>[1], actual:Relation<Any>[1], delta:Number[1], timeDeltaInSeconds:Number[1]):Boolean[1]
 {
-   let oneCol = $one->meta::pure::functions::relation::columns();
-   let twoCol = $two->meta::pure::functions::relation::columns();
-   $oneCol->size() == $twoCol->size() && $oneCol.name == $twoCol.name && $one->size() == $two->size() &&
-   if($oneCol->zip($twoCol)->fold({cols, acc|
-          let oneVals = $one->map(x|$cols.first->eval($x));
-          let twoVals = $two->map(x|$cols.second->eval($x));
-          $acc && 
-          if ([
-                pair(|$cols.first.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Number) && $cols.second.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Number),
-                    |$oneVals->zip($twoVals)->fold({a,b| $b && ($a.first->isEmpty() && $a.second->isEmpty()) || ((!$a.first->isEmpty() && !$a.second->isEmpty()) && (abs($a.first->toOne()->cast(@Number) - $a.second->toOne()->cast(@Number)) <= abs($delta)))}, true)),
-                pair(|$cols.first.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Date) && $cols.second.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Date),
-                    |$oneVals->zip($twoVals)->fold({a,b| $b && ($a.first->isEmpty() && $a.second->isEmpty()) || ((!$a.first->isEmpty() && !$a.second->isEmpty()) && (abs(dateDiff($a.first->toOne()->cast(@Date), $a.second->toOne()->cast(@Date), DurationUnit.SECONDS)) <= abs($timeDeltaInSeconds)))}, true)),
-                pair(|$cols.first.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Variant) && $cols.second.classifierGenericType.typeArguments->at(1).rawType->toOne()->subTypeOf(Variant),
-                    |$oneVals->zip($twoVals)->fold({a,b| $b && ($a.first->isEmpty() && $a.second->isEmpty()) || ((!$a.first->isEmpty() && !$a.second->isEmpty()) && $a.first->toOne()->toString() == $a.second->toOne()->toString())}, true))
-              ],
-              |$oneVals == $twoVals
-          );
-        },
-        true
-      ),
-      | true,
-      | fail($one->toString(true)+'\n is not equivalent to:\n'+$two->toString(true))->toOne()
+   $expected->tdsAssertEquivalent($actual, $delta, $timeDeltaInSeconds, false);
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsAssertEquivalent(expected:Relation<Any>[1], actual:Relation<Any>[1], delta:Number[1], timeDeltaInSeconds:Number[1], ordered:Boolean[1]):Boolean[1]
+{
+   let expectedCols = $expected->meta::pure::functions::relation::columns();
+   let actualCols = $actual->meta::pure::functions::relation::columns();
+   let mismatch = if($expectedCols.name != $actualCols.name,
+      | 'column names differ: [' + $expectedCols.name->joinStrings(', ') + '] vs [' + $actualCols.name->joinStrings(', ') + ']',
+      | if($expected->size() != $actual->size(),
+          | 'row counts differ: ' + $expected->size()->toString() + ' vs ' + $actual->size()->toString(),
+          | let kinds = $expectedCols->zip($actualCols)->map(cols | $cols->tdsComparisonKind());
+            let expectedRows = $expected->tdsRows($expectedCols);
+            let actualRows = $actual->tdsRows($actualCols);
+            if($ordered,
+               | let firstDifferentRow = range($expectedRows->size())->filter(i | !tdsRowsEquivalent($kinds, $expectedRows->at($i), $actualRows->at($i), $delta, $timeDeltaInSeconds))->first();
+                 if($firstDifferentRow->isEmpty(), | [], | 'row ' + ($firstDifferentRow->toOne() + 1)->toString() + ' differs');,
+               | $expected->tdsUnmatchedRows($actual, $kinds, $expectedRows, $actualRows, $delta, $timeDeltaInSeconds)
+            );
+        )
    );
+   assert($mismatch->isEmpty(), | $expected->tdsRender($ordered) + '\n is not equivalent to:\n' + $actual->tdsRender($ordered) + '\n' + $mismatch->toOne());
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsUnmatchedRows(expected:Relation<Any>[1], actual:Relation<Any>[1], kinds:TdsComparisonKind[*], expectedRows:List<List<Any>>[*], actualRows:List<List<Any>>[*], delta:Number[1], timeDeltaInSeconds:Number[1]):String[0..1]
+{
+   let matching = range($expectedRows->size())->fold({i, acc |
+         let match = $acc.second.values->filter(j | tdsRowsEquivalent($kinds, $expectedRows->at($i), $actualRows->at($j), $delta, $timeDeltaInSeconds))->first();
+         if($match->isEmpty(),
+            | pair(list($acc.first.values->concatenate($i)), $acc.second),
+            | pair($acc.first, list($acc.second.values->filter(j | $j != $match->toOne())))
+         );
+      },
+      pair(^List<Integer>(), list(range($actualRows->size())))
+   );
+   if($matching.first.values->isEmpty(),
+      | [],
+      | let expectedLines = $expected->tdsRenderedRows();
+        let actualLines = $actual->tdsRenderedRows();
+        'expected rows not found: ' + $matching.first.values->map(i | $expectedLines->at($i))->sort()->joinStrings('[', '; ', ']') +
+        ', unexpected rows: ' + $matching.second.values->map(j | $actualLines->at($j))->sort()->joinStrings('[', '; ', ']');
+   );
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsRenderedRows(rel:Relation<Any>[1]):String[*]
+{
+   let lines = $rel->meta::pure::functions::relation::toString()->split('\n');
+   $lines->slice(2, $lines->size() - 1)->map(line | $line->trim());
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsRender(rel:Relation<Any>[1], ordered:Boolean[1]):String[1]
+{
+   let rendered = $rel->meta::pure::functions::relation::toString(true);
+   if($ordered,
+      | $rendered,
+      | let lines = $rendered->split('\n');
+        $lines->take(2)->concatenate($lines->slice(2, $lines->size() - 1)->sort())->concatenate('#')->joinStrings('\n');
+   );
+}
+
+Enum meta::pure::functions::relation::TdsComparisonKind
+{
+   NUMBER, DATE, VARIANT, VALUE
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsComparisonKind(cols:Pair<Column<Nil,Any|*>, Column<Nil,Any|*>>[1]):TdsComparisonKind[1]
+{
+   // A column's static type can be an unresolved type parameter with no raw type (unpivot's, in the
+   // interpreted runtime); such a column falls back to comparing values.
+   let first = $cols.first.classifierGenericType.typeArguments->at(1).rawType;
+   let second = $cols.second.classifierGenericType.typeArguments->at(1).rawType;
+   let bothAre = {t:Type[1] | $first->isNotEmpty() && $second->isNotEmpty() && $first->toOne()->subTypeOf($t) && $second->toOne()->subTypeOf($t)};
+   if([
+        pair(|$bothAre->eval(Number), |TdsComparisonKind.NUMBER),
+        pair(|$bothAre->eval(Date), |TdsComparisonKind.DATE),
+        pair(|$bothAre->eval(Variant), |TdsComparisonKind.VARIANT)
+      ],
+      |TdsComparisonKind.VALUE
+   );
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsRows(rel:Relation<Any>[1], cols:Column<Nil,Any|*>[*]):List<List<Any>>[*]
+{
+   $rel->map(row | ^List<List<Any>>(values = $cols->map(col | ^List<Any>(values = $col->eval($row)))));
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsRowsEquivalent(kinds:TdsComparisonKind[*], one:List<List<Any>>[1], two:List<List<Any>>[1], delta:Number[1], timeDeltaInSeconds:Number[1]):Boolean[1]
+{
+   range($kinds->size())->forAll(i | tdsCellsEquivalent($kinds->at($i), $one.values->at($i), $two.values->at($i), $delta, $timeDeltaInSeconds));
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsCellsEquivalent(kind:TdsComparisonKind[1], one:List<Any>[1], two:List<Any>[1], delta:Number[1], timeDeltaInSeconds:Number[1]):Boolean[1]
+{
+   let oneValues = $one.values->tdsPresentValue($kind);
+   let twoValues = $two.values->tdsPresentValue($kind);
+   if($oneValues->isEmpty() || $twoValues->isEmpty(),
+      | $oneValues->isEmpty() && $twoValues->isEmpty(),
+      | let a = $oneValues->toOne();
+        let b = $twoValues->toOne();
+        if([
+             pair(|$kind == TdsComparisonKind.NUMBER, |abs($a->cast(@Number) - $b->cast(@Number)) <= abs($delta)),
+             pair(|$kind == TdsComparisonKind.DATE, |abs(dateDiff($a->cast(@Date), $b->cast(@Date), DurationUnit.SECONDS)) <= abs($timeDeltaInSeconds)),
+             pair(|$kind == TdsComparisonKind.VARIANT, |$a->toString() == $b->toString())
+           ],
+           |$a == $b
+        );
+   );
+}
+
+function <<access.private>> meta::pure::functions::relation::tdsPresentValue(values:Any[*], kind:TdsComparisonKind[1]):Any[*]
+{
+   // A #TDS literal cannot spell a JSON null - 'null' reads as absent - and toString prints both as 'null'.
+   $values->filter(v | !($kind == TdsComparisonKind.VARIANT && $v->toString() == 'null'));
 }
 
 function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testDifferentNumTypes():Boolean[1]
@@ -144,5 +269,268 @@ function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::te
       #,
       2,
       1
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testAbsentValuesInTheSamePositionsMatch():Boolean[1]
+{
+  assertTdsEquivalent(
+      #TDS
+        id:Integer[1], name:String[0..1], val:Integer[0..1]
+        1, null, 10
+        2, a, null
+      #,
+      #TDS
+        id:Integer[1], name:String[0..1], val:Integer[0..1]
+        1, null, 10
+        2, a, null
+      #,
+      0
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenAnEarlierNumberDiffers():Boolean[1]
+{
+  assertError(
+      |assertTdsEqual(
+          #TDS
+            val:Integer[1]
+            1
+            2
+          #,
+          #TDS
+            val:Integer[1]
+            100
+            2
+          #
+      ),
+      '#TDS\n   val:Integer[1]\n   1\n   2\n#\n is not equivalent to:\n#TDS\n   val:Integer[1]\n   100\n   2\n#\nrow 1 differs'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenAnEarlierDateDiffers():Boolean[1]
+{
+  assertError(
+      |assertTdsEqual(
+          #TDS
+            ts:Date[1]
+            2020-01-01T00:00:00.000+0000
+            2026-01-07T00:00:00.000+0000
+          #,
+          #TDS
+            ts:Date[1]
+            1999-12-31T00:00:00.000+0000
+            2026-01-07T00:00:00.000+0000
+          #
+      ),
+      '#TDS\n   ts:Date[1]\n   2020-01-01T00:00:00.000+0000\n   2026-01-07T00:00:00.000+0000\n#\n is not equivalent to:\n#TDS\n   ts:Date[1]\n   1999-12-31T00:00:00.000+0000\n   2026-01-07T00:00:00.000+0000\n#\nrow 1 differs'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenColumnNamesDiffer():Boolean[1]
+{
+  assertError(
+      |assertTdsEquivalent(
+          #TDS
+            expected:Integer[1]
+            1
+          #,
+          #TDS
+            actual:Integer[1]
+            1
+          #,
+          0
+      ),
+      '#TDS\n   expected:Integer[1]\n   1\n#\n is not equivalent to:\n#TDS\n   actual:Integer[1]\n   1\n#\ncolumn names differ: [expected] vs [actual]'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenRowCountsDiffer():Boolean[1]
+{
+  assertError(
+      |assertTdsEquivalent(
+          #TDS
+            val:Integer[1]
+            1
+            2
+          #,
+          #TDS
+            val:Integer[1]
+            1
+          #,
+          0
+      ),
+      '#TDS\n   val:Integer[1]\n   1\n   2\n#\n is not equivalent to:\n#TDS\n   val:Integer[1]\n   1\n#\nrow counts differ: 2 vs 1'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenAnAbsentValueMovesToAnotherRow():Boolean[1]
+{
+  assertError(
+      |assertTdsEqual(
+          #TDS
+            id:Integer[1], name:String[0..1]
+            1, null
+            2, a
+          #,
+          #TDS
+            id:Integer[1], name:String[0..1]
+            1, a
+            2, null
+          #
+      ),
+      '#TDS\n   id:Integer[1],name:String[0..1]\n   1,null\n   2,a\n#\n is not equivalent to:\n#TDS\n   id:Integer[1],name:String[0..1]\n   1,a\n   2,null\n#\nrow 1 differs'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testFailsWhenAnAbsentValueMeetsAPresentOne():Boolean[1]
+{
+  assertError(
+      |assertTdsEqual(
+          #TDS
+            id:Integer[1], val:Integer[0..1]
+            1, 10
+            2, null
+          #,
+          #TDS
+            id:Integer[1], val:Integer[0..1]
+            1, 10
+            2, 5
+          #
+      ),
+      '#TDS\n   id:Integer[1],val:Integer[0..1]\n   1,10\n   2,null\n#\n is not equivalent to:\n#TDS\n   id:Integer[1],val:Integer[0..1]\n   1,10\n   2,5\n#\nrow 2 differs'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testIgnoresRowOrder():Boolean[1]
+{
+  assertTdsEquivalent(
+      #TDS
+        id:Integer[1], name:String[0..1]
+        1, a
+        2, null
+        3, c
+      #,
+      #TDS
+        id:Integer[1], name:String[0..1]
+        3, c
+        1, a
+        2, null
+      #
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testToleranceAppliesWhenMatchingRowsInAnyOrder():Boolean[1]
+{
+  assertTdsEquivalent(
+      #TDS
+        val:Float[1]
+        1.0
+        2.0
+      #,
+      #TDS
+        val:Float[1]
+        2.001
+        0.999
+      #,
+      0.01
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testAssertTdsEqualFailsWhenRowOrderDiffers():Boolean[1]
+{
+  assertError(
+      |assertTdsEqual(
+          #TDS
+            id:Integer[1]
+            1
+            2
+          #,
+          #TDS
+            id:Integer[1]
+            2
+            1
+          #
+      ),
+      '#TDS\n   id:Integer[1]\n   1\n   2\n#\n is not equivalent to:\n#TDS\n   id:Integer[1]\n   2\n   1\n#\nrow 1 differs'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testDuplicateRowsMustAppearAsOftenAsExpected():Boolean[1]
+{
+  assertError(
+      |assertTdsEquivalent(
+          #TDS
+            name:String[1]
+            a
+            a
+            b
+          #,
+          #TDS
+            name:String[1]
+            a
+            b
+            b
+          #
+      ),
+      '#TDS\n   name:String[1]\n   a\n   a\n   b\n#\n is not equivalent to:\n#TDS\n   name:String[1]\n   a\n   b\n   b\n#\nexpected rows not found: [a], unexpected rows: [b]'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testExactFormAllowsNoNumericDifference():Boolean[1]
+{
+  assertError(
+      |assertTdsEquivalent(
+          #TDS
+            val:Float[1]
+            1.0
+          #,
+          #TDS
+            val:Float[1]
+            1.0001
+          #
+      ),
+      '#TDS\n   val:Float[1]\n   1.0\n#\n is not equivalent to:\n#TDS\n   val:Float[1]\n   1.0001\n#\nexpected rows not found: [1.0], unexpected rows: [1.0001]'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testUnorderedFailurePrintsRowsInSortedOrder():Boolean[1]
+{
+  assertError(
+      |assertTdsEquivalent(
+          #TDS
+            id:Integer[1]
+            1
+            2
+            3
+          #,
+          #TDS
+            id:Integer[1]
+            3
+            1
+            4
+          #
+      ),
+      '#TDS\n   id:Integer[1]\n   1\n   2\n   3\n#\n is not equivalent to:\n#TDS\n   id:Integer[1]\n   1\n   3\n   4\n#\nexpected rows not found: [2], unexpected rows: [4]'
+  )
+}
+
+function <<test.Test>> meta::pure::functions::relation::tests::tdsEquivalent::testJsonNullVariantMatchesAnAbsentValue():Boolean[1]
+{
+  assertTdsEquivalent(
+      #TDS
+        id:Integer[1], payload:meta::pure::metamodel::variant::Variant[0..1]
+        1, '[1]'
+        2, null
+      #,
+      #TDS
+        id:Integer[1], payload:meta::pure::metamodel::variant::Variant[0..1]
+        1, '[1]'
+      #->concatenate(
+        #TDS
+          id:Integer[1]
+          2
+        #->extend(~payload:x | []->cast(@Integer)->meta::pure::functions::variant::convert::toVariant())
+      )
   )
 }

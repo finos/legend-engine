@@ -70,18 +70,21 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLater
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   departmentId,departmentName,employeeId,employeeName,department\n'+
-                '   1,Engineering,101,Rafael,1\n'+
-                '   1,Engineering,102,Pierre,1\n'+
-                '   1,Engineering,103,Jake,1\n'+
-                '   2,Support,104,John,2\n'+
-                '   2,Support,105,Jane,2\n'+
-                '   3,Sales,106,Alice,3\n'+
-                '   3,Sales,107,Bob,3\n'+
-                '   3,Sales,108,Charlie,3\n'+
-                '   3,Sales,109,David,3\n'+
-                '#', $res->sort([~departmentId->ascending(),~employeeId->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          departmentId,departmentName,employeeId,employeeName,department
+          1,Engineering,101,Rafael,1
+          1,Engineering,102,Pierre,1
+          1,Engineering,103,Jake,1
+          2,Support,104,John,2
+          2,Support,105,Jane,2
+          3,Sales,106,Alice,3
+          3,Sales,107,Bob,3
+          3,Sales,108,Charlie,3
+          3,Sales,109,David,3
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLateralJoin_Chained<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -119,25 +122,28 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLater
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   departmentId,departmentName,did,Budget,Program,employeeId,employeeName,department\n'+
-                '   1,Engineering,1,0.5,1,101,Rafael,1\n'+
-                '   1,Engineering,1,1.0,2,101,Rafael,1\n'+
-                '   1,Engineering,1,0.5,1,102,Pierre,1\n'+
-                '   1,Engineering,1,1.0,2,102,Pierre,1\n'+
-                '   1,Engineering,1,0.5,1,103,Jake,1\n'+
-                '   1,Engineering,1,1.0,2,103,Jake,1\n'+
-                '   2,Support,2,0.5,3,104,John,2\n'+
-                '   2,Support,2,0.5,3,105,Jane,2\n'+
-                '   3,Sales,3,3.0,4,106,Alice,3\n'+
-                '   3,Sales,3,5.0,5,106,Alice,3\n'+
-                '   3,Sales,3,3.0,4,107,Bob,3\n'+
-                '   3,Sales,3,5.0,5,107,Bob,3\n'+
-                '   3,Sales,3,3.0,4,108,Charlie,3\n'+
-                '   3,Sales,3,5.0,5,108,Charlie,3\n'+
-                '   3,Sales,3,3.0,4,109,David,3\n'+
-                '   3,Sales,3,5.0,5,109,David,3\n'+
-                '#', $res->sort([~departmentId->ascending(),~employeeId->ascending(), ~Program->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          departmentId,departmentName,did,Budget,Program,employeeId,employeeName,department
+          1,Engineering,1,0.5,1,101,Rafael,1
+          1,Engineering,1,1.0,2,101,Rafael,1
+          1,Engineering,1,0.5,1,102,Pierre,1
+          1,Engineering,1,1.0,2,102,Pierre,1
+          1,Engineering,1,0.5,1,103,Jake,1
+          1,Engineering,1,1.0,2,103,Jake,1
+          2,Support,2,0.5,3,104,John,2
+          2,Support,2,0.5,3,105,Jane,2
+          3,Sales,3,3.0,4,106,Alice,3
+          3,Sales,3,5.0,5,106,Alice,3
+          3,Sales,3,3.0,4,107,Bob,3
+          3,Sales,3,5.0,5,107,Bob,3
+          3,Sales,3,3.0,4,108,Charlie,3
+          3,Sales,3,5.0,5,108,Charlie,3
+          3,Sales,3,3.0,4,109,David,3
+          3,Sales,3,5.0,5,109,David,3
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLateralJoinAreInnerJoins<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -166,18 +172,21 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLater
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   employeeId,employeeName,department,departmentId,departmentName\n'+
-                '   101,Rafael,1,1,Engineering\n'+
-                '   102,Pierre,1,1,Engineering\n'+
-                '   103,Jake,1,1,Engineering\n'+
-                '   104,John,2,2,Support\n'+
-                '   105,Jane,2,2,Support\n'+
-                '   106,Alice,3,3,Sales\n'+
-                '   107,Bob,3,3,Sales\n'+
-                '   108,Charlie,3,3,Sales\n'+
-                '   109,David,3,3,Sales\n'+
-                '#', $res->sort([~departmentId->ascending(),~employeeId->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          employeeId,employeeName,department,departmentId,departmentName
+          101,Rafael,1,1,Engineering
+          102,Pierre,1,1,Engineering
+          103,Jake,1,1,Engineering
+          104,John,2,2,Support
+          105,Jane,2,2,Support
+          106,Alice,3,3,Sales
+          107,Bob,3,3,Sales
+          108,Charlie,3,3,Sales
+          109,David,3,3,Sales
+      #,
+      $res
+  );
 }
 // The correlated column `ref` also exists on the inner relation. Resolution of an outer column is name based,
 // so this is the shape where the inner one can win and the lateral silently loses its correlation.
@@ -198,8 +207,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lateral::testLater
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   personId,ref,itemId\n'+
-                '   1,10,10\n'+
-                '#', $res->sort([~personId->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          personId,ref,itemId
+          1,10,10
+      #,
+      $res
+  );
 }

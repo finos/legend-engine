@@ -80,19 +80,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,null\n'+
-                  '   8,1,H,6\n'+
-                  '   6,1,F,2\n'+
-                  '   2,1,B,null\n'+
-                  '   5,2,E,1\n'+
-                  '   1,2,A,null\n'+
-                  '   7,3,G,3\n'+
-                  '   3,3,C,null\n'+
-                  '   4,4,D,null\n'+
-                  '   9,5,I,null\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,null
+            8,1,H,6
+            6,1,F,2
+            2,1,B,null
+            5,2,E,1
+            1,2,A,null
+            7,3,G,3
+            3,3,C,null
+            4,4,D,null
+            9,5,I,null
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::relation::tests::lead::testOLAPWithPartitionAndOrderWindowWithOffset<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -116,17 +119,20 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,null\n'+
-                  '   8,1,H,2\n'+
-                  '   6,1,F,null\n'+
-                  '   2,1,B,null\n'+
-                  '   5,2,E,null\n'+
-                  '   1,2,A,null\n'+
-                  '   7,3,G,null\n'+
-                  '   3,3,C,null\n'+
-                  '   4,4,D,null\n'+
-                  '   9,5,I,null\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,null
+            8,1,H,2
+            6,1,F,null
+            2,1,B,null
+            5,2,E,null
+            1,2,A,null
+            7,3,G,null
+            3,3,C,null
+            4,4,D,null
+            9,5,I,null
+        #,
+        $res
+    );
 }

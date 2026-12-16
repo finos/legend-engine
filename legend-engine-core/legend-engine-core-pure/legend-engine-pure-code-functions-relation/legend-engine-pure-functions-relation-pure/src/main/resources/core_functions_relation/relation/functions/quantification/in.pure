@@ -86,11 +86,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn<T
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            3,Sales
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -113,10 +116,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn_N
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+        #,
+        $res
+    );
 }
 
 // A null in the relation's column costs nothing, where SQL's NOT IN would drop every row.
@@ -138,10 +144,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+        #,
+        $res
+    );
 }
 
 // Both nulls at once, with the compared column absent from the outer projection.
@@ -163,10 +172,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentName\n'+
-                 '   Support\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentName
+            Support
+        #,
+        $res
+    );
 }
 
 // Same in projection position: a computed boolean column rather than a filter.
@@ -189,11 +201,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentName,notStaffed\n'+
-                 '   Engineering,false\n'+
-                 '   Support,true\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentName,notStaffed
+            Engineering,false
+            Support,true
+        #,
+        $res
+    );
 }
 
 // in() is false against an empty relation whatever the value, so its negation is true for every row.
@@ -214,11 +229,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   null,Support\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            null,Support
+        #,
+        $res
+    );
 }
 
 // Only the value is null. It is never a member, so its row survives where SQL's NOT IN drops it.
@@ -239,11 +257,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   null,Support\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            null,Support
+        #,
+        $res
+    );
 }
 
 // The searched column is a grouping key, so the null is excluded through HAVING rather than WHERE.
@@ -271,11 +292,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Negated
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+            3,Sales
+        #,
+        $res
+    );
 }
 
 // The negation reaches in() through an &&, not directly.
@@ -299,11 +323,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn_N
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   null,Other\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            null,Other
+            2,Support
+        #,
+        $res
+    );
 }
 
 // Two in() calls under one or; also checks the two subqueries get distinct aliases.
@@ -329,10 +356,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn_N
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            3,Sales
+        #,
+        $res
+    );
 }
 
 // A negated in() and a negated equalTo(value, Relation) under one or.
@@ -358,10 +388,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testSimpleIn_N
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            3,Sales
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_String<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -383,11 +416,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_String<
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            3,Sales
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_EmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -407,10 +443,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_EmptyRe
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_NullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -432,10 +470,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_NullInR
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }
 
 
@@ -456,10 +497,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_NullVal
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }
 
 // select outer_customer.id, outer_customer.name from customers as outer_customer
@@ -486,10 +530,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Correla
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,name\n'+
-                 '   1,Alice\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,name
+            1,Alice
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_InExtend_NullValueAndNullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -511,11 +558,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_InExten
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentName,isStaffed\n'+
-                 '   Engineering,true\n'+
-                 '   Support,false\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentName,isStaffed
+            Engineering,true
+            Support,false
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_InExtend<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -538,12 +588,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_InExten
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName,isStaffed\n'+
-                 '   1,Engineering,true\n'+
-                 '   2,Support,false\n'+
-                 '   3,Sales,true\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName,isStaffed
+            1,Engineering,true
+            2,Support,false
+            3,Sales,true
+        #,
+        $res
+    );
 }
 
 // The searched column is a grouping key, so the null has to be excluded through HAVING rather than WHERE.
@@ -571,10 +624,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Grouped
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_DerivedRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -597,9 +653,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::in::testIn_Derived
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            3,Sales
+        #,
+        $res
+    );
 }

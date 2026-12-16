@@ -6327,6 +6327,58 @@ function <<test.Test>> meta::external::query::sql::transformation::queryToPure::
   )
 }
 
+function <<test.Test>> meta::external::query::sql::transformation::queryToPure::tests::testJsonCastToTextKeepsJsonText():Boolean[1]
+{
+  test(
+    'select ' +
+    'cast(cast(int_array as json) -> 1 as text) as "TEXT_CAST", ' +
+    'cast(cast(object_col as json) -> \'hello\' as varchar) as "VARCHAR_CAST", ' +
+    'cast(object_col as json) ->> \'hello\' as "EXTRACT_TEXT" ' +
+    'from service."/service/service7"',
+
+    [
+      c({|
+          #TDS
+                  id, variant:meta::pure::metamodel::variant::Variant, int_array, object_col, object_col_array
+                  1, '[1,2,3]', '[1,2,3]', '{"hello": {"world": 1}}', '{"hello": {"world": [1]}}'
+                  2, '[4,5,6]', '[4,5,6]', '{"hello": {"world": 2}}', '{"hello": {"world": [2]}}'
+                  3, '[7,8,9]', '[7,8,9]', '{"hello": {"world": 3}}', '{"hello": {"world": [3]}}'
+                #->project(~[
+                            TEXT_CAST: x | $x.int_array->toOne()->fromJson()->get(1)->toOne()->toJson(),
+                            VARCHAR_CAST: x | $x.object_col->toOne()->fromJson()->get('hello')->toOne()->toJson(),
+                            EXTRACT_TEXT: x | $x.object_col->toOne()->fromJson()->get('hello')->to(@String)
+                          ])
+      }, true, false)
+    ]
+  )
+}
+
+function <<test.Test>> meta::external::query::sql::transformation::queryToPure::tests::testJsonbCastAndExtractPath():Boolean[1]
+{
+  test(
+    'select ' +
+    'cast(variant as jsonb) -> 1 as "VARIANT_AS_JSONB", ' +
+    'jsonb_extract_path(cast(object_col as jsonb), \'hello\', \'world\') as "EXTRACT", ' +
+    'jsonb_extract_path_text(cast(object_col as jsonb), \'hello\', \'world\') as "EXTRACT_TEXT" ' +
+    'from service."/service/service7"',
+
+    [
+      c({|
+          #TDS
+                  id, variant:meta::pure::metamodel::variant::Variant, int_array, object_col, object_col_array
+                  1, '[1,2,3]', '[1,2,3]', '{"hello": {"world": 1}}', '{"hello": {"world": [1]}}'
+                  2, '[4,5,6]', '[4,5,6]', '{"hello": {"world": 2}}', '{"hello": {"world": [2]}}'
+                  3, '[7,8,9]', '[7,8,9]', '{"hello": {"world": 3}}', '{"hello": {"world": [3]}}'
+                #->project(~[
+                            VARIANT_AS_JSONB: x | $x.variant->get(1),
+                            EXTRACT: x | $x.object_col->toOne()->fromJson()->get('hello')->get('world'),
+                            EXTRACT_TEXT: x | $x.object_col->toOne()->fromJson()->get('hello')->get('world')->to(@String)
+                          ])
+      }, true, false)
+    ]
+  )
+}
+
 function <<test.Test>> meta::external::query::sql::transformation::queryToPure::tests::testJsonBuildFunctions():Boolean[1]
 {
   test(

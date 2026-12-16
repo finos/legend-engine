@@ -54,11 +54,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::filter::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val\n'+
-                  '   3\n'+
-                  '   4\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val
+            3
+            4
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::filter::testSimpleFilter_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -78,10 +81,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::filter::testSimple
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val\n'+
-                  '   5\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val
+            5
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::filter::testVariantColumn_filterOnIndexExtractionValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -101,11 +107,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   1,\'[1,2,3]\'\n'+
-                '   2,\'[4,5,6]\'\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]'
+           2,'[4,5,6]'
+       #,
+       $res
+   );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::filter::testVariantColumn_filterOnKeyExtractionValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -127,10 +136,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
    // The payload is not what this test asserts, and echoing it would pin the key order of a
    // json object. A store that keeps a canonical form (Postgres jsonb) cannot preserve it,
    // and key order is not part of the variant contract, so the column is projected away.
-   assertEquals('#TDS\n'+
-                '   id\n'+
-                '   1\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id
+           1
+       #,
+       $res
+   );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::filter::testVariantColumn_filterOnIsEmptyOfKeyExtraction<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -148,10 +160,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   2,\'{"businessData":{}}\'\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           2,'{"businessData":{}}'
+       #,
+       $res
+   );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::filter::testVariantColumn_filterOnIsNotEmptyOfKeyExtraction<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -169,11 +184,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   1,\'{"businessData":{"signalId":"s1"}}\'\n'+
-                '   3,\'{"businessData":{"signalId":"s3"}}\'\n'+
-                '#', $res->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           1,'{"businessData":{"signalId":"s1"}}'
+           3,'{"businessData":{"signalId":"s3"}}'
+       #,
+       $res
+   );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::filter::testVariantColumn_filterOutputFromLambda<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -193,9 +211,12 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   2,\'[4,5,6]\'\n'+
-                '   4,\'[10,11,12]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   meta::pure::functions::relation::assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           2,'[4,5,6]'
+           4,'[10,11,12]'
+       #,
+       $res
+   );
 }
