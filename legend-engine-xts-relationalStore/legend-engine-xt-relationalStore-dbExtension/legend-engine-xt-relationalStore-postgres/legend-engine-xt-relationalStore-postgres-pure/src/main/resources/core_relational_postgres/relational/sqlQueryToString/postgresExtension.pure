@@ -45,6 +45,7 @@ function meta::relational::functions::sqlQueryToString::postgres::createDbExtens
       setOperationSupport = standardSetOperationSupport(),
       nullOrderingSupport = nullsHighWithClauseSupport(),
       isBooleanLiteralSupported = true,
+      maxFunctionArguments = 100,
       isDbReservedIdentifier = {str:String[1]| $str->toLower()->in($reservedWords)},
       literalProcessor = $literalProcessor,
       generateSeriesProcessor = meta::relational::functions::sqlQueryToString::postgres::processGenerateSeriesForPostgres_GenerateSeriesRelation_1__SqlGenerationContext_1__String_1_,

@@ -466,6 +466,130 @@ function <<test.Test>> meta::relational::functions::sqlToString::postgres::testT
    assertSameSQL('select "root".FIRSTNAME as "FirstName", upper(cast("root".AGE as varchar)) as "AgeString" from personTable as "root"', $sql);
 }
 
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringConcatPlusAtArgLimitPostgres():Boolean[1]
+{
+   let fn = {|Person.all()->project([p | $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName], ['concatenated'])};
+   let postgresSql = toSQLString($fn, meta::relational::tests::simpleRelationalMapping, meta::relational::runtime::DatabaseType.Postgres, postgresExtensions());
+   assertSameSQL('select concat(' + range(100)->map(i | '"root".FIRSTNAME')->joinStrings(', ') + ') as "concatenated" from personTable as "root"', $postgresSql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringConcatPlusOverArgLimitPostgres():Boolean[1]
+{
+   let fn = {|Person.all()->project([p | $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                         $p.firstName], ['concatenated'])};
+   let postgresSql = toSQLString($fn, meta::relational::tests::simpleRelationalMapping, meta::relational::runtime::DatabaseType.Postgres, postgresExtensions());
+   assertSameSQL('select concat(concat(' + range(51)->map(i | '"root".FIRSTNAME')->joinStrings(', ') + '), concat(' + range(50)->map(i | '"root".FIRSTNAME')->joinStrings(', ') + ')) as "concatenated" from personTable as "root"', $postgresSql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsSeparatorAtArgLimitPostgres():Boolean[1]
+{
+   let columns = range(1, 51)->map(i | ^meta::relational::metamodel::Column(name = 'col' + $i->toString(), type = ^meta::relational::metamodel::datatype::Varchar(size = 64)));
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $columns, separator = ^meta::relational::metamodel::Literal(value = '|'));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $columns->map(c | $c.name->toOne());
+   assertSameSQL('concat(' + $rendered->slice(0, 50)->joinStrings(',Text\'|\',') + ')', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsSeparatorOverArgLimitPostgres():Boolean[1]
+{
+   let columns = range(1, 102)->map(i | ^meta::relational::metamodel::Column(name = 'col' + $i->toString(), type = ^meta::relational::metamodel::datatype::Varchar(size = 64)));
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $columns, separator = ^meta::relational::metamodel::Literal(value = '|'));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $columns->map(c | $c.name->toOne());
+   assertSameSQL('concat(concat(' + $rendered->slice(0, 34)->joinStrings(',Text\'|\',') + '),Text\'|\',concat(' + $rendered->slice(34, 68)->joinStrings(',Text\'|\',') + '),Text\'|\',concat(' + $rendered->slice(68, 101)->joinStrings(',Text\'|\',') + '))', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringHashMd5OfConcatOverArgLimitPostgres():Boolean[1]
+{
+   let fn = {|Person.all()->project([p | meta::pure::functions::hash::hash(
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName + $p.firstName +
+                                            $p.firstName,
+                                            meta::pure::functions::hash::HashType.MD5)], ['hashed'])};
+   let postgresSql = toSQLString($fn, meta::relational::tests::simpleRelationalMapping, meta::relational::runtime::DatabaseType.Postgres, postgresExtensions());
+   assertSameSQL('select md5(concat(concat(' + range(51)->map(i | '"root".FIRSTNAME')->joinStrings(', ') + '), concat(' + range(50)->map(i | '"root".FIRSTNAME')->joinStrings(', ') + '))) as "hashed" from personTable as "root"', $postgresSql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced150EmptySeparator():Boolean[1]
+{
+   let literals = range(1, 151)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = ''));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(concat(' + $rendered->slice(0, 75)->joinStrings(', ') + '), concat(' + $rendered->slice(75, 150)->joinStrings(', ') + '))', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced60PipeSeparator():Boolean[1]
+{
+   let literals = range(1, 61)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = '|'));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(concat(' + $rendered->slice(0, 30)->joinStrings(',Text\'|\',') + '),Text\'|\',concat(' + $rendered->slice(30, 60)->joinStrings(',Text\'|\',') + '))', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced100EmptySeparator():Boolean[1]
+{
+   let literals = range(1, 101)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = ''));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(' + $rendered->slice(0, 100)->joinStrings(', ') + ')', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced101EmptySeparator():Boolean[1]
+{
+   let literals = range(1, 102)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = ''));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(concat(' + $rendered->slice(0, 51)->joinStrings(', ') + '), concat(' + $rendered->slice(51, 101)->joinStrings(', ') + '))', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced50PipeSeparator():Boolean[1]
+{
+   let literals = range(1, 51)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = '|'));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(' + $rendered->slice(0, 50)->joinStrings(',Text\'|\',') + ')', $sql);
+}
+
+function <<test.Test>> meta::relational::functions::sqlToString::postgres::testToSQLStringJoinStringsArgLimitBalanced51PipeSeparator():Boolean[1]
+{
+   let literals = range(1, 52)->map(i | 'c' + $i->toString());
+   let joinStrings = ^meta::relational::metamodel::operation::JoinStrings(strings = $literals->map(l | ^meta::relational::metamodel::Literal(value = $l)), separator = ^meta::relational::metamodel::Literal(value = '|'));
+   let sql = $joinStrings->meta::relational::functions::sqlQueryToString::processOperation(DatabaseType.Postgres, postgresExtensions());
+   let rendered = $literals->map(l | 'Text\'' + $l + '\'');
+   assertSameSQL('concat(concat(' + $rendered->slice(0, 26)->joinStrings(',Text\'|\',') + '),Text\'|\',concat(' + $rendered->slice(26, 51)->joinStrings(',Text\'|\',') + '))', $sql);
+}
+
 function <<test.Test>> meta::relational::functions::sqlToString::postgres::testNoSqlAssertBypassesInPostgres():Boolean[1]
 {
   meta::relational::functions::asserts::assertNoSqlAssertBypasses('/core_relational_postgres/');

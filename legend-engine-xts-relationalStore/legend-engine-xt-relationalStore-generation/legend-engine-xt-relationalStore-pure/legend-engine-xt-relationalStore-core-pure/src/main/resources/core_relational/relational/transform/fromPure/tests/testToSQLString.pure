@@ -887,3 +887,82 @@ function <<test.Test>> meta::relational::tests::functions::sqlstring::testEnumPr
    assertSameSQL('select "root".NAME as "name", "root".TYPE = 1 as "isCity" from addressTable as "root"', $s);
 }
 
+function meta::relational::tests::functions::sqlstring::literalJoinStrings(count:Integer[1], separator:meta::relational::metamodel::RelationalOperationElement[0..1]):meta::relational::metamodel::operation::JoinStrings[1]
+{
+   ^meta::relational::metamodel::operation::JoinStrings(strings = range(1, $count + 1)->map(i | ^meta::relational::metamodel::Literal(value = 'c' + $i->toString())), separator = $separator);
+}
+
+function meta::relational::tests::functions::sqlstring::joinStringsToH2SQL(joinStrings:meta::relational::metamodel::operation::JoinStrings[1], maxFunctionArguments:Integer[0..1]):String[1]
+{
+   let h2Extension = meta::relational::functions::sqlQueryToString::h2::v2_1_214::createDbExtensionForH2();
+   let dbConfig = ^meta::relational::functions::sqlQueryToString::DbConfig(dbType = DatabaseType.H2, dbTimeZone = [], quoteIdentifiers = false, dbExtension = ^$h2Extension(maxFunctionArguments = $maxFunctionArguments));
+   $joinStrings->meta::relational::functions::sqlQueryToString::processOperation($dbConfig, ^meta::relational::functions::sqlQueryToString::Format(newLine = '', indent = ''), meta::relational::extension::relationalExtensions());
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsWithoutArgumentLimit():Boolean[1]
+{
+   assertSameSQL('concat(\'c1\', \'c2\', \'c3\', \'c4\', \'c5\', \'c6\')', literalJoinStrings(6, ^meta::relational::metamodel::Literal(value = ''))->joinStringsToH2SQL([]));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitEmptySeparatorFlatAtLimit():Boolean[1]
+{
+   assertSameSQL('concat(\'c1\', \'c2\', \'c3\', \'c4\')', literalJoinStrings(4, ^meta::relational::metamodel::Literal(value = ''))->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitEmptySeparatorNestedAboveLimit():Boolean[1]
+{
+   assertSameSQL('concat(concat(\'c1\', \'c2\', \'c3\'), concat(\'c4\', \'c5\'))', literalJoinStrings(5, ^meta::relational::metamodel::Literal(value = ''))->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitEmptySeparatorTwoLevels():Boolean[1]
+{
+   assertSameSQL('concat(concat(concat(\'c1\', \'c2\', \'c3\', \'c4\'), concat(\'c5\', \'c6\', \'c7\', \'c8\'), concat(\'c9\', \'c10\', \'c11\')), concat(concat(\'c12\', \'c13\', \'c14\'), concat(\'c15\', \'c16\', \'c17\')))', literalJoinStrings(17, ^meta::relational::metamodel::Literal(value = ''))->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitSeparatorFlatAtLimit():Boolean[1]
+{
+   assertSameSQL('concat(\'c1\',\'|\',\'c2\',\'|\',\'c3\')', literalJoinStrings(3, ^meta::relational::metamodel::Literal(value = '|'))->joinStringsToH2SQL(5));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitSeparatorNestedAboveLimit():Boolean[1]
+{
+   assertSameSQL('concat(concat(\'c1\',\'|\',\'c2\'),\'|\',concat(\'c3\',\'|\',\'c4\'))', literalJoinStrings(4, ^meta::relational::metamodel::Literal(value = '|'))->joinStringsToH2SQL(5));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitSeparatorTwoLevels():Boolean[1]
+{
+   assertSameSQL('concat(concat(concat(\'c1\',\'|\',\'c2\',\'|\',\'c3\'),\'|\',concat(\'c4\',\'|\',\'c5\',\'|\',\'c6\')),\'|\',concat(concat(\'c7\',\'|\',\'c8\'),\'|\',concat(\'c9\',\'|\',\'c10\')))', literalJoinStrings(10, ^meta::relational::metamodel::Literal(value = '|'))->joinStringsToH2SQL(5));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitSeparatorBareChunkAtEdge():Boolean[1]
+{
+   assertSameSQL('concat(concat(\'c1\',\'|\',\'c2\'),\'|\',\'c3\')', literalJoinStrings(3, ^meta::relational::metamodel::Literal(value = '|'))->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitColumnSeparator():Boolean[1]
+{
+   let separator = ^meta::relational::metamodel::Column(name = 'COL_SEP', type = ^meta::relational::metamodel::datatype::Varchar(size = 10));
+   assertSameSQL('concat(concat(\'c1\',COL_SEP,\'c2\'),COL_SEP,concat(\'c3\',COL_SEP,\'c4\'))', literalJoinStrings(4, $separator)->joinStringsToH2SQL(5));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitMissingSeparatorCountsAsEmpty():Boolean[1]
+{
+   assertSameSQL('concat(concat(\'c1\', \'c2\', \'c3\'), concat(\'c4\', \'c5\'))', literalJoinStrings(5, [])->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitPrefixAndSuffix():Boolean[1]
+{
+   let joinStrings = literalJoinStrings(3, ^meta::relational::metamodel::Literal(value = ''));
+   assertSameSQL('concat(concat(\'<\', \'c1\', \'c2\'), concat(\'c3\', \'>\'))', ^$joinStrings(prefix = ^meta::relational::metamodel::Literal(value = '<'), suffix = ^meta::relational::metamodel::Literal(value = '>'))->joinStringsToH2SQL(4));
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitTooSmallForSeparator():Boolean[1]
+{
+   assertError(| literalJoinStrings(2, ^meta::relational::metamodel::Literal(value = '|'))->joinStringsToH2SQL(2), 'The database type \'H2\' allows at most 2 function arguments, too few to split concat of 2 arguments');
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::testToSQLStringJoinStringsArgumentLimitTooSmallForEmptySeparator():Boolean[1]
+{
+   assertError(| literalJoinStrings(2, ^meta::relational::metamodel::Literal(value = ''))->joinStringsToH2SQL(1), 'The database type \'H2\' allows at most 1 function arguments, too few to split concat of 2 arguments');
+}
+
