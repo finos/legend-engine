@@ -390,6 +390,10 @@
       "expectedError": "com.google.cloud.bigquery.exception.BigQueryJdbcException: BigQueryException during runQuery\nFailed to parse input string \"2015-04-15\""
     },
     {
+      "test": "meta::pure::functions::date::tests::testMonthNumberError_Function_1__Boolean_1_",
+      "expectedError": "Execution error message mismatch.\nThe actual message was \"Ensure the target system understands Year or Year-month semantic.\"\nwhere the expected message was:\"Cannot get month for 2017\""
+    },
+    {
       "test": "meta::pure::functions::date::tests::testMonthNumber_Function_1__Boolean_1_",
       "expectedError": "Date has no day: 2015-04"
     },
