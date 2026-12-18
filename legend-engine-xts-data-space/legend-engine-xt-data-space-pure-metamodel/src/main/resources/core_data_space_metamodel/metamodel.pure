@@ -20,7 +20,8 @@ Profile meta::pure::metamodel::dataSpace::profiles::DataSpaceInfo
     stereotypes: [
         Verified,
         InDevelopment,
-        External
+        External,
+        InScopeForBarRaising
     ];
     tags: [
         deprecationNotice,
