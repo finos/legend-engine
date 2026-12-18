@@ -53,6 +53,14 @@ Class meta::external::format::protobuf::transformation::fromPure::ModelToProtobu
   optimizeFor:OptimizeMode[0..1];
   {doc.doc='Freeform options that are not part of the specification but can be passed through to other tooling'}
   customOptions:Map<String,Any>[0..1];
+  {doc.doc='PACKAGE (default) emits each enum at the top level of its package, where proto3 scopes enum values to the package, so two enums of a package sharing a value name are rejected by protoc. MESSAGE wraps each enum in a message of the same name (an enum E becomes E.Value), which scopes its values to that enum and keeps value names, and so the JSON and wire formats, unchanged.'}
+  enumScoping:EnumScoping[0..1];
+}
+
+Enum meta::external::format::protobuf::transformation::fromPure::EnumScoping
+{
+  PACKAGE,
+  MESSAGE
 }
 
 Enum meta::external::format::protobuf::transformation::fromPure::OptimizeMode
@@ -135,7 +143,7 @@ function meta::external::format::protobuf::transformation::fromPure::generatePro
   //$config.resolveSourceModel->filter(e| !$e->instanceOf(Package))->map(e|assert($e->instanceOf(Class),' Protobuf generation of ' + $e->type().name->toOne()+ ' is not currently supported. Tried to generate Protobuf for '+ $e->elementToPath()) ;);
   let class   = $sourceModels->toOneMany();
   let options = configToOptions($config);
-  $class->classToMessage($options)->map(s|
+  $class->classToMessage($options, $config.enumScoping->defaultIfEmpty(EnumScoping.PACKAGE)->toOne())->map(s|
       let fileName = if($s.package->isEmpty(), | $class.name->toOne() + '.proto', | $s.package->toOne()->protoPackageToFileName());
       ^meta::external::format::protobuf::metamodel::ProtobufSchema
       (
@@ -147,7 +155,7 @@ function meta::external::format::protobuf::transformation::fromPure::generatePro
 
 function meta::external::format::protobuf::transformation::fromPure::configToOptions(config:ModelToProtobufDataConfiguration[1]):Option[*]
 {
-  let properties = ModelToProtobufDataConfiguration.properties->filter( p | $p.name != 'customOptions');
+  let properties = ModelToProtobufDataConfiguration.properties->filter( p | !['customOptions', 'enumScoping']->contains($p.name->toOne()));
   $properties->map( p | let res = $p->eval($config);  
                         if( !$res->isEmpty() ,| ^Option(name=$p.name->toOne()->splitOnCamelCase()->toLowerFirstCharacter()->joinStrings('_'), 
                                                         value=$res->toOne()->toOptionValue()), | []);
@@ -189,8 +197,13 @@ function meta::external::format::protobuf::transformation::fromPure::classToMess
 
 function meta::external::format::protobuf::transformation::fromPure::classToMessage(class:Class<Any>[1..*], options:Option[*]):ProtoFile[*]
 {
+   meta::external::format::protobuf::transformation::fromPure::classToMessage($class, $options, EnumScoping.PACKAGE)
+}
+
+function meta::external::format::protobuf::transformation::fromPure::classToMessage(class:Class<Any>[1..*], options:Option[*], enumScoping:EnumScoping[1]):ProtoFile[*]
+{
    let allClasses = $class->map(c | $c->scanTypes([]))->removeDuplicates()->remove(Any);
-   let typesMap = seedPureTypeToProtoBufTypeMapping($allClasses);
+   let typesMap = seedPureTypeToProtoBufTypeMapping($allClasses, $enumScoping);
    let classesByPackage = $allClasses->groupBy(c | $c->elementToProtoPackage());
    
    $classesByPackage->keyValues()->map(p | 
@@ -200,15 +213,18 @@ function meta::external::format::protobuf::transformation::fromPure::classToMess
       let messages = $packageClasses
         ->filter(c|$c->instanceOf(Class))->cast(@Class<Any>)
         ->map(c|
+            let hierarchy = $c->classHierarchyNearestFirst();
             //Collect any abstract base classes
-            let oneOfs = $c->filter(c | ($c->allProperties()->isEmpty() || $c->isAbstract()) && $c->allSpecializations()->isNotEmpty())
+            //allSpecializations() includes the class itself when it is concrete, so the guard must test the strict subtypes - otherwise a leaf class yields a oneof with no fields, which proto3 rejects
+            let oneOfs = $c->filter(c | ($c->allProperties()->isEmpty() || $c->isAbstract()) && $c->allSpecializations()->filter(sc | $sc != $c)->isNotEmpty())
                                       ->removeDuplicates()
                                       ->map(c | let subClasses = $c->allSpecializations()->filter(sc | $sc != $c)->sort({x, y | $x.name->toOne()->compare($y.name->toOne())});
+                                                let oneOfBlock = if($c.properties->isEmpty(), | 0, | $hierarchy->size());
                                                 ^OneOf(
                                                   name=$c.name->toOne()->toLower(),
-                                                  field=$subClasses->map(s | ^Field(name=$s.name->toOne()->meta::pure::functions::string::splitOnCamelCase()->joinStrings('_')->toLower(), 
+                                                  field=$subClasses->map(s | ^Field(name=$s.name->toOne()->meta::pure::functions::string::splitOnCamelCase()->joinStrings('_')->toLower(),
                                                                                     type=$typesMap->get($s)->toOne(),
-                                                                                    number=$subClasses->indexOf($s)+1,
+                                                                                    number=fieldNumber($c, $oneOfBlock, $subClasses->indexOf($s)),
                                                                                     optional=false,
                                                                                     repeated=false
                                                                                     ))
@@ -216,18 +232,18 @@ function meta::external::format::protobuf::transformation::fromPure::classToMess
             ^Message
             (
               name = $c.name->toOne(),
-              content = $oneOfs->concatenate($c.properties->map(p|$p->propertyToField($c.properties->indexOf($p)+1, $typesMap)))
+              content = $oneOfs->concatenate($hierarchy->messageFields($typesMap))
             );
         );
         
       let enumerations = $packageClasses
               ->filter(c|$c->instanceOf(meta::pure::metamodel::type::Enumeration))->cast(@meta::pure::metamodel::type::Enumeration<Any>)
               ->map(e|
-                    ^meta::external::format::protobuf::metamodel::Enumeration
-                    (
-                        name = $e->enumName(),
-                        values = $e->enumValues()->map(v|^meta::external::format::protobuf::metamodel::Enum(constant=$v->toString(), constantNumber=$e->enumValues()->indexOf($v)))
-                    )
+                    let values = $e->enumValues()->map(v|^meta::external::format::protobuf::metamodel::Enum(constant=$v->toString(), constantNumber=$e->enumValues()->indexOf($v)));
+                    if($enumScoping == EnumScoping.MESSAGE,
+                       | ^Message(name = $e->enumName(), content = ^meta::external::format::protobuf::metamodel::Enumeration(name = $e->scopedEnumName(), values = $values)),
+                       | ^meta::external::format::protobuf::metamodel::Enumeration(name = $e->enumName(), values = $values)
+                    );
                 );
 
       let topLevelDefs = $messages->concatenate($enumerations);      
@@ -237,10 +253,13 @@ function meta::external::format::protobuf::transformation::fromPure::classToMess
         ->map(m| $m->match([
           f:Field[1]|$f.type,
           o:OneOf[1]|$o.field.type]))
-        ->filter(t|$t->instanceOf(MessagePtr))->cast(@MessagePtr)
-        ->filter(m | $m.package != $thePackage)
-        ->map(p| if ( $p.package == 'google.protobuf', | 'google/protobuf/' + $p.name->toLower() + '.proto'
-                                                                    , | $p.package->protoPackageToFileName()))
+        ->map(t| $t->match([
+          m:MessagePtr[1]|pair($m.package, $m.name),
+          e:EnumPtr[1]|pair($e.package, $e.name),
+          other:ProtoBufType[1]|[]->cast(@Pair<String,String>)]))
+        ->filter(p | $p.first != $thePackage)
+        ->map(p| if ( $p.first == 'google.protobuf', | 'google/protobuf/' + $p.second->toLower() + '.proto'
+                                                                    , | $p.first->protoPackageToFileName()))
         ->removeDuplicates()->sort()->map(s | ^ProtoImport(name=$s));
         
       ^ProtoFile(syntax=Syntax.proto3, package=$thePackage, 
@@ -250,6 +269,32 @@ function meta::external::format::protobuf::transformation::fromPure::classToMess
                  imports=$imports,
                  options=$options);
    );
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::classHierarchyNearestFirst(class:Class<Any>[1]):Class<Any>[*]
+{
+   classHierarchyNearestFirst($class, [])
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::classHierarchyNearestFirst(level:Class<Any>[*], visited:Class<Any>[*]):Class<Any>[*]
+{
+   let unvisited = $level->filter(c | !$visited->contains($c))->removeDuplicates();
+   if($unvisited->isEmpty(),
+      | $visited,
+      | classHierarchyNearestFirst($unvisited.generalizations.general.rawType->cast(@Class<Any>)->filter(c | $c != Any), $visited->concatenate($unvisited))
+   );
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::messageFields(hierarchy:Class<Any>[*], typesMap:Map<Type, ProtoBufType>[1]):Field[*]
+{
+   $hierarchy->map(declaringClass | $declaringClass.properties->map(p | $p->propertyToField(fieldNumber($declaringClass, $hierarchy->indexOf($declaringClass), $declaringClass.properties->indexOf($p)), $typesMap)));
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::fieldNumber(class:Class<Any>[1], block:Integer[1], index:Integer[1]):Integer[1]
+{
+   assert($index < 999, | 'Protobuf generation supports at most 999 fields per class, but ' + $class->elementToPath() + ' has more');
+   assert($block < 19, | 'Protobuf generation supports at most 19 classes in a hierarchy, but the hierarchy of ' + $class->elementToPath() + ' has more');
+   $block * 1000 + $index + 1;
 }
 
 function meta::external::format::protobuf::transformation::fromPure::propertyToField(property:Property<Nil,Any|*>[1], index:Integer[1], typesMap:Map<Type, ProtoBufType>[1]):Field[1]
@@ -266,7 +311,7 @@ function meta::external::format::protobuf::transformation::fromPure::propertyToF
    );
 }
 
-function <<access.private>> meta::external::format::protobuf::transformation::fromPure::seedPureTypeToProtoBufTypeMapping(types:Type[*]):Map<Type, ProtoBufType>[1]
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::seedPureTypeToProtoBufTypeMapping(types:Type[*], enumScoping:EnumScoping[1]):Map<Type, ProtoBufType>[1]
 {
    newMap(
       [
@@ -286,9 +331,21 @@ function <<access.private>> meta::external::format::protobuf::transformation::fr
       )
       ->concatenate
       (
-         $types->filter(c|$c->instanceOf(meta::pure::metamodel::type::Enumeration))->map(c|pair($c, ^meta::external::format::protobuf::metamodel::EnumPtr(package=$c->elementToProtoPackage(), name=$c.name->toOne())))
+         $types->filter(c|$c->instanceOf(meta::pure::metamodel::type::Enumeration))->cast(@meta::pure::metamodel::type::Enumeration<Any>)
+                 ->map(e|pair($e, ^meta::external::format::protobuf::metamodel::EnumPtr(package=$e->elementToProtoPackage(),
+                                                                                         name=if($enumScoping == EnumScoping.MESSAGE, | $e->enumName() + '.' + $e->scopedEnumName(), | $e->enumName()))))
       )
    )
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::scopedEnumName(enumeration:meta::pure::metamodel::type::Enumeration<Any>[1]):String[1]
+{
+   scopedEnumName('Value', $enumeration->enumValues()->map(v | $v->toString())->concatenate($enumeration->enumName()))
+}
+
+function <<access.private>> meta::external::format::protobuf::transformation::fromPure::scopedEnumName(candidate:String[1], takenNames:String[*]):String[1]
+{
+   if($takenNames->contains($candidate), | scopedEnumName($candidate + '_', $takenNames), | $candidate)
 }
 
 
@@ -296,7 +353,7 @@ function meta::external::format::protobuf::transformation::fromPure::scanTypes(t
 {
    if (!$processed->contains($t),
        |$t->concatenate(if($t->instanceOf(Class),
-                         |$t->cast(@Class<Any>)->allProperties().genericType.rawType->distinct()->concatenate($t->cast(@Class<Any>)->meta::pure::functions::meta::findAllSpecializations())->filter(t|($t->instanceOf(Class) || $t->instanceOf(meta::pure::metamodel::type::Enumeration)) && $t != Any && $t != Map)->map(c|$c->meta::external::format::protobuf::transformation::fromPure::scanTypes($processed->concatenate($t)))->distinct(),
+                         |$t->cast(@Class<Any>)->meta::pure::functions::meta::hierarchicalAllProperties().genericType.rawType->distinct()->concatenate($t->cast(@Class<Any>)->meta::pure::functions::meta::findAllSpecializations())->filter(t|($t->instanceOf(Class) || $t->instanceOf(meta::pure::metamodel::type::Enumeration)) && $t != Any && $t != Map)->map(c|$c->meta::external::format::protobuf::transformation::fromPure::scanTypes($processed->concatenate($t)))->distinct(),
                          |[]
                        )),
        |[]

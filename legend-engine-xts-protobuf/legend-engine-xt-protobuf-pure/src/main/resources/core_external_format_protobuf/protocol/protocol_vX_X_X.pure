@@ -115,6 +115,13 @@ Class meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf
    javaMultipleFiles:Boolean[0..1];
    optimizeFor:meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::OptimizeMode[0..1];
    customOptions:Map<String,Any>[0..1];
+   enumScoping:meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::EnumScoping[0..1];
+}
+
+Enum meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::EnumScoping
+{
+  PACKAGE,
+  MESSAGE
 }
 
 Enum meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::OptimizeMode
@@ -155,6 +162,7 @@ function meta::protocols::pure::vX_X_X::transformation::fromPureGraph::external:
     javaOuterClassname = $input.javaOuterClassname,
     javaMultipleFiles = $input.javaMultipleFiles,
     optimizeFor = if($input.optimizeFor->isEmpty(),|[],|extractEnumValue(meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::OptimizeMode, $input.optimizeFor->toOne()->id())),
-    customOptions = $input.customOptions
+    customOptions = $input.customOptions,
+    enumScoping = if($input.enumScoping->isEmpty(),|[],|extractEnumValue(meta::protocols::pure::vX_X_X::metamodel::invocation::generation::protobuf::EnumScoping, $input.enumScoping->toOne()->id()))
   );
 }
