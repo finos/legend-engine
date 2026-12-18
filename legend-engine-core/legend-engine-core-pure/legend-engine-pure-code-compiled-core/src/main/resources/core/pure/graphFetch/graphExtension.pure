@@ -655,7 +655,8 @@ function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForPrope
                                                     && $p->functionReturnType().rawType->isNotEmpty()
                                                     && $p->functionReturnType().rawType->toOne()->instanceOf(Class));
          let childPropertiesMap = $childProperties->groupBy(p | $p.genericType.rawType->toOne());
-         let propertyTreesBelongingToOwner = meta::pure::graphFetch::findSubTreeWithOwnerOrPropertyTreesFromOwner($inlinedPropertyTree, $owner, $childPropertiesMap);
+         let reachFromOwner = $inlinedPropertyTree->meta::pure::graphFetch::reachFromOwner($owner, $childPropertiesMap, ^Map<Class<Any>, Boolean>());
+         let propertyTreesBelongingToOwner = $reachFromOwner.treesFromOwner;
          let treeClasses = $inlinedPropertyTree->meta::pure::graphFetch::collectPropertyTreeClasses()->removeDuplicates();
          // Compare classes by element path, not object identity: Pure's lazy evaluation can
          // produce multiple objects for the same Class. The existing isStrictSubType helper
@@ -670,7 +671,7 @@ function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForPrope
                                                               && !$c->getAllTypeGeneralisations()->map(t | $t->elementToPath())->contains($ownerPath););
          let setImplSrcClassMatchesOwner = $setImplementation.srcClass->isNotEmpty()
                                               && $setImplementation.srcClass->toOne()->elementToPath() == $ownerPath;
-         let unfetchedProperties = if($setImplSrcClassMatchesOwner, | $inlinedPropertyTree->propertiesUnreachableFromOwner($owner, $childPropertiesMap), | []);
+         let unfetchedProperties = if($setImplSrcClassMatchesOwner, | $reachFromOwner.unreachableProperties, | []);
          // Only needed when the cheaper disjuncts of the assert below do not already hold.
          let needsOwnerReachabilityCheck = $setImplSrcClassMatchesOwner
                                               && $propertyTreesBelongingToOwner->isEmpty()
@@ -872,26 +873,42 @@ function <<access.private>> meta::pure::graphFetch::recordUnfetchedProperties(tr
    );
 }
 
-// Reads on instances that never come from the source. A subtree that owner reaches part of is rebuilt from owner
-// by buildPropertyPathUptoOwner instead, so only subtrees owner reaches none of count.
-function <<access.private>> meta::pure::graphFetch::propertiesUnreachableFromOwner(pTree:PropertyPathTree[1], ownerClass:Class<Any>[1], t:Map<Type, List<AbstractProperty<Any>>>[1]): AbstractProperty<Any>[*]
+Class meta::pure::graphFetch::ReachFromOwner
 {
-   if($pTree->findSubTreeWithOwnerOrPropertyTreesFromOwner($ownerClass, $t)->isEmpty(),
-      | $pTree->propertiesInPropertyTree(),
-      | $pTree.value->match([
-           node:PropertyPathNode[1] | if($ownerClass->reachesFromOwner($node.class, $t), | [], | $pTree.children->map(ch | $ch->propertiesUnreachableFromOwner($ownerClass, $t))),
-           clz : Class<Any>[1]      | if($ownerClass->reachesFromOwner($clz, $t), | [], | $pTree.children->map(ch | $ch->propertiesUnreachableFromOwner($ownerClass, $t))),
-           any : Any[1]             | $pTree.children->map(ch | $ch->propertiesUnreachableFromOwner($ownerClass, $t))
-        ])
-   );
+   treesFromOwner: PropertyPathTree[*];
+   unreachableProperties: AbstractProperty<Any>[*];
+   reachesOwner: Map<Class<Any>, Boolean>[1];
 }
 
-function <<access.private>> meta::pure::graphFetch::propertiesInPropertyTree(pTree:PropertyPathTree[1]): AbstractProperty<Any>[*]
+// One walk for both findSubTreeWithOwnerOrPropertyTreesFromOwner and the reads on instances that never come from the
+// source: a subtree that owner reaches part of is rebuilt from owner by buildPropertyPathUptoOwner, so only the
+// properties of subtrees that owner reaches none of are unreachable. Each class's reachability is computed once.
+function <<access.private>> meta::pure::graphFetch::reachFromOwner(pTree:PropertyPathTree[1], ownerClass:Class<Any>[1], t:Map<Type, List<AbstractProperty<Any>>>[1], reachesOwner:Map<Class<Any>, Boolean>[1]): ReachFromOwner[1]
 {
-   $pTree.value->match([
-      node:PropertyPathNode[1] | $node.property->filter(p | $p != getDummyProperty()),
-      any : Any[1]             | []
-   ])->concatenate($pTree.children->map(ch | $ch->propertiesInPropertyTree()));
+   let nodeClass = $pTree.value->match([
+      node:PropertyPathNode[1] | $node.class,
+      clz : Class<Any>[1]      | $clz,
+      any : Any[1]             | []->cast(@Class<Any>)
+   ]);
+   let known = $nodeClass->map(c | $reachesOwner->get($c));
+   let nodeReaches = $nodeClass->isNotEmpty() && if($known->isEmpty(), | $ownerClass->reachesFromOwner($nodeClass->toOne(), $t), | $known->toOne());
+   let seen = if($nodeClass->isEmpty() || $known->isNotEmpty(), | $reachesOwner, | $reachesOwner->put($nodeClass->toOne(), $nodeReaches));
+   if($nodeReaches,
+      | ^ReachFromOwner(treesFromOwner = $pTree, reachesOwner = $seen),
+      | let children = $pTree.children->fold({ch, res | let r = $ch->reachFromOwner($ownerClass, $t, $res.reachesOwner);
+                                                       ^ReachFromOwner(treesFromOwner = $res.treesFromOwner->concatenate($r.treesFromOwner),
+                                                                       unreachableProperties = $res.unreachableProperties->concatenate($r.unreachableProperties),
+                                                                       reachesOwner = $r.reachesOwner);},
+                                             ^ReachFromOwner(reachesOwner = $seen));
+        if($children.treesFromOwner->isNotEmpty(),
+           | $children,
+           | let nodeProperties = $pTree.value->match([
+                node:PropertyPathNode[1] | $node.property->filter(p | $p != getDummyProperty()),
+                any : Any[1]             | []
+             ]);
+             ^$children(unreachableProperties = $nodeProperties->concatenate($children.unreachableProperties));
+        );
+   );
 }
 
 function <<access.private>> meta::pure::graphFetch::reachesFromOwner(ownerClass:Class<Any>[1], class:Class<Any>[1], t:Map<Type, List<AbstractProperty<Any>>>[1]): Boolean[1]

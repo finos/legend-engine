@@ -48,6 +48,29 @@ Class meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::Box<T>
   value : T[1];
 }
 
+Class meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::Other
+{
+  c : String[0..1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::Deep
+{
+  src   : SrcWithHolder[0..1];
+  other : Other[0..1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::Inner
+{
+  src   : SrcWithHolder[0..1];
+  other : Other[0..1];
+  deep  : Deep[0..1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::Pack
+{
+  inner : Inner[0..1];
+}
+
 // scanProperties only follows functions under meta in its own test package.
 function meta::pure::lineage::scanProperties::test::unfetched::leafCode(holder:Holder[1]):String[0..1]
 {
@@ -67,6 +90,16 @@ function meta::pure::lineage::scanProperties::test::unfetched::stateCode(name:St
 function meta::pure::lineage::scanProperties::test::unfetched::boxed(code:String[1]):String[1]
 {
   ^Box<String>(value = $code).value
+}
+
+function meta::pure::lineage::scanProperties::test::unfetched::innerCodeOr(code:String[1], pack:Pack[0..1]):String[0..1]
+{
+  if($pack->isNotEmpty(), | $pack.inner.src.code->concatenate($pack.inner.other.c)->first(), | $code)
+}
+
+function meta::pure::lineage::scanProperties::test::unfetched::deepCodeOr(code:String[1], pack:Pack[0..1]):String[0..1]
+{
+  if($pack->isNotEmpty(), | $pack.inner.deep.src.holder.leaf.c->concatenate($pack.inner.deep.other.c)->first(), | $code)
 }
 
 function <<access.private>> meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::unfetchedPropertyNames(tree:RootGraphFetchTree<Any>[1]):String[*]
@@ -89,6 +122,20 @@ function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::unfetched:
   let actual = calculateSourceTree(#{Tgt {c}}#, sourceHolderMapping, meta::pure::extension::defaultExtensions());
   assertEquals(#{SrcWithHolder {code, holder {leaf {c}}}}#->sortTree()->treeToString(), $actual->treeToString());
   assertEmpty($actual->unfetchedPropertyNames());
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::testOnlyTheUnreachableBranchUnderAnUnfetchedInstanceIsUnfetched():Boolean[1]
+{
+  let actual = calculateSourceTree(#{Tgt {c}}#, mixedBranchesMapping, meta::pure::extension::defaultExtensions());
+  assertEquals(#{SrcWithHolder {code}}#->treeToString(), $actual->treeToString());
+  assertEquals(['Inner.other', 'Other.c'], $actual->unfetchedPropertyNames());
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::testPathToSourceClassDeepBelowUnfetchedInstancesIsNotUnfetched():Boolean[1]
+{
+  let actual = calculateSourceTree(#{Tgt {c}}#, deepSourceMapping, meta::pure::extension::defaultExtensions());
+  assertEquals(#{SrcWithHolder {code}}#->treeToString(), $actual->treeToString());
+  assertEquals(['Deep.other', 'Other.c'], $actual->unfetchedPropertyNames());
 }
 
 function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::testReadOnPairIsNotAnUnfetchedRead():Boolean[1]
@@ -124,6 +171,24 @@ Mapping meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::sourceHolderMa
   {
     ~src SrcWithHolder
     c: leafCodeOr($src.code, $src.holder)
+  }
+)
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::mixedBranchesMapping
+(
+  *Tgt: Pure
+  {
+    ~src SrcWithHolder
+    c: innerCodeOr($src.code, [])
+  }
+)
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::unfetched::deepSourceMapping
+(
+  *Tgt: Pure
+  {
+    ~src SrcWithHolder
+    c: deepCodeOr($src.code, [])
   }
 )
 
