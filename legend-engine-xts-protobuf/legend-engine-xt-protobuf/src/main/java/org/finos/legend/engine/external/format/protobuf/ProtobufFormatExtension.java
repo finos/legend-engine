@@ -77,6 +77,7 @@ public class ProtobufFormatExtension implements ExternalFormatSchemaGenerationEx
                 ._javaOuterClassname(configuration.javaOuterClassname)
                 ._javaMultipleFiles(configuration.javaMultipleFiles)
                 ._optimizeFor(configuration.optimizeFor == null ? null : pureModel.getEnumValue("meta::external::format::protobuf::transformation::fromPure::OptimizeMode", configuration.optimizeFor.name()))
+                ._enumScoping(configuration.enumScoping == null ? null : pureModel.getEnumValue("meta::external::format::protobuf::transformation::fromPure::EnumScoping", configuration.enumScoping.name()))
                 ._customOptions(new PureMap(configuration.customOptions));
     }
 }

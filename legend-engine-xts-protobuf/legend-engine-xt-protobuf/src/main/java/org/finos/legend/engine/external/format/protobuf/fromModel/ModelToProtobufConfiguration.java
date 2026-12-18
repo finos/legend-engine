@@ -26,6 +26,7 @@ public class ModelToProtobufConfiguration extends ModelToSchemaConfiguration
     public String javaOuterClassname;
     public Boolean javaMultipleFiles;
     public OptimizeMode optimizeFor;
+    public EnumScoping enumScoping;
     public Map<String, Object> customOptions = Collections.EMPTY_MAP;
 
     public ModelToProtobufConfiguration()

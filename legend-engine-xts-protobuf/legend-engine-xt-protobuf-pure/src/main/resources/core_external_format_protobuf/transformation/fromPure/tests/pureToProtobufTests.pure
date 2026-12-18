@@ -81,6 +81,75 @@ Class meta::external::format::protobuf::transformation::fromPure::tests::oneof::
   shapes:meta::external::format::protobuf::transformation::fromPure::tests::oneof::Shape[*];
 }
 
+Class meta::external::format::protobuf::transformation::fromPure::tests::leaf::AllCriteria
+{
+}
+
+Enum meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::CompoundingMethodEnum
+{
+  None,
+  Straight
+}
+
+Enum meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::CompoundingTypeEnum
+{
+  None,
+  Compound
+}
+
+Enum meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::PriceType
+{
+  Value,
+  Spread
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::holder::Holder
+{
+  method:meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::CompoundingMethodEnum[0..1];
+  ctype:meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::CompoundingTypeEnum[0..1];
+  priceType:meta::external::format::protobuf::transformation::fromPure::tests::enumscoping::PriceType[*];
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::MeasureBase
+{
+  value:Float[0..1];
+  unit:String[0..1];
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Quantity extends meta::external::format::protobuf::transformation::fromPure::tests::inheritance::MeasureBase
+{
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Money extends meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Quantity
+{
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::NonNegativeQuantity extends meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Quantity
+{
+}
+
+Class <<typemodifiers.abstract>> meta::external::format::protobuf::transformation::fromPure::tests::inheritance::PayoutBase
+{
+  payerReceiver:String[1];
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::InterestRatePayout extends meta::external::format::protobuf::transformation::fromPure::tests::inheritance::PayoutBase
+{
+  rate:Float[1];
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::TradableProduct
+{
+  quantity:meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Quantity[1];
+  payout:meta::external::format::protobuf::transformation::fromPure::tests::inheritance::PayoutBase[*];
+  counterparty:String[*];
+}
+
+Class meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Trade extends meta::external::format::protobuf::transformation::fromPure::tests::inheritance::TradableProduct
+{
+  tradeDate:StrictDate[1];
+}
+
 
 
 
@@ -279,11 +348,195 @@ function meta::external::format::protobuf::transformation::fromPure::tests::tran
                 '    Circle circle = 1;\n'+
                 '    Rectangle rectangle = 2;\n'+
                 '  }\n'+
-                '}', $resultForInheritence.second);   
+                '}', $resultForInheritence.second);
 }
 
+function <<test.Test>> {serverVersion.start='v1_23_0'} meta::external::format::protobuf::transformation::fromPure::tests::transform_testLeafClassToProtoBuf():Boolean[1]
+{
+  let config = ^ModelToProtobufDataConfiguration(
+                               format = 'Protobuf',
+                               targetSchemaSet='res::ResSchemaSet');
 
+  let binding = meta::external::format::protobuf::transformation::fromPure::transform(newModelUnit()->include(meta::external::format::protobuf::transformation::fromPure::tests::leaf), $config)->map(o|pair($o.location, $o.content));
+  transform_testLeafClassToProtoBuf_assert($binding);
 
+  // Test legacy generation flow
+  let generation = meta::external::format::protobuf::deprecated::generation::transform(meta::external::format::protobuf::deprecated::generation::translateConfig(meta::external::format::protobuf::transformation::fromPure::tests::leaf, $config))->map(o|pair($o.fileName, $o.content));
+  transform_testLeafClassToProtoBuf_assert($generation);
+}
+
+// A class with no properties and no subtypes must not emit a oneof - proto3 rejects an empty oneof block
+function meta::external::format::protobuf::transformation::fromPure::tests::transform_testLeafClassToProtoBuf_assert(results:Pair<String,String>[*]):Boolean[1]
+{
+  let resultForLeaf = $results->filter( r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_leaf.proto');
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.leaf;\n'+
+                '\n' +
+                'message AllCriteria {\n'+
+                '\n'+
+                '}', $resultForLeaf.second);
+}
+
+function <<test.Test>> {serverVersion.start='v1_23_0'} meta::external::format::protobuf::transformation::fromPure::tests::transform_testInheritedPropertiesToProtoBuf():Boolean[1]
+{
+  let config = ^ModelToProtobufDataConfiguration(
+                               format = 'Protobuf',
+                               targetSchemaSet='res::ResSchemaSet');
+
+  let binding = meta::external::format::protobuf::transformation::fromPure::transform(newModelUnit()->include(meta::external::format::protobuf::transformation::fromPure::tests::inheritance), $config)->map(o|pair($o.location, $o.content));
+  transform_testInheritedPropertiesToProtoBuf_assert($binding);
+
+  // Test legacy generation flow
+  let generation = meta::external::format::protobuf::deprecated::generation::transform(meta::external::format::protobuf::deprecated::generation::translateConfig(meta::external::format::protobuf::transformation::fromPure::tests::inheritance, $config))->map(o|pair($o.fileName, $o.content));
+  transform_testInheritedPropertiesToProtoBuf_assert($generation);
+}
+
+function <<test.Test>> {serverVersion.start='v1_23_0'} meta::external::format::protobuf::transformation::fromPure::tests::transform_testTypesReachableOnlyThroughInheritanceToProtoBuf():Boolean[1]
+{
+  let config = ^ModelToProtobufDataConfiguration(
+                               format = 'Protobuf',
+                               targetSchemaSet='res::ResSchemaSet');
+
+  let results = meta::external::format::protobuf::transformation::fromPure::transform(newModelUnit()->include(meta::external::format::protobuf::transformation::fromPure::tests::inheritance::Trade), $config);
+  assertSize($results, 1);
+  assertEquals(['message InterestRatePayout {', 'message Money {', 'message NonNegativeQuantity {', 'message PayoutBase {', 'message Quantity {', 'message Trade {'],
+               $results.content->toOne()->split('\n')->filter(l | $l->startsWith('message ')));
+}
+
+function <<test.Test>> {serverVersion.start='v1_23_0'} meta::external::format::protobuf::transformation::fromPure::tests::transform_testEnumScopingMessageToProtoBuf():Boolean[1]
+{
+  let config = ^ModelToProtobufDataConfiguration(
+                               format = 'Protobuf',
+                               targetSchemaSet='res::ResSchemaSet',
+                               enumScoping=EnumScoping.MESSAGE);
+
+  let results = meta::external::format::protobuf::transformation::fromPure::transform(newModelUnit()->include(meta::external::format::protobuf::transformation::fromPure::tests::enumscoping), $config)->map(o|pair($o.location, $o.content));
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.enumscoping;\n'+
+                '\n' +
+                'message CompoundingMethodEnum {\n'+
+                '  enum Value {\n'+
+                '    None = 0;\n'+
+                '    Straight = 1;\n'+
+                '  }\n'+
+                '}\n'+
+                '\n' +
+                'message CompoundingTypeEnum {\n'+
+                '  enum Value {\n'+
+                '    None = 0;\n'+
+                '    Compound = 1;\n'+
+                '  }\n'+
+                '}\n'+
+                '\n' +
+                'message PriceType {\n'+
+                '  enum Value_ {\n'+
+                '    Value = 0;\n'+
+                '    Spread = 1;\n'+
+                '  }\n'+
+                '}', $results->filter(r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_enumscoping.proto').second);
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.holder;\n'+
+                '\n' +
+                'import "meta_external_format_protobuf_transformation_fromPure_tests_enumscoping.proto";\n' +
+                '\n' +
+                'message Holder {\n'+
+                '  optional meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.CompoundingMethodEnum.Value method = 1;\n'+
+                '  optional meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.CompoundingTypeEnum.Value ctype = 2;\n'+
+                '  repeated meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.PriceType.Value_ price_type = 3;\n'+
+                '}', $results->filter(r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_enumscoping_holder.proto').second);
+}
+
+function <<test.Test>> {serverVersion.start='v1_23_0'} meta::external::format::protobuf::transformation::fromPure::tests::transform_testEnumScopingDefaultsToPackage():Boolean[1]
+{
+  let model = newModelUnit()->include(meta::external::format::protobuf::transformation::fromPure::tests::enumscoping);
+  let results = meta::external::format::protobuf::transformation::fromPure::transform($model, ^ModelToProtobufDataConfiguration(format = 'Protobuf', targetSchemaSet='res::ResSchemaSet'))->map(o|pair($o.location, $o.content));
+  assertEquals($results, meta::external::format::protobuf::transformation::fromPure::transform($model, ^ModelToProtobufDataConfiguration(format = 'Protobuf', targetSchemaSet='res::ResSchemaSet', enumScoping=EnumScoping.PACKAGE))->map(o|pair($o.location, $o.content)));
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.enumscoping;\n'+
+                '\n' +
+                'enum CompoundingMethodEnum {\n'+
+                '  None = 0;\n'+
+                '  Straight = 1;\n'+
+                '}\n'+
+                '\n' +
+                'enum CompoundingTypeEnum {\n'+
+                '  None = 0;\n'+
+                '  Compound = 1;\n'+
+                '}\n'+
+                '\n' +
+                'enum PriceType {\n'+
+                '  Value = 0;\n'+
+                '  Spread = 1;\n'+
+                '}', $results->filter(r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_enumscoping.proto').second);
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.holder;\n'+
+                '\n' +
+                'import "meta_external_format_protobuf_transformation_fromPure_tests_enumscoping.proto";\n' +
+                '\n' +
+                'message Holder {\n'+
+                '  optional meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.CompoundingMethodEnum method = 1;\n'+
+                '  optional meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.CompoundingTypeEnum ctype = 2;\n'+
+                '  repeated meta.external.format.protobuf.transformation.fromPure.tests.enumscoping.PriceType price_type = 3;\n'+
+                '}', $results->filter(r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_enumscoping_holder.proto').second);
+}
+
+function meta::external::format::protobuf::transformation::fromPure::tests::transform_testInheritedPropertiesToProtoBuf_assert(results:Pair<String,String>[*]):Boolean[1]
+{
+  let resultForInheritance = $results->filter( r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests_inheritance.proto');
+  assertEquals('syntax = "proto3";\n'+
+                'package meta.external.format.protobuf.transformation.fromPure.tests.inheritance;\n'+
+                '\n' +
+                'import "google/protobuf/timestamp.proto";\n' +
+                '\n' +
+                'message InterestRatePayout {\n'+
+                '  double rate = 1;\n'+
+                '  string payer_receiver = 1001;\n'+
+                '}\n'+
+                '\n' +
+                'message MeasureBase {\n'+
+                '  optional double value = 1;\n'+
+                '  optional string unit = 2;\n'+
+                '}\n'+
+                '\n' +
+                'message Money {\n'+
+                '  optional double value = 2001;\n'+
+                '  optional string unit = 2002;\n'+
+                '}\n'+
+                '\n' +
+                'message NonNegativeQuantity {\n'+
+                '  optional double value = 2001;\n'+
+                '  optional string unit = 2002;\n'+
+                '}\n'+
+                '\n' +
+                'message PayoutBase {\n'+
+                '  oneof payoutbase {\n'+
+                '    InterestRatePayout interest_rate_payout = 1001;\n'+
+                '  }\n'+
+                '  string payer_receiver = 1;\n'+
+                '}\n'+
+                '\n' +
+                'message Quantity {\n'+
+                '  oneof quantity {\n'+
+                '    Money money = 1;\n'+
+                '    NonNegativeQuantity non_negative_quantity = 2;\n'+
+                '  }\n'+
+                '  optional double value = 1001;\n'+
+                '  optional string unit = 1002;\n'+
+                '}\n'+
+                '\n' +
+                'message TradableProduct {\n'+
+                '  Quantity quantity = 1;\n'+
+                '  repeated PayoutBase payout = 2;\n'+
+                '  repeated string counterparty = 3;\n'+
+                '}\n'+
+                '\n' +
+                'message Trade {\n'+
+                '  google.protobuf.Timestamp trade_date = 1;\n'+
+                '  Quantity quantity = 1001;\n'+
+                '  repeated PayoutBase payout = 1002;\n'+
+                '  repeated string counterparty = 1003;\n'+
+                '}', $resultForInheritance.second);
+}
 
 
 
@@ -299,11 +552,15 @@ function <<test.Test, test.ExcludeAlloy>> meta::external::format::protobuf::tran
                                                                                   )
                                                                        )->map(o|pair($o.location, $o.content));
 
-  assertSize($results, 4);
-  
+  assertSize($results, 8);
+
   meta::external::format::protobuf::transformation::fromPure::tests::transform_testClassToProtoBuf_assert($results);
 
   meta::external::format::protobuf::transformation::fromPure::tests::transform_testOneofToProtoBuf_assert($results);
+
+  meta::external::format::protobuf::transformation::fromPure::tests::transform_testLeafClassToProtoBuf_assert($results);
+
+  meta::external::format::protobuf::transformation::fromPure::tests::transform_testInheritedPropertiesToProtoBuf_assert($results);
 
   let resultForTestPkg = $results->filter( r | $r.first == 'meta_external_format_protobuf_transformation_fromPure_tests.proto');
   assertEquals('syntax = "proto3";\n' +
