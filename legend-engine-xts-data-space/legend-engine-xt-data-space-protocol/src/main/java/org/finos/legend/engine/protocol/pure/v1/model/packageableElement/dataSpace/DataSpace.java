@@ -46,6 +46,8 @@ public class DataSpace extends PackageableElement
 
     public DataSpaceSupportInfo supportInfo;
     public DataSpaceOperationalMetadata operationalMetadata;
+    public DataSpaceDeploymentOwner owner;
+    public DataSpaceMcpServer mcpServer;
 
     @Deprecated
     // NOTE: this field will be deprecated, we should consider adding this to the list of diagrams during deserialization phase

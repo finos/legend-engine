@@ -148,6 +148,10 @@ public class ServiceGrammarComposerExtension implements IServiceGrammarComposerE
         {
             serviceBuilder.append(getTabString()).append("mcpServer: ").append(PureGrammarComposerUtility.convertIdentifier(service.mcpServer)).append(";\n");
         }
+        if (service.sampleQuestions != null)
+        {
+            serviceBuilder.append(getTabString()).append("sampleQuestions:").append(service.sampleQuestions.isEmpty() ? " []" : "\n" + getTabString() + "[\n" + LazyIterate.collect(service.sampleQuestions, q -> getTabString(2) + convertString(q, true)).makeString(",\n") + "\n" + getTabString() + "]").append(";\n");
+        }
         return serviceBuilder.append("}").toString();
     }
 

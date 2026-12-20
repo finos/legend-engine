@@ -51,6 +51,10 @@ identifier:                         VALID_STRING | STRING
                                     | DATA_SPACE_OM_COVERAGE_REGIONS
                                     | DATA_SPACE_OM_UPDATE_FREQUENCY
 
+                                    | DATA_SPACE_MCP_SERVER
+                                    | DATA_SPACE_SAMPLE_QUESTIONS
+                                    | DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION
+
                                     // deprecated
                                     | DATA_SPACE_GROUP_ID
                                     | DATA_SPACE_ARTIFACT_ID
@@ -63,7 +67,7 @@ identifier:                         VALID_STRING | STRING
 definition:                         (dataSpaceElement)*
                                     EOF
 ;
-dataSpaceElement:                   documentation? DATA_SPACE stereotypes? taggedValues? qualifiedName
+dataSpaceElement:                   documentation? DATA_SPACE stereotypes? taggedValues? qualifiedName owner?
                                         BRACE_OPEN
                                             (
                                                 executionContexts
@@ -75,6 +79,7 @@ dataSpaceElement:                   documentation? DATA_SPACE stereotypes? tagge
                                                 | executables
                                                 | supportInfo
                                                 | operationalMetadata
+                                                | mcpServer
 
                                                 // deprecated
                                                 | groupId
@@ -288,6 +293,38 @@ operationalMetadata:                DATA_SPACE_OPERATIONAL_METADATA COLON
 omCoverageRegions:                  DATA_SPACE_OM_COVERAGE_REGIONS COLON BRACKET_OPEN ( identifier (COMMA identifier)* )? BRACKET_CLOSE SEMI_COLON
 ;
 omUpdateFrequency:                  DATA_SPACE_OM_UPDATE_FREQUENCY COLON identifier SEMI_COLON
+;
+
+
+// -------------------------------------- OWNER --------------------------------------
+
+// NOTE: 'owner' and the environment (prod | dev) are plain identifiers, validated in the tree walker
+owner:                              identifier PAREN_OPEN identifier EQUAL INTEGER PAREN_CLOSE
+;
+
+
+// -------------------------------------- MCP --------------------------------------
+
+mcpServer:                          DATA_SPACE_MCP_SERVER COLON
+                                        BRACE_OPEN
+                                            (
+                                                mcpServerId
+                                                | sampleQuestions
+                                                | mcpServerUseLatestActivatedGeneration
+                                            )*
+                                        BRACE_CLOSE
+                                    SEMI_COLON
+;
+mcpServerId:                        DATA_SPACE__EXECUTABLE__ID COLON identifier SEMI_COLON
+;
+mcpServerUseLatestActivatedGeneration:
+                                    DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION COLON BOOLEAN SEMI_COLON
+;
+sampleQuestions:                    DATA_SPACE_SAMPLE_QUESTIONS COLON
+                                        BRACKET_OPEN
+                                            ( STRING (COMMA STRING)* )?
+                                        BRACKET_CLOSE
+                                    SEMI_COLON
 ;
 
 
