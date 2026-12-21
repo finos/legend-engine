@@ -63,9 +63,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exceptAll::testSim
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   2,b\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            2,b
+        #,
+        $res
+    );
 }

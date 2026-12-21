@@ -105,11 +105,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,newCol\n'+
-                  '   1,0.5\n'+
-                  '   2,1.0\n'+
-                  '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,newCol
+            1,0.5
+            2,1.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::stdDev::testSimpleWindowStandardDeviationPopulation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -127,11 +130,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,val,newCol,newCol2\n'+
-                  '   1,1,0.5,0.5\n'+
-                  '   1,2,0.5,0.5\n'+
-                  '   2,2,1.0,1.0\n'+
-                  '   2,4,1.0,1.0\n'+
-                  '#', $res->sort([~id->ascending(), ~val->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,val,newCol,newCol2
+            1,1,0.5,0.5
+            1,2,0.5,0.5
+            2,2,1.0,1.0
+            2,4,1.0,1.0
+        #,
+        $res
+    );
 }

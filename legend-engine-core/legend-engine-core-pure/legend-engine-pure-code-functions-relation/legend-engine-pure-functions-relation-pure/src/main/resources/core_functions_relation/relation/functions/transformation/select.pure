@@ -71,14 +71,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testMultiC
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,other\n'+
-                  '   1,a\n'+
-                  '   3,b\n'+
-                  '   4,c\n'+
-                  '   5,d\n'+
-                  '   6,e\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,other
+            1,a
+            3,b
+            4,c
+            5,d
+            6,e
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testMultiColsSelect_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -98,14 +101,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testMultiC
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,other\n'+
-                  '   1,a\n'+
-                  '   3,b\n'+
-                  '   4,c\n'+
-                  '   5,d\n'+
-                  '   6,e\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,other
+            1,a
+            3,b
+            4,c
+            5,d
+            6,e
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingleColSelectShared<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -123,14 +129,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingle
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str\n'+
-                  '   a\n'+
-                  '   ewe\n'+
-                  '   qw\n'+
-                  '   weq\n'+
-                  '   wwe\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            str
+            a
+            ewe
+            qw
+            weq
+            wwe
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingleColSelect_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -150,14 +159,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingle
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str\n'+
-                  '   a\n'+
-                  '   ewe\n'+
-                  '   qw\n'+
-                  '   weq\n'+
-                  '   wwe\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            str
+            a
+            ewe
+            qw
+            weq
+            wwe
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingleSelectWithQuotedColumn<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -175,14 +187,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingle
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   \'other kind\'\n'+
-                  '   a\n'+
-                  '   b\n'+
-                  '   c\n'+
-                  '   d\n'+
-                  '   e\n'+
-                  '#', $res->sort(~'other kind'->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            'other kind'
+            a
+            b
+            c
+            d
+            e
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingleSelectWithQuotedColumn_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -202,14 +217,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSingle
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   \'other kind\'\n'+
-                  '   a\n'+
-                  '   b\n'+
-                  '   c\n'+
-                  '   d\n'+
-                  '   e\n'+
-                  '#', $res->sort(~'other kind'->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            'other kind'
+            a
+            b
+            c
+            d
+            e
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSelectAll<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -227,14 +245,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSelect
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,other\n'+
-                  '   1,a,a\n'+
-                  '   3,ewe,b\n'+
-                  '   4,qw,c\n'+
-                  '   5,wwe,d\n'+
-                  '   6,weq,e\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,other
+            1,a,a
+            3,ewe,b
+            4,qw,c
+            5,wwe,d
+            6,weq,e
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::select::testSelectAll_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -254,12 +275,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::select::testSelect
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,other\n'+
-                  '   1,a,a\n'+
-                  '   3,ewe,b\n'+
-                  '   4,qw,c\n'+
-                  '   5,wwe,d\n'+
-                  '   6,weq,e\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str,other
+            1,a,a
+            3,ewe,b
+            4,qw,c
+            5,wwe,d
+            6,weq,e
+        #,
+        $res
+    );
 }

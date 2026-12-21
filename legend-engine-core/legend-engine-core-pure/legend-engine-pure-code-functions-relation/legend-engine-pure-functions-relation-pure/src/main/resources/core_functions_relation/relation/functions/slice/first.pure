@@ -72,17 +72,20 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,other\n'+
-                  '   10,0,J,J\n'+
-                  '   8,1,H,H\n'+
-                  '   6,1,F,H\n'+
-                  '   2,1,B,H\n'+
-                  '   5,2,E,E\n'+
-                  '   1,2,A,E\n'+
-                  '   7,3,G,G\n'+
-                  '   3,3,C,G\n'+
-                  '   4,4,D,D\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,other
+            10,0,J,J
+            8,1,H,H
+            6,1,F,H
+            2,1,B,H
+            5,2,E,E
+            1,2,A,E
+            7,3,G,G
+            3,3,C,G
+            4,4,D,D
+            9,5,I,I
+        #,
+        $res
+    );
 }

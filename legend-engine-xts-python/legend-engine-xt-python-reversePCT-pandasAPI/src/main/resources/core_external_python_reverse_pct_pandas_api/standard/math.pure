@@ -359,7 +359,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51.0\n'+
                 '10,0,J,101.0}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::median())',
               '(lambda frame:' +
-               '  frame.groupby("grp").median().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].median().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21.0\\n2,1,B,41.0\\n3,3,C,71.0\\n4,4,D,31.0\\n5,2,E,11.0\\n6,1,F,1.0\\n7,3,G,91.0\\n8,1,H,81.0\\n9,5,I,51.0\\n10,0,J,101.0"))')
         ]
       ),
@@ -379,7 +379,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::median())',
               '(lambda frame:' +
-               '  frame.groupby("grp").median().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].median().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41\\n3,3,C,71\\n4,4,D,31\\n5,2,E,11\\n6,1,F,1\\n7,3,G,91\\n8,1,H,81\\n9,5,I,51\\n10,0,J,101"))')
         ]
       ),
@@ -399,7 +399,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51d\n'+
                 '10,0,J,101.0d}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber->meta::pure::functions::lang::cast(@Number):y: Number[*]|$y->meta::pure::functions::math::median())',
               '(lambda frame:' +
-               '  frame.groupby("grp").median().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].median().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21d\\n2,1,B,31.0d\\n3,3,C,71d\\n4,4,D,31d\\n5,2,E,11d\\n6,1,F,1d\\n7,3,G,91d\\n8,1,H,81d\\n9,5,I,51d\\n10,0,J,101.0d"))')
         ]
       ),
@@ -508,7 +508,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,2,I,51.0\n'+
                 '10,2,J,101.0}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::mode())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mode().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mode().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,101.0\\n2,0,B,32.0\\n3,3,C,71.0\\n4,1,D,41.0\\n5,2,E,11.0\\n6,1,F,5.0\\n7,1,G,5.0\\n8,1,H,5.0\\n9,2,I,51.0\\n10,2,J,101.0"))')
         ]
       ),
@@ -528,7 +528,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,2,I,51\n'+
                 '10,2,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::mode())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mode().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mode().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,101\\n2,0,B,32\\n3,3,C,71\\n4,1,D,41\\n5,2,E,11\\n6,1,F,5\\n7,1,G,5\\n8,1,H,5\\n9,2,I,51\\n10,2,J,101"))')
         ]
       ),
@@ -548,7 +548,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,2,I,51\n'+
                 '10,2,J,101.00}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::mode())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mode().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mode().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,101\\n2,0,B,32.0\\n3,3,C,71\\n4,1,D,41\\n5,2,E,11.0\\n6,1,F,5.0\\n7,1,G,5.00\\n8,1,H,5\\n9,2,I,51\\n10,2,J,101.00"))')
         ]
       ),
@@ -705,7 +705,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::sum())',
               '(lambda frame:' +
-               '  frame.groupby("grp").sum().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].sum().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41\\n3,3,C,71\\n4,4,D,31\\n5,2,E,11\\n6,1,F,1\\n7,3,G,91\\n8,1,H,81\\n9,5,I,51\\n10,0,J,101"))')
         ]
       ),
@@ -725,7 +725,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51.15\n'+
                 '10,0,J,101.1}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::sum())',
               '(lambda frame:' +
-               '  frame.groupby("grp").sum().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].sum().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21.12\\n2,1,B,41.14\\n3,3,C,71.17\\n4,4,D,31.13\\n5,2,E,11.11\\n6,1,F,1.11\\n7,3,G,91.19\\n8,1,H,81.18\\n9,5,I,51.15\\n10,0,J,101.1"))')
         ]
       ),
@@ -745,7 +745,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51d\n'+
                 '10,0,J,101.101d}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber->meta::pure::functions::lang::cast(@Number):y: Number[*]|$y->meta::pure::functions::math::sum())',
               '(lambda frame:' +
-               '  frame.groupby("grp").sum().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].sum().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21d\\n2,1,B,41.14d\\n3,3,C,71d\\n4,4,D,31.13d\\n5,2,E,11d\\n6,1,F,1.11d\\n7,3,G,91d\\n8,1,H,81.18d\\n9,5,I,51d\\n10,0,J,101.101d"))')
         ]
       ),
@@ -862,7 +862,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::min())',
               '(lambda frame:' +
-               '  frame.groupby("grp").min().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].min().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41\\n3,3,C,71\\n4,4,D,31\\n5,2,E,11\\n6,1,F,1\\n7,3,G,91\\n8,1,H,81\\n9,5,I,51\\n10,0,J,101"))')
         ]
       ),
@@ -882,7 +882,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51.15\n'+
                 '10,0,J,101.101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::min())',
               '(lambda frame:' +
-               '  frame.groupby("grp").min().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].min().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21.12\\n2,1,B,41.14\\n3,3,C,71.17\\n4,4,D,31.13\\n5,2,E,11.11\\n6,1,F,1.1\\n7,3,G,91.19\\n8,1,H,81.18\\n9,5,I,51.15\\n10,0,J,101.101"))')
         ]
       ),
@@ -902,7 +902,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51d\n'+
                 '10,0,J,101.101d}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber->meta::pure::functions::lang::cast(@Number):y: Number[*]|$y->meta::pure::functions::math::min())',
               '(lambda frame:' +
-               '  frame.groupby("grp").min().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].min().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21d\\n2,1,B,41.14d\\n3,3,C,71d\\n4,4,D,31.13d\\n5,2,E,11d\\n6,1,F,1.1d\\n7,3,G,91d\\n8,1,H,81.18d\\n9,5,I,51d\\n10,0,J,101.101d"))')
         ]
       ),
@@ -1019,7 +1019,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::max())',
               '(lambda frame:' +
-               '  frame.groupby("grp").max().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].max().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41\\n3,3,C,71\\n4,4,D,31\\n5,2,E,11\\n6,1,F,1\\n7,3,G,91\\n8,1,H,81\\n9,5,I,51\\n10,0,J,101"))')
         ]
       ),
@@ -1039,7 +1039,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51.15\n'+
                 '10,0,J,101.101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::max())',
               '(lambda frame:' +
-               '  frame.groupby("grp").max().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].max().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21.12\\n2,1,B,41.14\\n3,3,C,71.17\\n4,4,D,31.13\\n5,2,E,11.11\\n6,1,F,1.1\\n7,3,G,91.19\\n8,1,H,81.18\\n9,5,I,51.15\\n10,0,J,101.101"))')
         ]
       ),
@@ -1059,7 +1059,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101.101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber->meta::pure::functions::lang::cast(@Number):y: Number[*]|$y->meta::pure::functions::math::max())',
               '(lambda frame:' +
-               '  frame.groupby("grp").max().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].max().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41.14\\n3,3,C,71\\n4,4,D,31.13\\n5,2,E,11\\n6,1,F,1.1\\n7,3,G,91\\n8,1,H,81.18\\n9,5,I,51\\n10,0,J,101.101"))')
         ]
       ),
@@ -1165,7 +1165,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51\n'+
                 '10,0,J,101}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Integer[0..1])[1]|$x.employeeNumber:y: Integer[*]|$y->meta::pure::functions::math::average())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mean().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mean().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21\\n2,1,B,41\\n3,3,C,71\\n4,4,D,31\\n5,2,E,11\\n6,1,F,1\\n7,3,G,91\\n8,1,H,81\\n9,5,I,51\\n10,0,J,101"))')
         ]
       ),
@@ -1185,7 +1185,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51.0\n'+
                 '10,0,J,101.0}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber:y: Float[*]|$y->meta::pure::functions::math::average())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mean().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mean().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21.0\\n2,1,B,41.0\\n3,3,C,71.0\\n4,4,D,31.0\\n5,2,E,11.0\\n6,1,F,1.0\\n7,3,G,91.0\\n8,1,H,81.0\\n9,5,I,51.0\\n10,0,J,101.0"))')
         ]
       ),
@@ -1205,7 +1205,7 @@ function meta::external::python::reversePCT::pandasAPI::pythonPandasAPIReversesS
                 '9,5,I,51d\n'+
                 '10,0,J,101.0d}#->meta::pure::functions::relation::groupBy(~grp, ~newCol:x: (id:Integer[0..1], grp:Integer[0..1], name:String[0..1], employeeNumber:Float[0..1])[1]|$x.employeeNumber->meta::pure::functions::lang::cast(@Number):y: Number[*]|$y->meta::pure::functions::math::average())',
               '(lambda frame:' +
-               '  frame.groupby("grp").mean().rename(columns={"employeeNumber": "newCol"})' +
+               '  frame.groupby("grp")[["employeeNumber"]].mean().rename(columns={"employeeNumber": "newCol"})' +
                ')(csv_frame("\\nid,grp,name,employeeNumber\\n1,2,A,21d\\n2,1,B,41.0d\\n3,3,C,71d\\n4,4,D,31d\\n5,2,E,11d\\n6,1,F,1d\\n7,3,G,91d\\n8,1,H,81d\\n9,5,I,51d\\n10,0,J,101.0d"))')
         ]
       ),

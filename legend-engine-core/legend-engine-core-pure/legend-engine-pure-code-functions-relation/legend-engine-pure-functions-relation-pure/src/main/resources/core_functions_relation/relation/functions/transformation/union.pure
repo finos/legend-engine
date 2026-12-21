@@ -62,12 +62,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::union::testUnionRe
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   4,qw\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            4,qw
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::union::testSimpleUnion_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -90,10 +93,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::union::testSimpleU
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   5,qwea\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            5,qwea
+        #,
+        $res
+    );
 }

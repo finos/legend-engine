@@ -161,7 +161,7 @@
     "expectedError" : "[unsupported-api] Window Columns not supported for Database Type: Spanner"
   }, {
     "test" : "meta::pure::functions::relation::tests::drop::testSimpleDrop_MultipleExpressions_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   val,str\\n   5,wwe\\n   6,weq\\n#'\nactual:   '#TDS\\n   val,str\\n   4,qw\\n   5,wwe\\n#'"
+    "expectedError" : "#TDS\n   val:Integer[0..1],str:String[0..1]\n   5,wwe\n   6,weq\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::equalAll::testEqualAll_EmptyRelation_Function_1__Boolean_1_",
     "expectedError" : "ALL subqueries with operators other than <>/!= are not supported"
@@ -800,7 +800,7 @@
     "expectedError" : "[unsupported-api] Window Columns not supported for Database Type: Spanner"
   }, {
     "test" : "meta::pure::functions::relation::tests::slice::testSimpleSlice_MultipleExpressions_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   val,str\\n   3,ewe\\n   4,qw\\n#'\nactual:   '#TDS\\n   val,str\\n   3,ewe\\n   1,a\\n#'"
+    "expectedError" : "#TDS\n   val:Integer[0..1],str:String[0..1]\n   3,ewe\n   4,qw\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::write::testWrite_Function_1__Boolean_1_",
     "expectedError" : "\nexpected: 5\nactual:   0"
@@ -827,13 +827,13 @@
     "expectedError" : "[unsupported-api] Semi structured array element processing not supported for Database Type: Spanner"
   }, {
     "test" : "meta::pure::functions::relation::tests::sort::testSortEmptyFirstTwoArg_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,name\\n   null,Pierre\\n   1,Sachin\\n   2,George\\n#'\nactual:   '#TDS\\n   id,name\\n   1,Sachin\\n   2,George\\n   null,Pierre\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1]\n   null,Pierre\n   1,Sachin\n   2,George\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::sort::testSortEmptyFirst_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,name\\n   null,Pierre\\n   1,Sachin\\n   2,George\\n   3,David\\n#'\nactual:   '#TDS\\n   id,name\\n   1,Sachin\\n   2,George\\n   3,David\\n   null,Pierre\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1]\n   null,Pierre\n   1,Sachin\n   2,George\n   3,David\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_EmptyFirst_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   grp,names\\n   1,N,A,B\\n   2,C\\n#'\nactual:   '#TDS\\n   grp,names\\n   1,A,B,N\\n   2,C\\n#'"
+    "expectedError" : "#TDS\n   grp:Integer[0..1],names:String[0..1]\n   1,N,A,B\n   2,C\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::generateSeries::testGenerateSeries_Empty_Function_1__Boolean_1_",
     "expectedError" : "[unsupported-api] generateSeries is not supported for Database Type: Spanner"

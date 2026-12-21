@@ -103,10 +103,13 @@ meta::pure::functions::relation::tests::composition::test_Distinct_Filter<T|m>(
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   3,a\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            val,str
+            3,a
+        #,
+        $res
+    );
 }
 ```
 
@@ -118,11 +121,12 @@ meta::pure::functions::relation::tests::composition::test_Distinct_Filter<T|m>(
   This is why the pipeline is built inside `{| … }` rather than executed directly.
 - **`#TDS … #` is the source relation**, written inline. Columns are untyped unless annotated
   (`payload:meta::pure::metamodel::variant::Variant`, `fromDate:Date[1]`), and `null` is a literal.
-- **`->sort(…)` before `->toString()`** is a convention, not part of what is being tested: row order
-  out of a relational store is not guaranteed, so the assertion sorts first. A test that omits the
-  sort is asserting that the pipeline itself determines the order.
-- **`assertTdsEquivalent(expected, actual, tolerance)`** replaces `assertEquals` where floats or
-  dates are involved; the trailing numbers are tolerances.
+- **`assertTdsEquivalent(expected, actual)`** compares the result with an expected `#TDS` literal
+  as a multiset of rows: row order out of a relational store is not guaranteed, so the result is
+  not sorted first. Optional trailing numbers are tolerances for numbers and for dates (in seconds).
+  When the order *is* what the test is about — the pipeline ends in a `sort`, possibly followed by
+  `limit`, `drop`, `slice`, `select` or `filter` — use `assertTdsEqual` instead, which compares exactly
+  and takes no tolerance.
 - **Qualifier stereotypes** (`PCTRelationQualifier.relation` / `.aggregation` / `.olap`,
   `PCTCoreQualifier.variant`) classify the test by feature area and are carried into the PCT report.
 
@@ -390,7 +394,8 @@ manifests by package name picks them up and overstates the counts above by three
    you are adding to.
 3. **Keep the source `#TDS` minimal** but large enough that the orders being contrasted give
    *different* answers — a composition test whose two orderings agree proves nothing.
-4. **Sort before asserting**, unless the ordering is the thing under test.
+4. **Assert with `assertTdsEquivalent`**, which ignores row order; use `assertTdsEqual`
+   only when the ordering is the thing under test.
 5. **Tag it** with the right `PCTRelationQualifier` stereotypes.
 6. **Give it a `'''…'''` literal**, like every one of its neighbours — one or two sentences saying
    what the test pins down, not what it does. Add it to the matching theme table here too; the

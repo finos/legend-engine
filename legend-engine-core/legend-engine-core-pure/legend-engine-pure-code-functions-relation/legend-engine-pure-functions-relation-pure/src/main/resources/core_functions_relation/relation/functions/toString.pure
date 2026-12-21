@@ -19,13 +19,15 @@ import meta::pure::functions::relation::*;
 '''
 Renders a relation in the `#TDS` literal format.
 
-The format `#TDS ... #` accepts as input, so the output can be pasted back into Pure — which is why
-almost every PCT test in this repository asserts against a `toString` result rather than inspecting
-rows. Values are escaped as `toCSVString(String[1]):String[1]` describes, and an absent value prints
-as `null`.
+The format `#TDS ... #` accepts as input, so the output can usually be pasted back into Pure as an
+expected value. Values are escaped as `toCSVString(String[1]):String[1]` describes, and an absent
+value prints as `null`. Not every rendering reads back unchanged: a value containing a comma is not
+quoted, an empty string prints as nothing (which a literal reads as absent), and a Variant cell
+prints as quoted JSON (which a literal reads as a String unless the column is typed `Variant`).
 
-**Row order is whatever the relation happens to have**, so sort before rendering when comparing
-against a fixed expectation.
+**Row order is whatever the relation happens to have.** To check a result in a test, compare
+relations with `assertTdsEquivalent(Relation<Any>[1], Relation<Any>[1]):Boolean[1]`, which ignores
+row order, rather than comparing rendered strings.
 
 **Parameters**
 - `rel` — the relation to render.

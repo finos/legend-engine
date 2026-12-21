@@ -91,10 +91,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   idSum\n'+
-                  '   6\n'+
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            idSum
+            6
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::aggregate::testSimpleAggregate_AggColSpecArray<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -110,10 +113,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   idSum,codes\n'+
-                  '   6,A:A:A\n'+
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            idSum,codes
+            6,A:A:A
+        #,
+        $res
+    );
 }
 
 '''
@@ -135,10 +141,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   valSum,idSum\n'+
-                  '   45,10\n'+
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            valSum,idSum
+            45,10
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::aggregate::testSimpleAggregate_WithFilter<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -158,8 +167,11 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   idSum\n'+
-                  '   6\n'+
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            idSum
+            6
+        #,
+        $res
+    );
 }

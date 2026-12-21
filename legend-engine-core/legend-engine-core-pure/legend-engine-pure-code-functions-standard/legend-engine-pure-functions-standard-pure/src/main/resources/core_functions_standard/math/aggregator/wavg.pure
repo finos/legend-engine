@@ -79,14 +79,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,wavgCol\n'+
-                  '   1,180.0\n'+
-                  '   2,150.0\n'+
-                  '   3,362.5\n'+
-                  '   4,700.0\n'+
-                  '   5,350.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,wavgCol
+            1,180.0
+            2,150.0
+            3,362.5
+            4,700.0
+            5,350.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::wavg::testSimpleGroupByMultipleWavg<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -109,12 +112,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,wavgCol1,wavgCol2\n'+
-                  '   1,180.0,220.0\n'+
-                  '   2,150.0,175.0\n'+
-                  '   3,362.5,325.0\n'+
-                  '   4,700.0,700.0\n'+
-                  '   5,350.0,350.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,wavgCol1,wavgCol2
+            1,180.0,220.0
+            2,150.0,175.0
+            3,362.5,325.0
+            4,700.0,700.0
+            5,350.0,350.0
+        #,
+        $res
+    );
 }

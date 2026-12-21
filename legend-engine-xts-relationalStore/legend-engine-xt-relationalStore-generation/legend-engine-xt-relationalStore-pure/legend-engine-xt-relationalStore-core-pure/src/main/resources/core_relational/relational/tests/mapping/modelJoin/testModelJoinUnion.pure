@@ -74,14 +74,14 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'from contractTable as "root") as "unionalias_0" on ("unionalias_0".firmId = "root".ID)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee First Name'
        Apple, Alice
        Apple, Bob
        Google, Charlie
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending(), ~'Employee First Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -144,14 +144,14 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'from contractTable as "root") as "unionalias_1" on ("unionalias_1".firmId = "unionBase".id)';
   assertSameSQL($expectedSql, $result->sql()); 
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee First Name'
        Apple, Alice
        Apple, Bob
        Meta, Charlie
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending(), ~'Employee First Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -212,12 +212,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'from contractTable as "root") as "unionalias_1" where "unionalias_1".firmId = "root".ID and "unionalias_1"."fullTimeTableAGE_contractTableAGE" > 30)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee First Name'
        Google, Charlie
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending(), ~'Employee First Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -272,13 +272,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'group by "firmtable_2".ID) as "firmtable_1" on ("root".ID = "firmtable_1".ID)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee Count'
        Apple, 2
        Google, 1
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -351,12 +351,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'where "unionalias_1".firmId = "root".ID and "unionalias_1"."fullTimeTableAGE_contractTableAGE" > 30)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee First Name'
        Google, Charlie
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -485,13 +485,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     'left outer join contractTable as "contracttable_0" on ("contracttable_0".FIRMID = "unionBase".id)';
   assertSameSQL($expectedSql, $result->sql());
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee Code'
        Apple, TDSNull
        Google, BCODE
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================
@@ -540,14 +540,14 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::modelJo
     meta::relational::extension::relationalExtensions()
   );
 
-  assertEquals(
+  meta::pure::functions::relation::assertTdsEquivalent(
     #TDS
        'Legal Name', 'Employee First Name'
        Apple, Alice
        Apple, Bob
        Meta, Charlie
-    #->toString(),
-    $result.values->at(0)->sort([~'Legal Name'->ascending(), ~'Employee First Name'->ascending()])->toString());
+    #,
+    $result.values->at(0));
 }
 
 // =============================================================================

@@ -109,15 +109,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,101.0\n'+
-                  '   1,41.0\n'+
-                  '   2,16.0\n'+
-                  '   3,81.0\n'+
-                  '   4,31.0\n'+
-                  '   5,51.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,101.0
+            1,41.0
+            2,16.0
+            3,81.0
+            4,31.0
+            5,51.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::median::testMedian_Integers_Relation_Aggregate<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -140,15 +143,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,101.0\n'+
-                  '   1,41.0\n'+
-                  '   2,16.0\n'+
-                  '   3,81.0\n'+
-                  '   4,31.0\n'+
-                  '   5,51.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,101.0
+            1,41.0
+            2,16.0
+            3,81.0
+            4,31.0
+            5,51.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::median::testMedian_Numbers_Relation_Aggregate<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -171,15 +177,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,101.0\n'+
-                  '   1,31.0\n'+
-                  '   2,16.0\n'+
-                  '   3,81.0\n'+
-                  '   4,31.0\n'+
-                  '   5,51.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,101.0
+            1,31.0
+            2,16.0
+            3,81.0
+            4,31.0
+            5,51.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::median::testMedian_Floats_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -202,19 +211,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10.0,0,J,10.0\n'+
-                  '   2.0,1,B,6.0\n'+
-                  '   6.0,1,F,6.0\n'+
-                  '   7.0,1,H,6.0\n'+
-                  '   1.0,2,A,3.0\n'+
-                  '   5.0,2,E,3.0\n'+
-                  '   3.0,3,C,5.0\n'+
-                  '   7.0,3,G,5.0\n'+
-                  '   4.0,4,D,4.0\n'+
-                  '   9.0,5,I,9.0\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10.0,0,J,10.0
+            2.0,1,B,6.0
+            6.0,1,F,6.0
+            7.0,1,H,6.0
+            1.0,2,A,3.0
+            5.0,2,E,3.0
+            3.0,3,C,5.0
+            7.0,3,G,5.0
+            4.0,4,D,4.0
+            9.0,5,I,9.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::median::testMedian_Integers_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -237,19 +249,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10.0\n'+
-                  '   2,1,B,6.0\n'+
-                  '   6,1,F,6.0\n'+
-                  '   7,1,H,6.0\n'+
-                  '   1,2,A,3.0\n'+
-                  '   5,2,E,3.0\n'+
-                  '   3,3,C,5.0\n'+
-                  '   7,3,G,5.0\n'+
-                  '   4,4,D,4.0\n'+
-                  '   9,5,I,9.0\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10.0
+            2,1,B,6.0
+            6,1,F,6.0
+            7,1,H,6.0
+            1,2,A,3.0
+            5,2,E,3.0
+            3,3,C,5.0
+            7,3,G,5.0
+            4,4,D,4.0
+            9,5,I,9.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::median::testMedian_Numbers_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -285,5 +300,5 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             7.7,3,G,5.5
             4.4,4,D,4.4
             9.9,5,I,9.9
-          #, $res->sort([~grp->ascending(), ~id->ascending()]), 0.1);
+          #, $res, 0.1);
 }

@@ -65,14 +65,14 @@ function <<test.Test>> meta::relational::tests::mapping::inheritance::cross::tes
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::inheritance::cross::testProjectAssociationTdsV2():Boolean[1]
 {
   let result = execute(|Person.all()->project(~[wheelCount:p|$p.roadVehicles->map(r|$r.wheelCount)]), inheritanceMappingCross, meta::external::store::relational::tests::testRuntime(), meta::relational::extension::relationalExtensions()).values->at(0);
-  assertEquals('#TDS\n' +
-                 '   wheelCount\n' +
-                 '   2\n' +
-                 '   3\n' +
-                 '   4\n' +
-                 '   4\n' +
-                 '   4\n' +
-                 '#', $result->sort([~wheelCount->ascending()])->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(#TDS
+          wheelCount
+          2
+          3
+          4
+          4
+          4
+      #, $result);
 }
 
 function <<test.Test>> meta::relational::tests::mapping::inheritance::cross::testProjectTwoLambdas():Boolean[1]

@@ -132,13 +132,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,32.0\n'+
-                  '   1,5.0\n'+
-                  '   2,101.0\n'+
-                  '   3,71.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,32.0
+            1,5.0
+            2,101.0
+            3,71.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::mode::testMode_Integer_Relation_Aggregate<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -162,13 +165,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,32\n'+
-                  '   1,5\n'+
-                  '   2,101\n'+
-                  '   3,71\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,32
+            1,5
+            2,101
+            3,71
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::mode::testMode_Number_Relation_Aggregate<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -192,13 +198,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,32.0\n'+
-                  '   1,5.0\n'+
-                  '   2,101.0\n'+
-                  '   3,71.0\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,32.0
+            1,5.0
+            2,101.0
+            3,71.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::mode::testMode_Floats_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -221,19 +230,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,value,newCol\n'+
-                  '   7,0,10.0,10.0\n'+
-                  '   4,1,10.0,10.0\n'+
-                  '   5,1,2.0,10.0\n'+
-                  '   8,1,7.0,10.0\n'+
-                  '   10,1,10.0,10.0\n'+
-                  '   1,2,1.0,1.0\n'+
-                  '   2,3,7.0,7.0\n'+
-                  '   3,3,7.0,7.0\n'+
-                  '   9,4,4.0,4.0\n'+
-                  '   6,5,9.0,9.0\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,value,newCol
+            7,0,10.0,10.0
+            4,1,10.0,10.0
+            5,1,2.0,10.0
+            8,1,7.0,10.0
+            10,1,10.0,10.0
+            1,2,1.0,1.0
+            2,3,7.0,7.0
+            3,3,7.0,7.0
+            9,4,4.0,4.0
+            6,5,9.0,9.0
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::mode::testMode_Integer_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -256,19 +268,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,value,newCol\n'+
-                   '   7,0,10,10\n'+
-                  '   4,1,10,10\n'+
-                  '   5,1,2,10\n'+
-                  '   8,1,7,10\n'+
-                  '   10,1,10,10\n'+
-                  '   1,2,1,1\n'+
-                  '   2,3,7,7\n'+
-                  '   3,3,7,7\n'+
-                  '   9,4,4,4\n'+
-                  '   6,5,9,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,value,newCol
+            7,0,10,10
+            4,1,10,10
+            5,1,2,10
+            8,1,7,10
+            10,1,10,10
+            1,2,1,1
+            2,3,7,7
+            3,3,7,7
+            9,4,4,4
+            6,5,9,9
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> meta::pure::functions::math::tests::mode::testMode_Number_Relation_Window<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -291,17 +306,20 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,value,newCol\n'+
-                  '   7,0,10.0,10.0\n'+
-                  '   4,1,10.0,10.0\n'+
-                  '   5,1,2.0,10.0\n'+
-                  '   8,1,7.0,10.0\n'+
-                  '   10,1,10.0,10.0\n'+
-                  '   1,2,1.0,1.0\n'+
-                  '   2,3,7.0,7.0\n'+
-                  '   3,3,7.0,7.0\n'+
-                  '   9,4,4.0,4.0\n'+
-                  '   6,5,9.0,9.0\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,value,newCol
+            7,0,10.0,10.0
+            4,1,10.0,10.0
+            5,1,2.0,10.0
+            8,1,7.0,10.0
+            10,1,10.0,10.0
+            1,2,1.0,1.0
+            2,3,7.0,7.0
+            3,3,7.0,7.0
+            9,4,4.0,4.0
+            6,5,9.0,9.0
+        #,
+        $res
+    );
 }

@@ -115,10 +115,10 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithEmptyColumnTe
               3, c
             #->extend(~newCol: r|if($r.id < 0, | [], | 'valid'))->rowsWithEmptyColumn(~newCol)->select(~[id,code,newCol]);
 
-  assertEquals('#TDS\n'+
-                '   id,code,newCol\n'+
-                '   -1,a,null\n'+                                  
-                '#', $rel->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(#TDS
+          id,code,newCol
+          -1,a,null
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::rowsWithNonEmptyColumnTest():Boolean[1]
@@ -130,11 +130,11 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithNonEmptyColum
                   3, c
                 #->extend(~newCol: r|if($r.id < 0, | [], | 'valid'))->rowsWithNonEmptyColumn(~newCol)->select(~[id,code,newCol]);
 
-  assertEquals( '#TDS\n'+
-                '   id,code,newCol\n'+
-                '   2,b,valid\n'+
-                '   3,c,valid\n'+                                                 
-                '#', $rel->sort(~id->ascending())->toString());
+  meta::pure::functions::relation::assertTdsEquivalent( #TDS
+          id,code,newCol
+          2,b,valid
+          3,c,valid
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::rowsWithValueOutsideRangeTest():Boolean[1]
@@ -146,11 +146,11 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithValueOutsideR
                   34, c
                 #->rowsWithValueOutsideRange(~id, 1, 20)->select(~[id,code]);
 
-  assertEquals( '#TDS\n'+
-                '   id,code\n'+
-                '   -1,a\n'+
-                '   34,c\n'+                  
-                '#', $rel->sort(~id->ascending())->toString());
+  meta::pure::functions::relation::assertTdsEquivalent( #TDS
+          id,code
+          -1,a
+          34,c
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::rowsWithNegativeValueTest():Boolean[1]
@@ -162,10 +162,10 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithNegativeValue
                   3, c
                 #->rowsWithNegativeValue(~id)->select(~[id,code]);
 
-  assertEquals( '#TDS\n'+
-                '   id,code\n'+
-                '   -1,a\n'+
-                '#', $rel->toString());
+  meta::pure::functions::relation::assertTdsEquivalent( #TDS
+          id,code
+          -1,a
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::rowsWithColumnLongerThanTest():Boolean[1]
@@ -177,11 +177,11 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithColumnLongerT
                   3, c1
                 #->rowsWithColumnLongerThan(~code, 4)->select(~[id,code]);
 
-  assertEquals( '#TDS\n'+
-                '   id,code\n'+
-                '   -1,a12345\n'+
-                '   2,b2452\n'+                      
-                '#', $rel->sort(~id->ascending())->toString());
+  meta::pure::functions::relation::assertTdsEquivalent( #TDS
+          id,code
+          -1,a12345
+          2,b2452
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::rowsWithColumnDiffersFromPatternTest():Boolean[1]
@@ -193,10 +193,10 @@ function <<test.Test>> meta::external::dataquality::tests::rowsWithColumnDiffers
                   3, 67
                 #->rowsWithColumnDiffersFromPattern(~code, '[0-9]*')->select(~[id,code]);
 
-  assertEquals( '#TDS\n'+
-                '   id,code\n'+
-                '   2,bt1\n'+                   
-                '#', $rel->toString());
+  meta::pure::functions::relation::assertTdsEquivalent( #TDS
+          id,code
+          2,bt1
+      #, $rel);
 }
 
 function <<test.Test>> meta::external::dataquality::tests::normalizeDateTimeWithValueTest():Boolean[1]

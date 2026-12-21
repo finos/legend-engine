@@ -104,7 +104,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             2,30,q1
             2,40,q2
         #,
-        $res->sort([ascending(~id), ascending(~quarter)]),
+        $res,
         0.00001
     );
 }
@@ -127,7 +127,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             1,10,q1
             2,30,q1
         #,
-        $res->sort([ascending(~id)]),
+        $res,
         0.00001
     );
 }
@@ -151,7 +151,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             1,20,q2
             2,30,q1
         #,
-        $res->sort([ascending(~id), ascending(~quarter)]),
+        $res,
         0.00001
     );
 }
@@ -176,7 +176,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             2,30,q1
             2,null,q2
         #,
-        $res->sort([ascending(~id), ascending(~quarter)]),
+        $res,
         0.00001
     );
 }
@@ -201,7 +201,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             2,30,q1
             2,40.5,q2
         #,
-        $res->sort([ascending(~id), ascending(~quarter)]),
+        $res,
         0.00001
     );
 }
@@ -223,7 +223,7 @@ function <<PCT.test>> meta::pure::functions::relation::tests::unpivot::testUnpiv
             1,10,Q1_Sales
             1,20,Q2_Sales
         #,
-        $res->sort([ascending(~quarter)]),
+        $res,
         0.00001
     );
 }
