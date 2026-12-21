@@ -56,7 +56,7 @@ function meta::relational::mapping::generateExecutionNodeForPostProcessedResult(
 
 function meta::relational::mapping::generateExecutionNodeForPostProcessedResult(postProcessorResult:PostProcessorResult[1], sq:meta::pure::mapping::StoreQuery[1], store:Database[1], ext:RoutedValueSpecification[0..1], m:Mapping[0..1], runtime:Runtime[1], exeCtx:meta::pure::runtime::ExecutionContext[1], debug:DebugContext[1], wrapInInstantiationNode: Boolean[1], extensions:Extension[*]):ExecutionNode[1]
 {
-   let sqlNode = generateSQLExecutionNode($postProcessorResult.query, $runtime->toOne()->connectionByElement($store)->cast(@meta::external::store::relational::runtime::DatabaseConnection), addEnumMapSupportFunctions($sq, $m), $exeCtx, $extensions);
+   let sqlNode = generateSQLExecutionNode($postProcessorResult.query, $runtime->toOne()->connectionByElement($store)->cast(@meta::external::store::relational::runtime::DatabaseConnection), addEnumMapSupportFunctions($sq, $m), $exeCtx, $postProcessorResult.sqlOptimization, $extensions);
 
    print(if($debug.debug, |'Generated SQL Node with query: ' + $sqlNode.sqlQuery + '\n', |''));
    
@@ -225,7 +225,12 @@ function meta::relational::mapping::generateSQLExecutionNode(query:SQLQuery[1], 
 
 function meta::relational::mapping::generateSQLExecutionNode(query:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], enumMapSupportFunctions:String[*], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):SQLExecutionNode[1]
 {
-   let sql = toSqlString($query, $connection, false, $exeCtx, $extensions);
+   generateSQLExecutionNode($query, $connection, $enumMapSupportFunctions, $exeCtx, [], $extensions)
+}
+
+function meta::relational::mapping::generateSQLExecutionNode(query:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], enumMapSupportFunctions:String[*], exeCtx:meta::pure::runtime::ExecutionContext[1], sqlOptimization:meta::relational::sqlOptimizer::SqlOptimizerContext[0..1], extensions:Extension[*]):SQLExecutionNode[1]
+{
+   let sql = toSqlString($query, $connection, false, $exeCtx, $sqlOptimization, $extensions);
    $query->buildSQLExecutionNodeFromSql($connection, $enumMapSupportFunctions, $sql, $extensions);
 }
 
@@ -411,7 +416,7 @@ function meta::relational::mapping::execution(store: Database[1], f:ValueSpecifi
 
    let sqlQueryToStringStart = now();
    let sql = if($relationalExecutionContext.insertDriverTablePkInTempTable->isEmpty(),
-                | toSqlString($postProcessorResult.query, $connection, true, $exeCtx, $extensions),
+                | toSqlString($postProcessorResult.query, $connection, true, $exeCtx, $postProcessorResult.sqlOptimization, $extensions),
                 | meta::relational::functions::toDDL::buildInsertSQLQueryResultIntoTable
                                                     (
                                                        $relationalExecutionContext.insertDriverTablePkInTempTable->toOne(),
@@ -447,7 +452,7 @@ function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::
   let useDbNative = meta::relational::functions::sqlQueryToString::useDbNativeImplicitNullOrdering($connection, []);
   if(useDialectTranslation($s, $connection.type),
     | let query = $s->convertSqlQuery($extensions);
-      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection.type, $extensions);
+      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, ^meta::pure::runtime::ExecutionContext(), $extensions);
       // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
       $optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions);,
     | if($pretty,
@@ -459,10 +464,17 @@ function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::
 
 function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], pretty:Boolean[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):String[1]
 {
+  toSqlString($s, $connection, $pretty, $exeCtx, [], $extensions)
+}
+
+// sqlOptimization is the decision post-processing made for the query; without one, it is decided here.
+function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], pretty:Boolean[1], exeCtx:meta::pure::runtime::ExecutionContext[1], sqlOptimization:meta::relational::sqlOptimizer::SqlOptimizerContext[0..1], extensions:Extension[*]):String[1]
+{
   let useDbNative = meta::relational::functions::sqlQueryToString::useDbNativeImplicitNullOrdering($connection, $exeCtx);
   if(useDialectTranslation($s, $connection.type),
     | let query = $s->convertSqlQuery($extensions);
-      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection.type, $extensions);
+      let sqlOptimizerRuns = if($sqlOptimization->isEmpty(), | meta::relational::sqlOptimizer::isSqlOptimizerActive($connection, $exeCtx, $extensions), | $sqlOptimization->meta::relational::sqlOptimizer::runsSqlOptimizer());
+      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, $sqlOptimizerRuns, $extensions);
       // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
       $optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions);,
     | if($pretty,

@@ -99,6 +99,19 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::semantics::ruleSup
   assert($extracted.data.childrenData->cast(@JoinTreeNode).alias.relationalElement->toOne()->instanceOf(SelectSQLQuery));
 }
 
+function <<test.Test>> meta::relational::tests::sqlOptimizer::semantics::ruleSupport::testConnectionCTEExtractionIsLeftToTheOptimizerRuleWhenTheOptimizerRuns():Boolean[1]
+{
+  let f = fixture('cte_connection');
+  let t = tableAlias('t', $f.t);
+  let s = tableAlias('s', sel(named(ref($t, 'V'), '"v"'), root($t)));
+  let query = sel(named(ref($s, '"v"'), '"v"'), root($s));
+  let connection = ^TestDatabaseConnection(type = DatabaseType.H2, queryPostProcessorsWithParameter = meta::relational::postProcessor::cteExtraction::extractSubQueriesAsCTEsPostProcessor(^meta::relational::sqlOptimizer::rules::ExtractSubQueriesAsCTEsPostProcessor()));
+  let runtime = ^Runtime(connectionStores = ^ConnectionStore(element = SemanticsDb, connection = $connection));
+  let cteNames = {sqlOptimizerRuns:Boolean[1] | ^meta::relational::mapping::PostProcessorResult(query = $query)->meta::relational::mapping::userPlanPostProcessors($runtime, [], [], [], ^meta::pure::runtime::ExecutionContext(), $sqlOptimizerRuns).query->cast(@SelectSQLQuery).commonTableExpressions.name};
+  assertEquals(['subquery_cte_1_1'], $cteNames->eval(false));
+  assertEmpty($cteNames->eval(true));
+}
+
 function meta::relational::tests::sqlOptimizer::semantics::ruleSupport::keyHonouringVariants():String[*]
 {
   ['ties', 'allNull', 'empty']

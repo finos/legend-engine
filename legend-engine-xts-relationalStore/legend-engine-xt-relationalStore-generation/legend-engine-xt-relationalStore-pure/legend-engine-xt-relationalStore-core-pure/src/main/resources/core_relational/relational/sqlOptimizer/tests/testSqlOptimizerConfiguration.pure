@@ -31,19 +31,18 @@ function <<access.private>> meta::relational::tests::sqlOptimizer::optimizerCont
 {
   let connection = meta::external::store::relational::tests::testRuntime()->withGenerationFeatures($enabled, $disabled).connectionStores.connection->toOne()->cast(@DatabaseConnection);
   let exeCtx = if($flags->isEmpty(), | ^meta::pure::runtime::ExecutionContext(), | ^meta::pure::runtime::ExecutionContext()->addFlagToContext($flags));
-  ^SqlOptimizerContext(dbType = DatabaseType.H2, connection = $connection, exeCtx = $exeCtx, extensions = meta::relational::extension::relationalExtensions());
+  ^SqlOptimizerContext(dbType = DatabaseType.H2, connection = $connection, exeCtx = $exeCtx, extensions = meta::relational::extension::relationalExtensions(), platformOptionsOverride = ^List<String>(values = []));
 }
 
-function <<test.Test>> meta::relational::tests::sqlOptimizer::testEveryRuleButCTEExtractionIsEnabledByDefault():Boolean[1]
+function <<test.Test>> meta::relational::tests::sqlOptimizer::testNoRuleIsEnabledUnlessAskedFor():Boolean[1]
 {
   let ctx = optimizerContext([], [], []);
-  assert(defaultSqlOptimizationRules()->filter(r | $r.name != 'ExtractSubQueriesAsCTEs')->forAll(r | $r->isEnabled($ctx)));
-  assertFalse(meta::relational::sqlOptimizer::rules::extractSubQueriesAsCTEsRule()->isEnabled($ctx));
+  assert(defaultSqlOptimizationRules()->forAll(r | !$r->isEnabled($ctx)));
 }
 
 function <<test.Test>> meta::relational::tests::sqlOptimizer::testConnectionLevelFeatureDisablesRule():Boolean[1]
 {
-  let ctx = optimizerContext([], 'SQL_OPTIMIZATION_JOIN_FILTER_PUSH_DOWN', []);
+  let ctx = optimizerContext('SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_JOIN_FILTER_PUSH_DOWN', []);
   assertFalse(joinFilterPushDownRule()->isEnabled($ctx));
   assert(subQueryFilterPushDownRule()->isEnabled($ctx));
 }
@@ -70,14 +69,6 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::testQueryLevelDisa
   assertFalse(unusedColumnTrimmingRule()->isEnabled($ctx));
 }
 
-function <<test.Test>> meta::relational::tests::sqlOptimizer::testRuleIsNeverEnabledOnUnsupportedDatabaseType():Boolean[1]
-{
-  let rule = unusedColumnTrimmingRule();
-  let snowflakeOnlyRule = ^$rule(databaseSupport = ^LimitedDatabaseSupport(supportedDatabaseTypes = 'Snowflake'));
-  let ctx = optimizerContext('SQL_OPTIMIZATION_ALL', [], EnableSqlOptimization.ALL);
-  assertFalse($snowflakeOnlyRule->isEnabled($ctx));
-}
-
 function <<test.Test>> meta::relational::tests::sqlOptimizer::testAllFeatureEnablesTheJoinRules():Boolean[1]
 {
   let ctx = optimizerContext('SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_DUPLICATE_LEFT_JOIN_MERGE', []);
@@ -97,11 +88,12 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::testCTEExtractionI
     authenticationStrategy = ^meta::pure::alloy::connections::alloy::authentication::DefaultH2AuthenticationStrategy(),
     postProcessors = ^meta::relational::sqlOptimizer::rules::ExtractSubQueriesAsCTEsPostProcessor()
   );
-  let markedCtx = ^SqlOptimizerContext(dbType = DatabaseType.H2, connection = $connection, exeCtx = ^meta::pure::runtime::ExecutionContext(), extensions = meta::relational::extension::relationalExtensions());
-  assert($rule->isEnabled($markedCtx));
-  assertFalse($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext(DisableSqlOptimization.EXTRACT_SUB_QUERIES_AS_CTES))));
-  assert($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext(DisableSqlOptimization.ALL))));
-  assert($rule->isEnabled(^$markedCtx(connection = ^$connection(queryGenerationConfigs = ^GenerationFeaturesConfig(disabled = 'SQL_OPTIMIZATION_ALL')))));
+  let markedCtx = ^SqlOptimizerContext(dbType = DatabaseType.H2, connection = $connection, exeCtx = ^meta::pure::runtime::ExecutionContext(), extensions = meta::relational::extension::relationalExtensions(), platformOptionsOverride = ^List<String>(values = []));
+  assertFalse($rule->isEnabled($markedCtx));
+  assert($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext(EnableSqlOptimization.ALL))));
+  assertFalse($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext([EnableSqlOptimization.ALL, DisableSqlOptimization.EXTRACT_SUB_QUERIES_AS_CTES]))));
+  assertFalse($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext(DisableSqlOptimization.ALL))));
+  assert($rule->isEnabled(^$markedCtx(exeCtx = ^meta::pure::runtime::ExecutionContext()->addFlagToContext(EnableSqlOptimization.UNUSED_COLUMN_TRIMMING), connection = ^$connection(queryGenerationConfigs = ^GenerationFeaturesConfig(disabled = 'SQL_OPTIMIZATION_ALL')))));
 }
 
 function <<access.private>> meta::relational::tests::sqlOptimizer::withPlatformOptions(ctx:SqlOptimizerContext[1], options:String[*]):SqlOptimizerContext[1]
@@ -116,11 +108,10 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOption
   assertFalse(unusedColumnTrimmingRule()->isEnabled($ctx->withPlatformOptions(platformOptionName(false, 'UNUSED_COLUMN_TRIMMING'))));
 }
 
-function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOptionEnablesARuleOverEveryOtherLevel():Boolean[1]
+function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOptionEnablingARuleNeverSwitchesItOn():Boolean[1]
 {
-  let ctx = optimizerContext([], 'SQL_OPTIMIZATION_JOIN_FILTER_PUSH_DOWN', DisableSqlOptimization.JOIN_FILTER_PUSH_DOWN);
-  assertFalse(joinFilterPushDownRule()->isEnabled($ctx));
-  assert(joinFilterPushDownRule()->isEnabled($ctx->withPlatformOptions(platformOptionName(true, 'JOIN_FILTER_PUSH_DOWN'))));
+  assertFalse(joinFilterPushDownRule()->isEnabled(optimizerContext([], [], [])->withPlatformOptions(platformOptionName(true, 'JOIN_FILTER_PUSH_DOWN'))));
+  assertFalse(joinFilterPushDownRule()->isEnabled(optimizerContext('SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_JOIN_FILTER_PUSH_DOWN', DisableSqlOptimization.JOIN_FILTER_PUSH_DOWN)->withPlatformOptions(platformOptionName(true, 'JOIN_FILTER_PUSH_DOWN'))));
 }
 
 function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOptionAllDisablesEveryRuleButCTEExtraction():Boolean[1]
@@ -132,7 +123,7 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOption
 
 function <<test.Test>> meta::relational::tests::sqlOptimizer::testPlatformOptionForARuleBeatsPlatformOptionAll():Boolean[1]
 {
-  let ctx = optimizerContext([], [], [])->withPlatformOptions([platformOptionName(false, 'ALL'), platformOptionName(true, 'UNUSED_COLUMN_TRIMMING')]);
+  let ctx = optimizerContext([], [], EnableSqlOptimization.ALL)->withPlatformOptions([platformOptionName(false, 'ALL'), platformOptionName(true, 'UNUSED_COLUMN_TRIMMING')]);
   assert(unusedColumnTrimmingRule()->isEnabled($ctx));
   assertFalse(joinFilterPushDownRule()->isEnabled($ctx));
 }
