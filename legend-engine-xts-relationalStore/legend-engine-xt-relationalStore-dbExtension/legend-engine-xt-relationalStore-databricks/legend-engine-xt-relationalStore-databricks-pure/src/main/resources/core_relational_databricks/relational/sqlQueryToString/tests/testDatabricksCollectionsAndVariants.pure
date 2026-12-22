@@ -89,7 +89,14 @@ function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks
 {
   let sql = toSQLString(|Person.all()->project(p|$p.firstName->regexpReplace('a+', 'b', false), 'name'),
     simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
-  assertEquals('select case when size(split(`root`.FIRSTNAME, \'a+\', 2)) = 1 then `root`.FIRSTNAME else concat(element_at(split(`root`.FIRSTNAME, \'a+\', 2), 1), \'b\', element_at(split(`root`.FIRSTNAME, \'a+\', 2), 2)) end as `name` from personTable as `root`', $sql);
+  assertEquals('select regexp_replace(`root`.FIRSTNAME, concat(\'(?<=^\\\\Q\', replace(regexp_extract(`root`.FIRSTNAME, concat(\'^(?s:.*?)(?=(?:\', \'a+\', \'))\'), 0), \'\\\\E\', \'\\\\E\\\\\\\\E\\\\Q\'), \'\\\\E)(?:\', \'a+\', \')\'), \'b\') as `name` from personTable as `root`', $sql);
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testRegexpReplaceFirstWithEmptyMatchingPatternDatabricks():Boolean[1]
+{
+  let sql = toSQLString(|Person.all()->project(p|$p.firstName->regexpReplace('x*', 'X', false), 'name'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
+  assertEquals('select regexp_replace(`root`.FIRSTNAME, concat(\'(?<=^\\\\Q\', replace(regexp_extract(`root`.FIRSTNAME, concat(\'^(?s:.*?)(?=(?:\', \'x*\', \'))\'), 0), \'\\\\E\', \'\\\\E\\\\\\\\E\\\\Q\'), \'\\\\E)(?:\', \'x*\', \')\'), \'X\') as `name` from personTable as `root`', $sql);
 }
 
 function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testRegexpReplaceAllUsesRegexpReplaceDatabricks():Boolean[1]

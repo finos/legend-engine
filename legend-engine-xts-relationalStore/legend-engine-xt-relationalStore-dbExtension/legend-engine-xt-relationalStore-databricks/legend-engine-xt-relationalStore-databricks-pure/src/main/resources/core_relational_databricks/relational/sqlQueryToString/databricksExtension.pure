@@ -1153,8 +1153,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
 }
 
 // Spark's regexp_replace always replaces every occurrence; its fourth argument is a start position,
-// not an occurrence count. replaceFirst is emulated with split(str, pattern, 2), so $n backreferences
-// in the replacement are not resolved.
+// not an occurrence count, so replaceFirst is emulated. See firstOccurrenceRegexpReplaceDatabricks.
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::transformRegexpReplaceDatabricks(params: String[5]):String[1]
 {
    assert($params->at(3)->in(['true', 'false']), | 'regexpReplace with a non-literal replaceAll flag is not supported on Databricks: regexp_replace always replaces every occurrence');
@@ -1165,11 +1164,16 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
    );
 }
 
+// The text before the first match is found with a lookahead, then regexp_replace is pinned to that
+// position by a lookbehind on the same text, quoted with \Q...\E. Neither adds a capturing group, so
+// $n in the replacement and \n in the pattern keep their numbering. The lookbehind is on text rather
+// than on a length because Spark's length() counts code points while Java lookbehind counts UTF-16
+// units. split(str, pattern, 2) is not used: it skips a zero-length match at the start of the string.
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::firstOccurrenceRegexpReplaceDatabricks(params: String[5], pattern:String[1]):String[1]
 {
-   let splitExpr = 'split(' + $params->at(0) + ', ' + $pattern + ', 2)';
-   'case when size(' + $splitExpr + ') = 1 then ' + $params->at(0)
-      + ' else concat(element_at(' + $splitExpr + ', 1), ' + $params->at(2) + ', element_at(' + $splitExpr + ', 2)) end';
+   let textBeforeFirstMatch = 'regexp_extract(' + $params->at(0) + ', concat(\'^(?s:.*?)(?=(?:\', ' + $pattern + ', \'))\'), 0)';
+   let quotedTextBeforeFirstMatch = 'replace(' + $textBeforeFirstMatch + ', \'\\\\E\', \'\\\\E\\\\\\\\E\\\\Q\')';
+   'regexp_replace(' + $params->at(0) + ', concat(\'(?<=^\\\\Q\', ' + $quotedTextBeforeFirstMatch + ', \'\\\\E)(?:\', ' + $pattern + ', \')\'), ' + $params->at(2) + ')';
 }
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::schemaNameToIdentifierForDatabricks(schemaName: String[1], dbConfig: DbConfig[1]): String[1]
