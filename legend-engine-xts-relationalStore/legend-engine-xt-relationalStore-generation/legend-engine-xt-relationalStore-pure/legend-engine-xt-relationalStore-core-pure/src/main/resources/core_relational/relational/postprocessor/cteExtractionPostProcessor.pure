@@ -39,7 +39,7 @@ function meta::relational::postProcessor::cteExtraction::extractSubQueriesAsCTEs
 
 function meta::relational::postProcessor::cteExtraction::extractSubQueriesAsCTEsPostProcessor(sql: SQLQuery[1], m: Mapping[0..1], runtime: Runtime[1], store: Database[0..1], exeCtx: meta::pure::runtime::ExecutionContext[1], params:	meta::relational::runtime::PostProcessorParameter[*]): PostProcessorResult[1]
 {
-  ^PostProcessorResult(query = if(meta::relational::postProcessor::legacy::isLegacySqlPostProcessing(), | $sql->match([select: SelectSQLQuery[1] | $select->extractSubqueriesAsCTEs(), a: Any[*] | $sql]), | $sql))
+  ^PostProcessorResult(query = $sql->match([select: SelectSQLQuery[1] | $select->extractSubqueriesAsCTEs(), a: Any[*] | $sql]));
 }
 
 function meta::relational::postProcessor::cteExtraction::extractSubqueriesAsCTEs(select: SelectSQLQuery[1]): SelectSQLQuery[1]

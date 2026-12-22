@@ -489,12 +489,31 @@ already implements the dbType + connection-feature gating that the SQL planner s
 `reAliasQuery`, `trimColumnNamePostProcessor`. CTE extraction, once a member, is now the last SQL optimizer rule
 (`sqlOptimizer::rules::extractSubQueriesAsCTEsRule`); its connection post-processor only enables it.
 
-**Legacy SQL post-processing (kill switch).** Starting a JVM with `-Dpure.options.LegacySqlPostProcessing=true`
-turns the relational SQL optimizer off entirely and restores the post-processing that ran before it, unchanged:
+**When the relational SQL optimizer runs.** The optimizer is opt-in. `sqlOptimizer::isSqlOptimizerActive` and
+`inScopeRules` decide once per store query:
+
+1. The kill switch, `-Dpure.options.LegacySqlPostProcessing=true`, turns it off for every query.
+2. Platform options (`-Dpure.options.EnableSqlOptimization_<FEATURE>` / `DisableSqlOptimization_<FEATURE>`) only decide
+   which rules are *available*: a rule is available unless they disable it (a rule's own feature beats `ALL`, disable
+   beats enable, so `[DisableSqlOptimization_ALL, EnableSqlOptimization_UNUSED_COLUMN_TRIMMING]` leaves only trimming).
+   They never turn a rule on. A rule the database type does not support is never available.
+3. Each available rule is switched on or off by the first of these that decides it: the query
+   (`->withFeatureFlags([EnableSqlOptimization.ALL])`, `DisableSqlOptimization.<RULE>`, ...), the connection
+   (`SQL_OPTIMIZATION_<FEATURE>` in a `GenerationFeaturesConfig`), then `-Dpure.options.ForceSqlOptimization`, which
+   acts as `ALL` enabled below every other level and exists for testing and measurement. Within a level a rule's own
+   feature beats `ALL` and disable beats enable; `ALL` covers every rule but CTE extraction.
+4. A rule nothing decides is off. Enabling one rule runs that rule only; `ALL` asks for the standard set.
+5. The optimizer runs when at least one rule is on, and then only those rules run and none of the legacy
+   post-processing below does. A connection with the CTE extraction post processor gets that rule only once the
+   optimizer runs; on its own it keeps the legacy plan-time CTE extraction.
+
+Whenever the optimizer does not run, the post-processing that ran before it runs, unchanged:
 `postProcessor::filterPushDown::pushFiltersDownToJoins` second in `sqlQueryDefaultPostProcessors()`, CTE
 extraction as a plan-time connection post-processor (`postProcessor::cteExtraction`), and the H2 `planSqlStatement`
-pass above. It exists to roll production back to the previous SQL quickly; the legacy code is frozen, and
-`Test_Pure_Relational_LegacySqlPostProcessing` pins its SQL. The guards the optimizer's push-down has and the
+pass above. The legacy code is frozen; `Test_Pure_Relational` pins its SQL, and `Test_Pure_Relational_LegacySqlPostProcessing`
+pins it with the kill switch on. `Test_Pure_Relational_SqlOptimizerForced` and
+`Test_Relational_SqlOptimizerEnabled_UsingPureClientTestSuite` run the same tests with `ForceSqlOptimization` and their SQL
+assertions skipped, so the rules keep being checked against the data every query returns. The guards the optimizer's push-down has and the
 legacy one lacks (no comparison copied across a coercing join, no pattern across a CHAR/VARCHAR join, no expression
 that can fail moved into a subselect) do not apply in this mode.
 

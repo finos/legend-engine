@@ -12,8 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Run only with -Dpure.options.LegacySqlPostProcessing=true (Test_Pure_Relational_LegacySqlPostProcessing). The expected SQL is
-// what these queries generated before the SQL optimizer stage, so it pins the legacy post-processing to that output.
+// Run only with -Dpure.options.LegacySqlPostProcessing=true and the optimizer forced on (Test_Pure_Relational_LegacySqlPostProcessing).
+// The expected SQL is what these queries generated before the SQL optimizer stage, so it pins the legacy post-processing to that
+// output, and the kill switch to winning over the optimizer.
 
 ###Pure
 import meta::pure::functions::math::olap::*;

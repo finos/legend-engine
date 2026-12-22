@@ -28,7 +28,7 @@ import meta::relational::validation::*;
 
 function <<access.private>> meta::relational::tests::sqlOptimizer::regressions::allRulesEnabled():String[*]
 {
-  ['SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING', 'SQL_OPTIMIZATION_REDUNDANT_SUB_SELECT_ELIMINATION']
+  ['SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING', 'SQL_OPTIMIZATION_REDUNDANT_SUB_SELECT_ELIMINATION']
 }
 
 function <<test.Test>> meta::relational::tests::sqlOptimizer::regressions::testTrimmingKeepsColumnsReferencedOnlyByTheParentColumnList():Boolean[1]
@@ -51,7 +51,7 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::regressions::testE
 
 function <<access.private>> meta::relational::tests::sqlOptimizer::regressions::planSqlAndResultColumns(query:FunctionDefinition<{->Any[*]}>[1], enabled:String[*], disabled:String[*]):String[*]
 {
-  let plan = meta::pure::executionPlan::executionPlan($query, meta::relational::tests::simpleRelationalMapping, testRuntime()->withGenerationFeatures($enabled, $disabled), meta::relational::extension::relationalExtensions());
+  let plan = meta::pure::executionPlan::executionPlan($query, meta::relational::tests::simpleRelationalMapping, testRuntime()->withGenerationFeatures($enabled->concatenate('SQL_OPTIMIZATION_ALL'), $disabled), meta::relational::extension::relationalExtensions());
   let nodes = $plan.rootExecutionNode->meta::pure::executionPlan::allNodes(meta::relational::extension::relationalExtensions())->filter(n | $n->instanceOf(meta::relational::mapping::SQLExecutionNode))->cast(@meta::relational::mapping::SQLExecutionNode);
   $nodes->map(n | $n.resultColumns->map(c | $c.label + ':' + $c.dataType->toOne()->type()->elementToPath()))->concatenate($nodes.sqlQuery);
 }

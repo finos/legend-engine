@@ -381,7 +381,8 @@ function meta::relational::tests::sqlOptimizer::semantics::semanticsRuntime(conn
 
 function meta::relational::tests::sqlOptimizer::semantics::planNode(query:FunctionDefinition<{->Any[*]}>[1], mapping:Mapping[1], runtime:Runtime[1], enabled:String[*], disabled:String[*]):SQLExecutionNode[1]
 {
-  let plan = meta::pure::executionPlan::executionPlan($query, $mapping, $runtime->withGenerationFeatures($enabled, $disabled), meta::relational::extension::relationalExtensions());
+  let all = 'SQL_OPTIMIZATION_ALL';
+  let plan = meta::pure::executionPlan::executionPlan($query, $mapping, $runtime->withGenerationFeatures($enabled->concatenate(if($all->in($disabled), | [], | $all)), $disabled), meta::relational::extension::relationalExtensions()->concatenate(inertRuleExtension()));
   $plan.rootExecutionNode->meta::pure::executionPlan::allNodes(meta::relational::extension::relationalExtensions())->filter(n | $n->instanceOf(SQLExecutionNode))->cast(@SQLExecutionNode)->filter(n | $n.sqlQuery->toLower()->trim()->startsWith('select') || $n.sqlQuery->toLower()->trim()->startsWith('with'))->toOne();
 }
 
@@ -390,9 +391,28 @@ function meta::relational::tests::sqlOptimizer::semantics::planSql(query:Functio
   planNode($query, $mapping, semanticsRuntime($connection), $enabled, $disabled).sqlQuery
 }
 
+// With no rule on, the legacy SQL post-processing would run instead of the optimizer; an inert rule keeps the optimizer running
+// without rewriting anything, so this is the query as generated.
 function meta::relational::tests::sqlOptimizer::semantics::unoptimizedPlanSql(query:FunctionDefinition<{->Any[*]}>[1], mapping:Mapping[1], connection:DatabaseConnection[1]):String[1]
 {
-  planSql($query, $mapping, $connection, [], 'SQL_OPTIMIZATION_ALL')
+  planSql($query, $mapping, $connection, [], defaultSqlOptimizationRules().featureName->map(f | generationFeaturePrefix() + $f))
+}
+
+function meta::relational::tests::sqlOptimizer::semantics::inertRuleExtension():meta::pure::extension::Extension[1]
+{
+  ^meta::pure::extension::Extension(
+    type = 'sqlOptimizerSemanticsInertRule',
+    moduleExtensions = ^meta::relational::extension::RelationalExtension(
+      module = 'relational',
+      relational_sqlOptimizationRules = ^SqlOptimizationRule(
+        name = 'Inert',
+        featureName = 'INERT',
+        enabledByDefault = false,
+        databaseSupport = ^meta::external::store::relational::sqlPlanning::ruleBasedTransformation::AllDatabaseSupport(),
+        transform = {q:SelectSQLQuery[1], c:SqlOptimizerContext[1] | unchanged($q)}
+      )
+    )
+  )
 }
 
 function meta::relational::tests::sqlOptimizer::semantics::featureSets():Pair<String, List<String>>[*]

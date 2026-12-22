@@ -6104,12 +6104,27 @@ function meta::relational::functions::pureToSqlQuery::processRelationFunctionCla
   let routed = if($r->isRelationFunctionRouted(), | $r, | $state.setsFromRouter->filter(s | $s.id == $r.id)->first()->defaultIfEmpty($r)->toOne());
   let routedRelationFunction = $routed->potentiallyRouteRelationFunctionSet($state.mapping->toOne(), $extensions)->cast(@RelationFunctionInstanceSetImplementation).relationFunction;
   let relationExpression = $routedRelationFunction.expressionSequence->evaluateAndDeactivate()->at(0)->cast(@ClusteredValueSpecification).val;
-  let newCursor = ^SelectWithCursor(select=^SelectSQLQuery(), milestoningContext=$milestoningContext);
+  let newCursor = ^SelectWithCursor(select=^SelectSQLQuery(), milestoningContext=$milestoningContext->map(mc | $mc->withoutDatesReadFromOutputOf($r)));
   let newState = defaultState($state.mapping, $state.inScopeVars, $state.idToClassMapping);
   let cursor = $relationExpression->processValueSpecification([], $newCursor, $vars, $newState, $joinType, $nodeId, ^List<ColumnGroup>(), $context, $extensions)->toOne()->cast(@SelectWithCursor);
   // Property and primary-key columns are resolved against the nested select by their relation column names, so it must keep them rather than the source column names.
   let newSelect = $cursor.select->moveSelectQueryToSubSelect($cursor.currentTreeNode, [], $nodeId, true, $context, $extensions);
-  ^$cursor(select = $newSelect, currentTreeNode = $newSelect.data);
+  let outerMilestoningContext = $cursor.milestoningContext->map(mc | if($milestoningContext->isEmpty(), | $mc, | ^$mc(businessDate = $milestoningContext.businessDate, processingDate = $milestoningContext.processingDate)));
+  ^$cursor(select = $newSelect, currentTreeNode = $newSelect.data, milestoningContext = $outerMilestoningContext);
+}
+
+// An all-versions date is a column of the relation function's output (getInclusiveTemporalColumn), which is not in scope inside the function's own select.
+function <<access.private>> meta::relational::functions::pureToSqlQuery::withoutDatesReadFromOutputOf(mc:TemporalMilestoningContext[1], r:RelationFunctionInstanceSetImplementation[1]):TemporalMilestoningContext[1]
+{
+  ^$mc(businessDate = $mc.businessDate->filter(d | !$d->readsOutputOf($r))->first(), processingDate = $mc.processingDate->filter(d | !$d->readsOutputOf($r))->first());
+}
+
+function <<access.private>> meta::relational::functions::pureToSqlQuery::readsOutputOf(e:RelationalOperationElement[1], r:RelationFunctionInstanceSetImplementation[1]):Boolean[1]
+{
+  $e->match([
+    t:TableAliasColumn[1] | $t.alias.relationalElement->match([f:RelationFunction[1] | $f.owner.id == $r.id, o:Any[*] | false]),
+    o:Any[1] | false
+  ]);
 }
 
 // Mirrors the pk_N + property column shape of processRelationalMappingSpecification so the relational

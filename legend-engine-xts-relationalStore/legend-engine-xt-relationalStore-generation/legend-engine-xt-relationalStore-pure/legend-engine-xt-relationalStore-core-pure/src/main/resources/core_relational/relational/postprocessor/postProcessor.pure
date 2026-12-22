@@ -40,6 +40,7 @@ Class meta::relational::mapping::PostProcessorResult
    postExecutionNodes: meta::pure::executionPlan::ExecutionNode[*];  //Nodes are inserted run after the relational execution
    finallyExecutionNodes:  meta::pure::executionPlan::ExecutionNode[*];
    templateFunctions : String[*];
+   sqlOptimization : meta::relational::sqlOptimizer::SqlOptimizerContext[0..1];
 }
 
 //Execution Plan
@@ -47,12 +48,13 @@ function meta::relational::mapping::postProcessSQLQuery(query: SQLQuery[1], stor
 {
   if ($query->instanceOf(SelectSQLQuery) && $query->cast(@SelectSQLQuery).data->isEmpty(),
     | ^PostProcessorResult(query=$query),
-    | let postProcessorResult = $query->defaultPlanPostProcessors($runtime,$ext,$m,$store,$exeCtx, $extensions)
+    | let sqlOptimization = meta::relational::sqlOptimizer::decideSqlOptimization($runtime->connectionByElement($store), $exeCtx, $extensions);
+      let postProcessorResult = $query->defaultPlanPostProcessors($runtime,$ext,$m,$store,$exeCtx, $extensions)
                                    ->contextBasedPostProcessors($runtime,$ext,$m,$store,$exeCtx)
-                                   ->userPlanPostProcessors($runtime,$ext,$m,$store,$exeCtx);
+                                   ->userPlanPostProcessors($runtime,$ext,$m,$store,$exeCtx, $sqlOptimization->meta::relational::sqlOptimizer::runsSqlOptimizer());
 
       $extensions->map(e|$e.moduleExtension('relational')->cast(@RelationalExtension).relational_plan_postProcessors)->fold({pp, result | $pp->eval($result, $runtime, $ext, $m, $store, $exeCtx)}, $postProcessorResult)
-                 ->meta::relational::sqlOptimizer::optimizePostProcessedQuery($runtime->connectionByElement($store), $exeCtx, $extensions);
+                 ->meta::relational::sqlOptimizer::optimizePostProcessedQuery($sqlOptimization);
   )
 }
 
@@ -81,7 +83,7 @@ function meta::relational::mapping::postProcessQuery(exeCtx:meta::pure::runtime:
                                    | $newQuery);
 
    $extensions->map(e|$e.moduleExtension('relational')->cast(@RelationalExtension).relational_execution_postProcessors)->fold({pp, result | $pp->eval($result, $runtime, [], [], $store, $exeCtx)}, ^PostProcessorResult(query = $newQueryAfterTrimColumnNameProcessing))
-              ->meta::relational::sqlOptimizer::optimizePostProcessedQuery($c, $exeCtx, $extensions);
+              ->meta::relational::sqlOptimizer::optimizePostProcessedQuery(meta::relational::sqlOptimizer::decideSqlOptimization($c, $exeCtx, $extensions));
 }
 
 //Helper Functions
