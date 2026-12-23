@@ -55,7 +55,7 @@ public class TestBindingService
                             "      \"schemas\": [\n" +
                             "        {\n" +
                             "          \"location\":\"test.proto\"," +
-                            "          \"content\": \"syntax = \\\"proto3\\\";\\npackage test;\\n\\nmessage Pierre {\\n  oneof pierre {\\n\\n  }\\n}\"\n" +
+                            "          \"content\": \"syntax = \\\"proto3\\\";\\npackage test;\\n\\nmessage Pierre {\\n\\n}\"\n" +
                             "        }\n" +
                             "      ]\n" +
                             "    },\n" +
