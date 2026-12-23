@@ -44,7 +44,7 @@ function <<access.private>> meta::relational::tests::sqlOptimizer::rules::assert
 
 function <<access.private>> meta::relational::tests::sqlOptimizer::rules::enabling(features:String[*]):Runtime[1]
 {
-  testRuntime()->withGenerationFeatures($features, [])
+  testRuntime()->withGenerationFeatures($features->concatenate('SQL_OPTIMIZATION_ALL'), [])
 }
 
 function <<test.Test>> meta::relational::tests::sqlOptimizer::rules::testTrimmingDropsSubSelectColumnsTheParentNeverReads():Boolean[1]
@@ -105,7 +105,7 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::rules::testQueryLe
 {
   assertOptimizedSql(
     'select top 5 "root".FIRSTNAME as "first" from personTable as "root"',
-    |Person.all()->project([col(p|$p.firstName, 'first'), col(p|$p.lastName, 'last')])->limit(5)->restrict('first')->withFeatureFlags(EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION),
+    |Person.all()->project([col(p|$p.firstName, 'first'), col(p|$p.lastName, 'last')])->limit(5)->restrict('first')->withFeatureFlags([EnableSqlOptimization.ALL, EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION]),
     testRuntime()
   );
 }
@@ -113,6 +113,6 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::rules::testQueryLe
 function <<test.Test>> meta::relational::tests::sqlOptimizer::rules::testDisablingSubQueryPushDownAtConnectionLevel():Boolean[1]
 {
   let query = {|Person.all()->project([col(p|$p.firstName, 'first'), col(p|$p.lastName, 'last')])->renameColumns(^Pair<String,String>(first = 'first', second = 'f'))->filter(r | $r.getString('f') == 'John')};
-  let result = execute($query, simpleRelationalMapping, testRuntime()->withGenerationFeatures([], 'SQL_OPTIMIZATION_SUB_QUERY_FILTER_PUSH_DOWN'), meta::relational::extension::relationalExtensions());
+  let result = execute($query, simpleRelationalMapping, testRuntime()->withGenerationFeatures('SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_SUB_QUERY_FILTER_PUSH_DOWN'), meta::relational::extension::relationalExtensions());
   assertSameSQL('select "root".FIRSTNAME as "f", "root".LASTNAME as "last" from personTable as "root" where "root".FIRSTNAME = \'John\'', $result);
 }

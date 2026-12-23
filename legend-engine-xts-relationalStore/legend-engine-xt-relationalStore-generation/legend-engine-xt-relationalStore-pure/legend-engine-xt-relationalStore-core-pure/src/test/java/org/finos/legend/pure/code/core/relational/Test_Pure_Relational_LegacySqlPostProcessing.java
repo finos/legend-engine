@@ -16,6 +16,7 @@ package org.finos.legend.pure.code.core.relational;
 
 import junit.framework.TestSuite;
 import org.eclipse.collections.api.factory.Sets;
+import org.eclipse.collections.api.set.ImmutableSet;
 import org.finos.legend.pure.m3.execution.test.PureTestBuilder;
 import org.finos.legend.pure.m3.execution.test.TestCollection;
 import org.finos.legend.pure.m3.serialization.runtime.RuntimeOptions;
@@ -28,20 +29,21 @@ import org.finos.legend.pure.runtime.java.compiled.testHelper.PureTestBuilderCom
 public class Test_Pure_Relational_LegacySqlPostProcessing
 {
     static final String LEGACY_TESTS_PACKAGE = "meta::relational::tests::legacySqlPostProcessing";
-    private static final String LEGACY_SQL_POST_PROCESSING = "LegacySqlPostProcessing";
+    // The optimizer is forced on as well, so the expected legacy SQL also shows that the kill switch overrides every other way of switching it on.
+    private static final ImmutableSet<String> OPTIONS = Sets.immutable.with("LegacySqlPostProcessing", "ForceSqlOptimization");
 
     public static TestSuite suite()
     {
-        CompiledExecutionSupport executionSupport = withLegacySqlPostProcessing(PureTestBuilderCompiled.getClassLoaderExecutionSupport());
+        CompiledExecutionSupport executionSupport = withOptions(PureTestBuilderCompiled.getClassLoaderExecutionSupport());
         executionSupport.getConsole().disable();
         TestSuite suite = new TestSuite();
         suite.addTest(PureTestBuilderCompiled.buildSuite(TestCollection.collectTests(LEGACY_TESTS_PACKAGE, executionSupport.getProcessorSupport(), ci -> PureTestBuilder.satisfiesConditions(ci, executionSupport.getProcessorSupport())), executionSupport));
-        return suite;
+        return ExecutionEndPerTest.wrap(suite, executionSupport);
     }
 
-    // The switch is read from the runtime options, which are fixed per execution support, so this suite gets an execution support
+    // The switches are read from the runtime options, which are fixed per execution support, so this suite gets an execution support
     // of its own rather than a JVM-wide system property that would leak into every other suite in the same JVM.
-    private static CompiledExecutionSupport withLegacySqlPostProcessing(CompiledExecutionSupport executionSupport)
+    private static CompiledExecutionSupport withOptions(CompiledExecutionSupport executionSupport)
     {
         RuntimeOptions options = executionSupport.getRuntimeOptions();
         return new CompiledExecutionSupport(
@@ -57,6 +59,6 @@ public class Test_Pure_Relational_LegacySqlPostProcessing
                 null,
                 Sets.mutable.empty(),
                 CompiledExtensionLoader.extensions(),
-                name -> LEGACY_SQL_POST_PROCESSING.equals(name) || options.isOptionSet(name));
+                name -> OPTIONS.contains(name) || options.isOptionSet(name));
     }
 }

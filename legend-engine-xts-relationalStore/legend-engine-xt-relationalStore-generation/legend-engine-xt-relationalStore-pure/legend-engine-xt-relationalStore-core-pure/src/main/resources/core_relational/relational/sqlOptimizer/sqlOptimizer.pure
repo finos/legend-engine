@@ -136,7 +136,7 @@ function meta::relational::sqlOptimizer::sqlOptimizerContext(dbType: DatabaseTyp
 
 function meta::relational::sqlOptimizer::isEnabled(rule: SqlOptimizationRule[1], ctx: SqlOptimizerContext[1]): Boolean[1]
 {
-  $rule->isEnabledAt($ctx, $ctx->decisionLevels())
+  $rule.name->in($ctx->inScopeRules().name)
 }
 
 // A rule's transform can depend on whether another rule runs too; the optimizer decides that once per query, not once per pass.
@@ -145,25 +145,71 @@ function meta::relational::sqlOptimizer::isInScope(rule: SqlOptimizationRule[1],
   if($ctx.inScopeRuleNames->isEmpty(), | $rule->isEnabled($ctx), | $rule.name->in($ctx.inScopeRuleNames->toOne().values))
 }
 
+// The connection's request for CTE extraction does not count towards switching the optimizer on: on its own it gets the legacy
+// plan-time extraction.
 function meta::relational::sqlOptimizer::inScopeRules(ctx: SqlOptimizerContext[1]): SqlOptimizationRule[*]
 {
-  let levels = $ctx->decisionLevels();
-  allSqlOptimizationRules($ctx.extensions)->filter(r | $r->isEnabledAt($ctx, $levels));
+  if($ctx.inScopeRuleNames->isNotEmpty(),
+    | allSqlOptimizationRules($ctx.extensions)->filter(r | $r.name->in($ctx.inScopeRuleNames->toOne().values)),
+    | if($ctx->isSqlOptimizerActive(), | $ctx->rulesSwitchedOn(true), | [])
+  )
 }
 
-function <<access.private>> meta::relational::sqlOptimizer::isEnabledAt(rule: SqlOptimizationRule[1], ctx: SqlOptimizerContext[1], levels: DecisionLevel[*]): Boolean[1]
+function meta::relational::sqlOptimizer::isSqlOptimizerActive(ctx: SqlOptimizerContext[1]): Boolean[1]
 {
-  $rule.databaseSupport.isDatabaseTypeSupported($ctx.dbType->toString())
-    && $levels->map(l | $rule->decide($l.enabled, $l.disabled))->first()->orElse($rule.enabledByDefault)
+  if($ctx.inScopeRuleNames->isNotEmpty(),
+    | $ctx.inScopeRuleNames->toOne().values->isNotEmpty(),
+    | !$ctx->isLegacySqlPostProcessing() && $ctx->rulesSwitchedOn(false)->isNotEmpty()
+  )
 }
 
-function <<access.private>> meta::relational::sqlOptimizer::decisionLevels(ctx: SqlOptimizerContext[1]): DecisionLevel[*]
+function meta::relational::sqlOptimizer::isSqlOptimizerActive(connection: DatabaseConnection[0..1], exeCtx: meta::pure::runtime::ExecutionContext[1], extensions: Extension[*]): Boolean[1]
+{
+  if($connection->isEmpty(), | false, | sqlOptimizerContext($connection.type->toOne(), $connection, $exeCtx, $extensions)->isSqlOptimizerActive())
+}
+
+// Decided once per store query, before its post processors run, and carried to every later step that differs between the two modes,
+// so that none of them decides on its own with fewer inputs.
+function meta::relational::sqlOptimizer::decideSqlOptimization(connection: Connection[0..1], exeCtx: meta::pure::runtime::ExecutionContext[1], extensions: Extension[*]): SqlOptimizerContext[0..1]
+{
+  $connection->match([
+    dbc: DatabaseConnection[1] |
+      let ctx = sqlOptimizerContext($dbc.type, $dbc, $exeCtx, $extensions);
+      ^$ctx(inScopeRuleNames = list($ctx->inScopeRules().name));,
+    a: Any[*] | []
+  ])
+}
+
+function meta::relational::sqlOptimizer::runsSqlOptimizer(decision: SqlOptimizerContext[0..1]): Boolean[1]
+{
+  $decision->isNotEmpty() && $decision->toOne()->isSqlOptimizerActive()
+}
+
+function <<access.private>> meta::relational::sqlOptimizer::rulesSwitchedOn(ctx: SqlOptimizerContext[1], withConnectionCTERequest: Boolean[1]): SqlOptimizationRule[*]
+{
+  let platform = ^DecisionLevel(enabled = $ctx->platformLevel(true), disabled = $ctx->platformLevel(false));
+  let levels = $ctx->decisionLevels($withConnectionCTERequest);
+  allSqlOptimizationRules($ctx.extensions)->filter(r | $r->isAvailable($ctx, $platform) && $levels->map(l | $r->decide($l.enabled, $l.disabled))->first()->orElse(false));
+}
+
+function <<access.private>> meta::relational::sqlOptimizer::isAvailable(rule: SqlOptimizationRule[1], ctx: SqlOptimizerContext[1], platform: DecisionLevel[1]): Boolean[1]
+{
+  $rule.databaseSupport.isDatabaseTypeSupported($ctx.dbType->toString()) && !$rule->decide($platform.enabled, $platform.disabled)->contains(false)
+}
+
+function <<access.private>> meta::relational::sqlOptimizer::decisionLevels(ctx: SqlOptimizerContext[1], withConnectionCTERequest: Boolean[1]): DecisionLevel[*]
 {
   [
-    ^DecisionLevel(enabled = $ctx->platformLevel(true), disabled = $ctx->platformLevel(false)),
     ^DecisionLevel(enabled = $ctx->queryLevelEnabled(), disabled = $ctx->queryLevelDisabled()),
-    ^DecisionLevel(enabled = $ctx->connectionLevelEnabled(), disabled = $ctx->connectionLevelDisabled())
+    ^DecisionLevel(enabled = $ctx->connectionLevelEnabled($withConnectionCTERequest), disabled = $ctx->connectionLevelDisabled()),
+    ^DecisionLevel(enabled = if($ctx->isPlatformOptionSet(forceSqlOptimizationOptionName()), | allFeatureName(), | []), disabled = [])
   ]
+}
+
+// A testing and measurement switch: it enables ALL below every other level, so a whole suite runs with the optimizer.
+function meta::relational::sqlOptimizer::forceSqlOptimizationOptionName(): String[1]
+{
+  'ForceSqlOptimization'
 }
 
 function <<access.private>> meta::relational::sqlOptimizer::decide(rule: SqlOptimizationRule[1], enabled: String[*], disabled: String[*]): Boolean[0..1]
@@ -180,7 +226,7 @@ function <<access.private>> meta::relational::sqlOptimizer::decide(rule: SqlOpti
   )
 }
 
-// Pure runtime options (-Dpure.options.DisableSqlOptimization_<FEATURE>) override every other level, as a per-process kill switch.
+// Pure runtime options (-Dpure.options.Enable|DisableSqlOptimization_<FEATURE>) decide which rules are available in the process.
 function meta::relational::sqlOptimizer::platformOptionName(enable: Boolean[1], featureName: String[1]): String[1]
 {
   if($enable, | 'EnableSqlOptimization_', | 'DisableSqlOptimization_') + $featureName
@@ -219,10 +265,10 @@ function <<access.private>> meta::relational::sqlOptimizer::connectionLevelFeatu
   $ctx.connection.queryGenerationConfigs->filter(c | $c->instanceOf(GenerationFeaturesConfig))->cast(@GenerationFeaturesConfig)
 }
 
-function <<access.private>> meta::relational::sqlOptimizer::connectionLevelEnabled(ctx: SqlOptimizerContext[1]): String[*]
+function <<access.private>> meta::relational::sqlOptimizer::connectionLevelEnabled(ctx: SqlOptimizerContext[1], withCTERequest: Boolean[1]): String[*]
 {
   $ctx->connectionLevelFeatures().enabled->stripGenerationFeaturePrefix()
-    ->concatenate(if($ctx.connection->meta::relational::sqlOptimizer::rules::requestsCTEExtraction(), | meta::relational::sqlOptimizer::rules::extractSubQueriesAsCTEsRule().featureName, | []))
+    ->concatenate(if($withCTERequest && $ctx.connection->meta::relational::sqlOptimizer::rules::requestsCTEExtraction(), | meta::relational::sqlOptimizer::rules::extractSubQueriesAsCTEsRule().featureName, | []))
 }
 
 function <<access.private>> meta::relational::sqlOptimizer::connectionLevelDisabled(ctx: SqlOptimizerContext[1]): String[*]
@@ -239,7 +285,7 @@ function meta::relational::sqlOptimizer::optimizeSqlQuery(query: SQLQuery[1], ct
 {
   $query->match([
     s: SelectSQLQuery[1] |
-      let rules = if($ctx->isLegacySqlPostProcessing(), | [], | $ctx->inScopeRules());
+      let rules = $ctx->inScopeRules();
       if($rules->isEmpty(), | $s, | $s->applySqlOptimizationRules($rules, ^$ctx(inScopeRuleNames = list($rules.name))));,
     q: SQLQuery[1] | $q
   ])
@@ -250,12 +296,12 @@ function <<access.private>> meta::relational::sqlOptimizer::isLegacySqlPostProce
   $ctx->isPlatformOptionSet(meta::relational::postProcessor::legacy::legacySqlPostProcessingOptionName())
 }
 
-function meta::relational::sqlOptimizer::optimizePostProcessedQuery(result: PostProcessorResult[1], connection: Connection[0..1], exeCtx: meta::pure::runtime::ExecutionContext[1], extensions: Extension[*]): PostProcessorResult[1]
+function meta::relational::sqlOptimizer::optimizePostProcessedQuery(result: PostProcessorResult[1], decision: SqlOptimizerContext[0..1]): PostProcessorResult[1]
 {
-  $connection->match([
-    dbc: DatabaseConnection[1] | ^$result(query = $result.query->optimizeSqlQuery(sqlOptimizerContext($dbc.type, $dbc, $exeCtx, $extensions))),
-    a: Any[*] | $result
-  ])
+  ^$result(
+    query = if($decision->runsSqlOptimizer(), | $result.query->optimizeSqlQuery($decision->toOne()), | $result.query),
+    sqlOptimization = $decision
+  )
 }
 
 function <<access.private>> meta::relational::sqlOptimizer::maxOptimizationIterations(): Integer[1]
@@ -263,8 +309,9 @@ function <<access.private>> meta::relational::sqlOptimizer::maxOptimizationItera
   10
 }
 
-function meta::relational::sqlOptimizer::applySqlOptimizationRules(query: SelectSQLQuery[1], rules: SqlOptimizationRule[*], ctx: SqlOptimizerContext[1]): SelectSQLQuery[1]
+function meta::relational::sqlOptimizer::applySqlOptimizationRules(query: SelectSQLQuery[1], rules: SqlOptimizationRule[*], optimizerCtx: SqlOptimizerContext[1]): SelectSQLQuery[1]
 {
+  let ctx = if($optimizerCtx.inScopeRuleNames->isEmpty(), | ^$optimizerCtx(inScopeRuleNames = list($rules.name)), | $optimizerCtx);
   let fixedPoint = $query->validated()->optimizeTillFixedPoint($rules->filter(r | !$r.runsOnceAfterFixedPoint), $ctx, 1, maxOptimizationIterations());
   $rules->filter(r | $r.runsOnceAfterFixedPoint)->fold({rule, v | $v->applyRule($rule, $ctx).second}, $fixedPoint).query;
 }

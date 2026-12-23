@@ -1,0 +1,271 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::external::store::relational::runtime::*;
+import meta::external::store::relational::sqlPlanning::ruleBasedTransformation::*;
+import meta::pure::executionPlan::featureFlag::*;
+import meta::pure::extension::*;
+import meta::relational::extension::*;
+import meta::relational::metamodel::relation::*;
+import meta::relational::runtime::*;
+import meta::relational::sqlOptimizer::*;
+import meta::relational::tests::sqlOptimizer::activation::*;
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::allSet():String[*]
+{
+  ['DuplicateLeftJoinMerge', 'JoinFilterPushDown', 'RedundantSubSelectElimination', 'SubQueryFilterPushDown', 'UnreadLeftJoinElimination', 'UnusedColumnTrimming']
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::allSetBut(rules:String[*]):String[*]
+{
+  allSet()->filter(r | !$r->in($rules))
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::context(platform:String[*], query:Enum[*], connectionEnabled:String[*], connectionDisabled:String[*]):SqlOptimizerContext[1]
+{
+  let connection = ^TestDatabaseConnection(type = DatabaseType.H2, queryGenerationConfigs = ^GenerationFeaturesConfig(enabled = $connectionEnabled, disabled = $connectionDisabled));
+  let exeCtx = if($query->isEmpty(), | ^meta::pure::runtime::ExecutionContext(), | ^meta::pure::runtime::ExecutionContext()->addFlagToContext($query));
+  ^SqlOptimizerContext(dbType = DatabaseType.H2, connection = $connection, exeCtx = $exeCtx, extensions = relationalExtensions(), platformOptionsOverride = ^List<String>(values = $platform));
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::withCTERequest(ctx:SqlOptimizerContext[1]):SqlOptimizerContext[1]
+{
+  ^$ctx(connection = ^RelationalDatabaseConnection(
+    type = DatabaseType.H2,
+    datasourceSpecification = ^meta::pure::alloy::connections::alloy::specification::LocalH2DatasourceSpecification(),
+    authenticationStrategy = ^meta::pure::alloy::connections::alloy::authentication::DefaultH2AuthenticationStrategy(),
+    queryGenerationConfigs = $ctx.connection.queryGenerationConfigs,
+    postProcessors = ^meta::relational::sqlOptimizer::rules::ExtractSubQueriesAsCTEsPostProcessor()
+  ))
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::force():String[1]
+{
+  forceSqlOptimizationOptionName()
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::killSwitch():String[1]
+{
+  meta::relational::postProcessor::legacy::legacySqlPostProcessingOptionName()
+}
+
+// [] is the legacy SQL post-processing.
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::assertRuns(expectedRules:String[*], ctx:SqlOptimizerContext[1]):Boolean[1]
+{
+  assertEquals($expectedRules->isNotEmpty(), $ctx->isSqlOptimizerActive());
+  assertEquals($expectedRules->sort(), $ctx->inScopeRules().name->sort());
+  assertEquals($expectedRules->sort(), allSqlOptimizationRules($ctx.extensions)->filter(r | $r->isEnabled($ctx)).name->sort());
+}
+
+function <<access.private>> meta::relational::tests::sqlOptimizer::activation::assertLegacy(ctx:SqlOptimizerContext[1]):Boolean[1]
+{
+  assertRuns([], $ctx);
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testNothingSetRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryEnablingAllRunsTheAllSet():Boolean[1]
+{
+  assertRuns(allSet(), context([], EnableSqlOptimization.ALL, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testConnectionEnablingAllRunsTheAllSet():Boolean[1]
+{
+  assertRuns(allSet(), context([], [], 'SQL_OPTIMIZATION_ALL', []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformEnablingAllRunsLegacy():Boolean[1]
+{
+  assertLegacy(context(platformOptionName(true, 'ALL'), [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryDisablingAllRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], DisableSqlOptimization.ALL, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testConnectionDisablingAllRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], [], [], 'SQL_OPTIMIZATION_ALL'));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryEnablingOneRuleRunsOnlyThatRule():Boolean[1]
+{
+  assertRuns('RedundantSubSelectElimination', context([], EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testConnectionEnablingOneRuleRunsOnlyThatRule():Boolean[1]
+{
+  assertRuns('UnusedColumnTrimming', context([], [], 'SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING', []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testARuleEnabledWithAllDisabledAtTheSameLevelRunsAlone():Boolean[1]
+{
+  assertRuns('RedundantSubSelectElimination', context([], [DisableSqlOptimization.ALL, EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryDisablingOneRuleAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], DisableSqlOptimization.UNUSED_COLUMN_TRIMMING, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testConnectionDisablingRulesAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], [], [], ['SQL_OPTIMIZATION_UNREAD_LEFT_JOIN_ELIMINATION', 'SQL_OPTIMIZATION_DUPLICATE_LEFT_JOIN_MERGE']));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryAllDecidesARuleTheConnectionDisables():Boolean[1]
+{
+  assertRuns(allSet(), context([], EnableSqlOptimization.ALL, [], 'SQL_OPTIMIZATION_UNREAD_LEFT_JOIN_ELIMINATION'));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testARuleDisabledAtTheSameLevelAsAllIsLeftOut():Boolean[1]
+{
+  assertRuns(allSetBut('UnreadLeftJoinElimination'), context([], [EnableSqlOptimization.ALL, DisableSqlOptimization.UNREAD_LEFT_JOIN_ELIMINATION], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryDisablingAllBeatsARuleTheConnectionEnables():Boolean[1]
+{
+  assertLegacy(context([], DisableSqlOptimization.ALL, 'SQL_OPTIMIZATION_REDUNDANT_SUB_SELECT_ELIMINATION', []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryEnablingOneRuleBeatsTheConnectionDisablingAll():Boolean[1]
+{
+  assertRuns('RedundantSubSelectElimination', context([], EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION, [], 'SQL_OPTIMIZATION_ALL'));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testEnablingAndDisablingARuleAtOneLevelRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], [EnableSqlOptimization.UNUSED_COLUMN_TRIMMING, DisableSqlOptimization.UNUSED_COLUMN_TRIMMING], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testEnablingCTEExtractionRunsOnlyCTEExtraction():Boolean[1]
+{
+  assertRuns('ExtractSubQueriesAsCTEs', context([], EnableSqlOptimization.EXTRACT_SUB_QUERIES_AS_CTES, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testAConnectionAskingForCTEExtractionAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([], [], [], [])->withCTERequest());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testAConnectionAskingForCTEExtractionGetsItWhenTheQueryEnablesAll():Boolean[1]
+{
+  assertRuns(allSet()->concatenate('ExtractSubQueriesAsCTEs'), context([], EnableSqlOptimization.ALL, [], [])->withCTERequest());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testAConnectionAskingForCTEExtractionGetsItWhenTheQueryEnablesOneRule():Boolean[1]
+{
+  assertRuns(['RedundantSubSelectElimination', 'ExtractSubQueriesAsCTEs'], context([], EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION, [], [])->withCTERequest());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testKillSwitchBeatsEveryOtherSetting():Boolean[1]
+{
+  assertLegacy(context([killSwitch(), force(), platformOptionName(true, 'ALL')], EnableSqlOptimization.ALL, 'SQL_OPTIMIZATION_ALL', [])->withCTERequest());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformDisablingAllLeavesNoRuleTheQueryOrConnectionCanEnable():Boolean[1]
+{
+  assertLegacy(context(platformOptionName(false, 'ALL'), EnableSqlOptimization.ALL, 'SQL_OPTIMIZATION_ALL', []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformDisablingOneRuleAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context(platformOptionName(false, 'UNUSED_COLUMN_TRIMMING'), [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testEnablingOnlyARuleTheDatabaseDoesNotSupportRunsLegacy():Boolean[1]
+{
+  let snowflakeOnly = ^SqlOptimizationRule(
+    name = 'SnowflakeOnly',
+    featureName = 'SNOWFLAKE_ONLY',
+    enabledByDefault = false,
+    databaseSupport = ^LimitedDatabaseSupport(supportedDatabaseTypes = 'Snowflake'),
+    transform = {q:SelectSQLQuery[1], c:SqlOptimizerContext[1] | ^OptimizedQuery(hasChanged = false, query = $q)}
+  );
+  let extension = ^Extension(type = 'sqlOptimizerActivationTest', moduleExtensions = ^RelationalExtension(module = 'relational', relational_sqlOptimizationRules = $snowflakeOnly));
+  let ctx = context([platformOptionName(false, 'ALL'), platformOptionName(true, 'SNOWFLAKE_ONLY')], EnableSqlOptimization.ALL, [], []);
+  let onH2 = ^$ctx(extensions = relationalExtensions()->concatenate($extension));
+  assertLegacy($onH2);
+  assertRuns('SnowflakeOnly', ^$onH2(dbType = DatabaseType.Snowflake, connection = ^TestDatabaseConnection(type = DatabaseType.Snowflake)));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformEnablingOneRuleAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context(platformOptionName(true, 'UNUSED_COLUMN_TRIMMING'), [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testARuleThePlatformDisablesIsLeftOutOfTheQueryAllSet():Boolean[1]
+{
+  assertRuns(allSetBut('UnusedColumnTrimming'), context(platformOptionName(false, 'UNUSED_COLUMN_TRIMMING'), EnableSqlOptimization.ALL, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryAllDecidesAPushDownRuleTheConnectionDisables():Boolean[1]
+{
+  assertRuns(allSet(), context([], EnableSqlOptimization.ALL, [], 'SQL_OPTIMIZATION_SUB_QUERY_FILTER_PUSH_DOWN'));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryEnablingBothPushDownRulesRunsOnlyThem():Boolean[1]
+{
+  assertRuns(['JoinFilterPushDown', 'SubQueryFilterPushDown'], context([], [EnableSqlOptimization.JOIN_FILTER_PUSH_DOWN, EnableSqlOptimization.SUB_QUERY_FILTER_PUSH_DOWN], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryEnablingOnlyARuleThePlatformDisablesRunsLegacy():Boolean[1]
+{
+  assertLegacy(context(platformOptionName(false, 'UNUSED_COLUMN_TRIMMING'), EnableSqlOptimization.UNUSED_COLUMN_TRIMMING, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformMakingOneRuleAvailableNarrowsTheQueryAllSetToIt():Boolean[1]
+{
+  assertRuns('UnusedColumnTrimming', context([platformOptionName(false, 'ALL'), platformOptionName(true, 'UNUSED_COLUMN_TRIMMING')], EnableSqlOptimization.ALL, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformMakingOneRuleAvailableAloneRunsLegacy():Boolean[1]
+{
+  assertLegacy(context([platformOptionName(false, 'ALL'), platformOptionName(true, 'UNUSED_COLUMN_TRIMMING')], [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testForceAloneRunsTheAllSet():Boolean[1]
+{
+  assertRuns(allSet(), context(force(), [], [], []));
+  assertRuns(allSet()->concatenate('ExtractSubQueriesAsCTEs'), context(force(), [], [], [])->withCTERequest());
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryDisablingAllBeatsForce():Boolean[1]
+{
+  assertLegacy(context(force(), DisableSqlOptimization.ALL, [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testConnectionDisablingARuleBeatsForce():Boolean[1]
+{
+  assertRuns(allSetBut('UnusedColumnTrimming'), context(force(), [], [], 'SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING'));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testPlatformDisablingARuleBeatsForce():Boolean[1]
+{
+  assertRuns(allSetBut('UnusedColumnTrimming'), context([force(), platformOptionName(false, 'UNUSED_COLUMN_TRIMMING')], [], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testQueryChoosingOneRuleBeatsForce():Boolean[1]
+{
+  assertRuns('RedundantSubSelectElimination', context(force(), [DisableSqlOptimization.ALL, EnableSqlOptimization.REDUNDANT_SUB_SELECT_ELIMINATION], [], []));
+}
+
+function <<test.Test>> meta::relational::tests::sqlOptimizer::activation::testKillSwitchBeatsForce():Boolean[1]
+{
+  assertLegacy(context([force(), killSwitch()], [], [], []));
+}

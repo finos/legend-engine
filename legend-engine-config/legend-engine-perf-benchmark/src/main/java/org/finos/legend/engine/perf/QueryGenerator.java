@@ -45,15 +45,16 @@ public class QueryGenerator
 
     private String sqlOptimizerFlags()
     {
-        String flag = "meta::relational::sqlOptimizer::DisableSqlOptimization.";
+        String enable = "meta::relational::sqlOptimizer::EnableSqlOptimization.";
+        String disable = "meta::relational::sqlOptimizer::DisableSqlOptimization.";
         switch (this.config.sqlOptimizer)
         {
             case "all":
-                return "";
+                return "->meta::pure::executionPlan::featureFlag::withFeatureFlags([" + enable + "ALL])";
             case "none":
-                return "->meta::pure::executionPlan::featureFlag::withFeatureFlags([" + flag + "ALL])";
+                return "->meta::pure::executionPlan::featureFlag::withFeatureFlags([" + disable + "ALL])";
             case "nojoinrules":
-                return "->meta::pure::executionPlan::featureFlag::withFeatureFlags([" + flag + "UNREAD_LEFT_JOIN_ELIMINATION, " + flag + "DUPLICATE_LEFT_JOIN_MERGE])";
+                return "->meta::pure::executionPlan::featureFlag::withFeatureFlags([" + enable + "ALL, " + disable + "UNREAD_LEFT_JOIN_ELIMINATION, " + disable + "DUPLICATE_LEFT_JOIN_MERGE])";
             default:
                 throw new IllegalArgumentException("Unknown --sqlopt value (all, nojoinrules, none): " + this.config.sqlOptimizer);
         }

@@ -56,7 +56,7 @@ function <<access.private>> meta::relational::tests::mapping::relation::groupedE
 function <<meta::pure::profiles::test.Test>> meta::relational::tests::mapping::relation::groupedExtend::testExtendedGroupByKeyIsFoundByItsRelationColumnName():Boolean[1]
 {
   assertSameSQL(
-    'select "persontable_1"."_key1" as "firm", "persontable_1"."TOTAL" as "total" from (select "persontable_2".FIRMID as "_key1", sum("persontable_2".ID) as "TOTAL" from PersonTable as "persontable_2" group by "_key1") as "persontable_1"',
+    'select "subselect"."FIRM" as "firm", "subselect"."TOTAL" as "total" from (select "persontable_1"."_key1" as "FIRM", "persontable_1"."TOTAL" as "TOTAL" from (select "persontable_2".FIRMID as "_key1", sum("persontable_2".ID) as "TOTAL" from PersonTable as "persontable_2" group by "_key1") as "persontable_1") as "subselect"',
     groupedExtendSql({|FirmTotal.all()->project([x | $x.firm, x | $x.total], ['firm', 'total'])})
   );
 }

@@ -542,7 +542,7 @@ function <<test.Test>> meta::relational::tests::sqlOptimizer::duckDbRefusals::te
 {
   meta::relational::tests::createTablesAndFillDb();
   let query = {|meta::relational::tests::model::simple::Person.all()->project([col(p | $p.firstName, 'firstName'), col(p | $p.firm.legalName, 'firmName')])->take(1000)->restrictDistinct(['firstName'])};
-  let features = ['SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING', 'SQL_OPTIMIZATION_UNREAD_LEFT_JOIN_ELIMINATION'];
+  let features = ['SQL_OPTIMIZATION_ALL', 'SQL_OPTIMIZATION_UNUSED_COLUMN_TRIMMING', 'SQL_OPTIMIZATION_UNREAD_LEFT_JOIN_ELIMINATION'];
   let unoptimized = execute($query, meta::relational::tests::simpleRelationalMapping, meta::external::store::relational::tests::testRuntime(), meta::relational::extension::relationalExtensions());
   let optimized = execute($query, meta::relational::tests::simpleRelationalMapping, meta::external::store::relational::tests::testRuntime()->meta::relational::tests::sqlOptimizer::withGenerationFeatures($features, []), meta::relational::extension::relationalExtensions());
   meta::relational::functions::asserts::assertSameSQL('select distinct "subselect"."firstName" as "firstName" from (select top 1000 "root".FIRSTNAME as "firstName" from personTable as "root") as "subselect"', $optimized);

@@ -21,31 +21,41 @@ import meta::relational::metamodel::relation::*;
 import meta::relational::runtime::*;
 import meta::relational::postProcessor::legacy::*;
 
-// A per-process kill switch (-Dpure.options.LegacySqlPostProcessing=true) that restores the SQL post-processing from before the
-// SQL optimizer stage: the optimizer runs no rules, and the filter push-down post processor, plan-time CTE extraction and the H2
-// SQL planner run where they used to. The code they run is kept as it was, so switching back reproduces the old SQL.
+// The SQL post-processing from before the SQL optimizer stage, which runs for every query the optimizer does not run for (see
+// decideSqlOptimization): the filter push-down post processor, plan-time CTE extraction and the H2 SQL planner run where they used to.
+// The code they run is kept as it was, so it reproduces the old SQL. The kill switch (-Dpure.options.LegacySqlPostProcessing=true)
+// makes it run for every query.
 function meta::relational::postProcessor::legacy::legacySqlPostProcessingOptionName(): String[1]
 {
   'LegacySqlPostProcessing'
 }
 
-function meta::relational::postProcessor::legacy::isLegacySqlPostProcessing(): Boolean[1]
-{
-  meta::core::runtime::isOptionSet(legacySqlPostProcessingOptionName())
-}
-
 function meta::relational::postProcessor::legacy::pushFiltersDownToJoinsIfLegacy(selectSQLQuery:SelectSQLQuery[1], dbConnection:DatabaseConnection[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):Result<SelectSQLQuery|1>[1]
 {
-  if(isLegacySqlPostProcessing(),
-    | meta::relational::postProcessor::filterPushDown::pushFiltersDownToJoins($selectSQLQuery, $dbConnection, $exeCtx, $extensions),
-    | ^Result<SelectSQLQuery|1>(values = $selectSQLQuery)
+  if(meta::relational::sqlOptimizer::isSqlOptimizerActive($dbConnection, $exeCtx, $extensions),
+    | ^Result<SelectSQLQuery|1>(values = $selectSQLQuery),
+    | meta::relational::postProcessor::filterPushDown::pushFiltersDownToJoins($selectSQLQuery, $dbConnection, $exeCtx, $extensions)
   )
 }
 
+function meta::relational::postProcessor::legacy::planSqlStatementIfLegacy(statement:Statement[1], connection:DatabaseConnection[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):Statement[1]
+{
+  $statement->planSqlStatementIfLegacy($connection, meta::relational::sqlOptimizer::isSqlOptimizerActive($connection, $exeCtx, $extensions), $extensions)
+}
+
+function meta::relational::postProcessor::legacy::planSqlStatementIfLegacy(statement:Statement[1], connection:DatabaseConnection[1], sqlOptimizerRuns:Boolean[1], extensions:Extension[*]):Statement[1]
+{
+  if($sqlOptimizerRuns,
+    | $statement,
+    | $statement->planSqlStatement(^SqlPlanningConfig(dbType = $connection.type->toString()), $extensions)
+  )
+}
+
+// Without a connection or execution context only the force option can turn the optimizer on.
 function meta::relational::postProcessor::legacy::planSqlStatementIfLegacy(statement:Statement[1], dbType:DatabaseType[1], extensions:Extension[*]):Statement[1]
 {
-  if(isLegacySqlPostProcessing(),
-    | $statement->planSqlStatement(^SqlPlanningConfig(dbType = $dbType->toString()), $extensions),
-    | $statement
+  if(meta::relational::sqlOptimizer::sqlOptimizerContext($dbType, [], ^meta::pure::runtime::ExecutionContext(), $extensions)->meta::relational::sqlOptimizer::isSqlOptimizerActive(),
+    | $statement,
+    | $statement->planSqlStatement(^SqlPlanningConfig(dbType = $dbType->toString()), $extensions)
   )
 }

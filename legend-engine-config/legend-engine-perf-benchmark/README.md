@@ -77,7 +77,7 @@ pair mapped through two differently named joins with the same condition `T0.fk =
 
 Other flags: `--dbtype H2|DuckDB|Snowflake` (plan generation works for any dialect without a
 connection), `--sqlopt all|nojoinrules|none` (query-level SQL optimizer flags: every rule, every rule but
-the two left-join rules, or no optimization), `--iters`, `--warmup`, `--execute`, `--csv <path>`, `--dumpplan <path>`, `--pause`
+the two left-join rules, or the optimizer off, which runs the legacy SQL post-processing instead), `--iters`, `--warmup`, `--execute`, `--csv <path>`, `--dumpplan <path>`, `--pause`
 (waits for a profiler to attach before measuring).
 
 To run a model that already exists rather than a generated one:
