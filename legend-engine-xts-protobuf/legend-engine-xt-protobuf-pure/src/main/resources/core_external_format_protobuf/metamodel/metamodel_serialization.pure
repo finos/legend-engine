@@ -31,7 +31,7 @@ function meta::external::format::protobuf::metamodel::serialization::toString(p:
    $p->match(
       [
          m:Message[1]|$m->toString($currentPackage),
-         e:meta::external::format::protobuf::metamodel::Enumeration[1]|$e->toString($currentPackage),
+         e:meta::external::format::protobuf::metamodel::Enumeration[1]|$e->toString($currentPackage)->split('\n')->map(l | '  ' + $l)->joinStrings('\n'),
          field:Field[1]| $field->toString($currentPackage),
          o:OneOf[1]| '  oneof ' + $o.name + ' {\n' + $o.field->map(f | '  ' + $f->toString($currentPackage))->joinStrings('\n') + '\n  }',
          mo:MessageOption[1]| $mo.option->meta::external::format::protobuf::metamodel::serialization::toString(),
