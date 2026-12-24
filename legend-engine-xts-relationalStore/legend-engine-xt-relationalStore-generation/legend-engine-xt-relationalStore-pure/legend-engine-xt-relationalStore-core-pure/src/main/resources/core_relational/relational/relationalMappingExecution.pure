@@ -237,12 +237,13 @@ function meta::relational::mapping::generateSQLExecutionNode(query:SQLQuery[1], 
 function <<access.private>> meta::relational::mapping::buildSQLExecutionNodeFromSql(query:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], enumMapSupportFunctions:String[*], sql:String[1], extensions:Extension[*]):SQLExecutionNode[1]
 {
    let relations = $query->meta::relational::milestoning::getQueryRelationAliases()->map(a|$a.relationalElement)->cast(@NamedRelation)->removeDuplicatesBy(t| $t->uniqueRelationName());
+   let translationContext = translationContextFor($connection.type);
 
    ^SQLExecutionNode
    (
       sqlComment = $query.comment,
       sqlQuery = $sql,
-      resultColumns = $query->match([sel:SelectSQLQuery[1] | $sel.columns->map(c| ^SQLResultColumn(label = $c->columnLabel($connection, $extensions), dataType = $c->getRelationalTypeFromRelationalOperationElement()->translateCoreTypeToDbSpecificType(^TranslationContext(dbType = $connection.type)))), a:Any[1] | []]),
+      resultColumns = $query->match([sel:SelectSQLQuery[1] | $sel.columns->map(c| ^SQLResultColumn(label = $c->columnLabel($connection, $extensions), dataType = $c->getRelationalTypeFromRelationalOperationElement()->translateCoreTypeToDbSpecificType($translationContext))), a:Any[1] | []]),
       resultType = ^ResultType(genericType=^GenericType(rawType=Any)),
       connection = $connection->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection),
       supportFunctions = relationalPlanSupportFunctions($connection)->concatenate($enumMapSupportFunctions),
