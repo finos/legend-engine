@@ -20,9 +20,14 @@ import meta::pure::extension::*;
 import meta::relational::metamodel::relation::*;
 
 
+function meta::relational::postProcessor::cte::hasCommonTableExpressions(r:RelationalOperationElement[1]):Boolean[1]
+{
+   $r->instanceOf(SelectSQLQuery) && $r->cast(@SelectSQLQuery).commonTableExpressions->isNotEmpty();
+}
+
 function meta::relational::postProcessor::cte::collectCommonTableExpressionReferences(selectSQLQuery:SelectSQLQuery[1], dbConnection: meta::external::store::relational::runtime::DatabaseConnection[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):Result<SelectSQLQuery|1>[1]
 {
-   if($selectSQLQuery->transformReaches(r | $r->instanceOf(SelectSQLQuery) && $r->cast(@SelectSQLQuery).commonTableExpressions->isNotEmpty()),
+   if($selectSQLQuery->transformReaches(r | $r->hasCommonTableExpressions()),
       | $selectSQLQuery->hoistCommonTableExpressions(),
       | ^Result<SelectSQLQuery|1>(values = $selectSQLQuery));
 }

@@ -237,7 +237,7 @@ function meta::relational::mutation::executionPlan::qualifyVariantTempTableNames
    );
 }
 
-function <<access.private>> meta::relational::mutation::executionPlan::isVariantTempTable(r:RelationalOperationElement[1]):Boolean[1]
+function meta::relational::mutation::executionPlan::isVariantTempTable(r:RelationalOperationElement[1]):Boolean[1]
 {
    $r->match([
       t:Table[1]                      | $t.temporaryTable == true

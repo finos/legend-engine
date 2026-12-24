@@ -32,9 +32,14 @@ function meta::relational::postProcessor::getObjectReferenceStoreType():String[1
    'Relational'
 }
 
+function meta::relational::postProcessor::isObjectReferenceInOperation(r:RelationalOperationElement[1]):Boolean[1]
+{
+   $r->instanceOf(DynaFunction) && $r->cast(@DynaFunction).name == 'objectReferenceIn';
+}
+
 function meta::relational::postProcessor::processObjectReferenceInOperation(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
 {
-   if($query->transformReaches(r | $r->instanceOf(DynaFunction) && $r->cast(@DynaFunction).name == 'objectReferenceIn'),
+   if($query->transformReaches(r | $r->isObjectReferenceInOperation()),
       | $query->replaceObjectReferenceInOperations($runtime, $store, $extensions),
       | ^PostProcessorResult(query = $query));
 }
