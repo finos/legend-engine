@@ -35,6 +35,7 @@ import meta::pure::dataQuality::*;
 Class meta::pure::router::routing::RoutingState
 {
    counter         : Integer[1];
+   depthCall       : RoutedCall[0..1];
    depth           : String[1];
    lambdaContext   : String[0..1];
    pathPrefix      : String[*];
@@ -53,6 +54,14 @@ Class meta::pure::router::routing::RoutingFunctionLookups
 {
    stopFunctions : Map<Function<Any>, Boolean>[1];
    specializedProcessors : Pair<Function<{FunctionExpression[1]->Boolean[1]}>, Function<{Function<Any>[1], FunctionExpression[1], RoutingState[1], meta::pure::runtime::ExecutionContext[1], Map<VariableExpression, ValueSpecification>[1], Map<String, List<Any>>[1], meta::pure::extension::Extension[*], DebugContext[1]->RoutingState[1]}>>[*];
+}
+
+// A call whose arguments are all primitive or tabular routes no lambda, so its text is rarely looked up. The state keeps the call and prints
+// it on lookup, as printing every expression at every level is quadratic. Other calls are printed once, as their lambdas look the text up often.
+Class meta::pure::router::routing::RoutedCall
+{
+   functionName : String[1];
+   parameters   : ValueSpecification[*];
 }
 
 Class meta::pure::router::routing::PropertyMap
@@ -99,23 +108,27 @@ function meta::pure::router::routing::processCollection(state:RoutingState[1], c
                                         pair( |$c->instanceOf(ValueSpecification) && $shouldProcess->eval($c),
                                               |^$last(
                                                 value = $c,
+                                                depthCall = $state.depthCall,
                                                 depth = $state.depth,
                                                 propertyMap = $state.propertyMap
                                               )->routeValueSpecification($executionContext, $vars, $inScopeVars, $extensions, $debug);),
                                         pair( |$c->instanceOf(Path) && $shouldProcess->eval($c),
                                               |^$last(
                                                   value = $c,
+                                                  depthCall = $state.depthCall,
                                                   depth = $state.depth,
                                                   propertyMap = $state.propertyMap
                                                 )->routePath($executionContext, $vars, $inScopeVars, $extensions, $debug);),
                                         pair( |$c->instanceOf(KeyExpression) && $shouldProcess->eval($c),
                                               |let ke = $c->cast(@KeyExpression);
-                                              let routedExpression = ^$last(value = $ke.expression, depth = $state.depth, propertyMap = $state.propertyMap)->routeValueSpecification($executionContext, $vars, $inScopeVars, $extensions, $debug);
+                                              let routedExpression = ^$last(value = $ke.expression, depthCall = $state.depthCall, depth = $state.depth, propertyMap = $state.propertyMap)->routeValueSpecification($executionContext, $vars, $inScopeVars, $extensions, $debug);
                                               ^$last(value = ^$ke(expression=$routedExpression.value->cast(@ValueSpecification)->toOne()),
+                                                      depthCall = $state.depthCall,
                                                       depth = $state.depth,
                                                       propertyMap = $state.propertyMap);)
                                       ],
                                       |^$last(value = $c,
+                                              depthCall = $state.depthCall,
                                               depth = $state.depth,
                                               propertyMap = $state.propertyMap
                                             )
@@ -356,9 +369,14 @@ function meta::pure::router::routing::routeFunctionExpressionFunctionDefinition(
         let routed            = $firstPass->map(fp|$fp->match([f:FunctionRoutedValueSpecification[1]|$f.value,v:ValueSpecification[1]|$v]))->filter(p|!$p->isFunction() && $p->instanceOf(ExtendedRoutedValueSpecification))->cast(@ExtendedRoutedValueSpecification)->concatenate($state.routed->cast(@ExtendedRoutedValueSpecification)->evaluateAndDeactivate());
         // Second pass (lambdas)
         let preLastFirstPass  = $firstPassResults->last()->toOne();
-        let parameterStrings  = $fe.parametersValues->map(p|$p->varToString());
-        let lastFirstPass     = ^$preLastFirstPass(depth = $f.name->toOne()+'('+$parameterStrings->joinStrings(',')+')');
-        let pathPrefix        = $state.pathPrefix->add($fe->functionExpressionToString($parameterStrings))->joinStrings(',');
+        let printsLater       = !$f->instanceOf(QualifiedProperty) && $firstPass->forAll(p | $p->hasPrimitiveOrTabularType());
+        let parameterStrings  = if($printsLater, | [], | $fe.parametersValues->map(p|$p->varToString()));
+        let lastFirstPass     = if($printsLater,
+                                  | ^$preLastFirstPass(depthCall = ^RoutedCall(functionName = $f.name->toOne(), parameters = $fe.parametersValues), depth = ''),
+                                  | ^$preLastFirstPass(depthCall = [], depth = $f.name->toOne()+'('+$parameterStrings->joinStrings(',')+')'));
+        let pathPrefix        = if($printsLater,
+                                  | $state.pathPrefix,
+                                  | $state.pathPrefix->add($fe->functionExpressionToString($parameterStrings))->joinStrings(','));
         let iterated          = $firstPassResults->filter(r | $r.value->evaluateAndDeactivate()->match([vs:ValueSpecification[1] | !$vs->isFunction(), a:Any[*] | false]))->first();
         let iteratedIsRoutable = if($iterated->isEmpty(), | $state.shouldBeRouted, | $iterated->toOne().shouldBeRouted);
         let secondPassResults = $firstPass->fold({p,a|  let previous    = $a->last()->toOne();
@@ -372,6 +390,7 @@ function meta::pure::router::routing::routeFunctionExpressionFunctionDefinition(
                                                                                     {f,a| let processOne    = ^$i(values=$f)->match([r:ExtendedRoutedValueSpecification[1]|$r.value,v:ValueSpecification[1]|$v])->cast(@InstanceValue)->processLambda($firstPass, $routed, ^$a(propertyMap=$state.propertyMap, shouldBeRouted=$f->lambdaShouldBeRouted($iteratedIsRoutable, $state.shouldBeRouted)), $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
                                                                                           let existingValue = $a.value->evaluateAndDeactivate()->toOne()->cast(@InstanceValue);
                                                                                           ^$processOne(
+                                                                                              depthCall = $lastFirstPass.depthCall,
                                                                                               depth = $lastFirstPass.depth,
                                                                                               value = ^$existingValue(
                                                                                                         values += $processOne.value->evaluateAndDeactivate()->toOne()->cast(@ValueSpecification)->byPassRouterInfoKeepFunctionRouted()->toOne()->match([i:InstanceValue[1]|$i.values,a:Any[1]|$a])
@@ -412,7 +431,7 @@ function meta::pure::router::routing::routeFunctionExpressionFunctionDefinition(
                                                                                                                                             let res = $x.funcSpecs->fold({f, a|
                                                                                                                                                 let oldState = $a.first;
                                                                                                                                                 let colSpecs = $a.second;
-                                                                                                                                                let newState = prevalFuncColSpec($f, $routed, ^$oldState(pathPrefix=$pathPrefix, propertyMap=$state.propertyMap, routingStrategy = $oldState.routingStrategy, counter = $oldState.counter, shouldBeRouted = $iteratedIsRoutable, depth = $lastState.depth), $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
+                                                                                                                                                let newState = prevalFuncColSpec($f, $routed, ^$oldState(pathPrefix=$pathPrefix, propertyMap=$state.propertyMap, routingStrategy = $oldState.routingStrategy, counter = $oldState.counter, shouldBeRouted = $iteratedIsRoutable, depthCall = $lastState.depthCall, depth = $lastState.depth), $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
                                                                                                                                                 pair($newState, ^$colSpecs(values += $newState.value->cast(@FuncColSpec<Any, Any>)));
                                                                                                                                               },
                                                                                                                                               pair($lastState, list([]->cast(@FuncColSpec<Any, Any>)))
@@ -429,7 +448,7 @@ function meta::pure::router::routing::routeFunctionExpressionFunctionDefinition(
                                                                                                                                             let res = $x.aggSpecs->fold({as, a|
                                                                                                                                                 let oldState = $a.first;
                                                                                                                                                 let colSpecs = $a.second;
-                                                                                                                                                let newState = prevalAggColSpec($as, $routed, ^$oldState(pathPrefix=$pathPrefix, propertyMap=$state.propertyMap, routingStrategy = $oldState.routingStrategy, counter = $oldState.counter, shouldBeRouted = $iteratedIsRoutable, depth = $lastState.depth), $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
+                                                                                                                                                let newState = prevalAggColSpec($as, $routed, ^$oldState(pathPrefix=$pathPrefix, propertyMap=$state.propertyMap, routingStrategy = $oldState.routingStrategy, counter = $oldState.counter, shouldBeRouted = $iteratedIsRoutable, depthCall = $lastState.depthCall, depth = $lastState.depth), $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
                                                                                                                                                 pair($newState, ^$colSpecs(values += $newState.value->cast(@AggColSpec<Any, Any, Any>)));
                                                                                                                                               },
                                                                                                                                               pair($lastState, list([]->cast(@AggColSpec<Any, Any, Any>)))
@@ -696,7 +715,7 @@ function meta::pure::router::routing::processColumnSpecification(v:ValueSpecific
    $i.values->fold({v,a|
                         $v->match([
                            cs: BasicColumnSpecification<Any>[1] |
-                                          let columnState  = ^$a(propertyMap = $state.propertyMap, shouldBeRouted = $state.shouldBeRouted, depth = $state.depth);
+                                          let columnState  = ^$a(propertyMap = $state.propertyMap, shouldBeRouted = $state.shouldBeRouted, depthCall = $state.depthCall, depth = $state.depth);
          let colSpecState = $cs.func->processAggregationValueFunction($a.routed->cast(@ExtendedRoutedValueSpecification), $columnState, $executionContext, $vars, $inScopeVars, $extensions, ^$debug(space = $debug.space+'  '));
                                           let colSpec      = ^$cs(func = $colSpecState.value->match([
                                                                             e:ExtendedRoutedValueSpecification[1]|$e.value,
@@ -714,7 +733,7 @@ function meta::pure::router::routing::processColumnSpecification(v:ValueSpecific
                                           // route the function to let this complete
                                           //
                                           //let colSpec = $fe->reactivate($inScopeVars)->evaluateAndDeactivate()->cast(@ColumnSpecification<Any>)->toOne();
-                                          let colScope = ^$a(propertyMap = $state.propertyMap, shouldBeRouted = $state.shouldBeRouted, depth = $state.depth);
+                                          let colScope = ^$a(propertyMap = $state.propertyMap, shouldBeRouted = $state.shouldBeRouted, depthCall = $state.depthCall, depth = $state.depth);
                                           let colSpec  = $fe->processColSpecParams($colScope, $executionContext, $vars, $inScopeVars, $extensions, $debug);
                                           let niv      = ^InstanceValue(genericType=$fe.genericType, multiplicity=$fe.multiplicity, values=$colSpec)->evaluateAndDeactivate();
                                           let subState = processColumnSpecification($niv, $colScope, $executionContext, $vars, $inScopeVars, $extensions, $debug);
@@ -813,6 +832,17 @@ function <<access.private>> meta::pure::router::routing::functionExpressionToStr
       s:SimpleFunctionExpression[1]|if($s.func->isSubTypeFunction(), |$s->varToString(), |$s.func.name->toOne() + $parameterStrings->makeString('(',',',')')),
       a:Any[1]|$a->varToString()
    ])
+}
+
+function <<access.private>> meta::pure::router::routing::hasPrimitiveOrTabularType(v:ValueSpecification[1]):Boolean[1]
+{
+   let rawType = $v.genericType.rawType;
+   $rawType->isNotEmpty() && ($rawType->toOne()->instanceOf(PrimitiveType) || $rawType == TabularDataSet || $rawType == Relation);
+}
+
+function meta::pure::router::routing::routingDepth(state:RoutingState[1]):String[1]
+{
+   $state.depthCall->map(c | $c.functionName + '(' + $c.parameters->map(p | $p->varToString())->joinStrings(',') + ')')->makeString() + $state.depth
 }
 
 function meta::pure::router::routing::varToString(a:Any[1]):String[1]
