@@ -129,8 +129,7 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
     dynaFnToSql('dayOfYear',              $allStates,            ^ToSql(format='dayofyear(%s)')),
     dynaFnToSql('dayOfWeek',              $allStates,            ^ToSql(format='DECODE(EXTRACT(dayofweek FROM %s), 2, \'Monday\', 3, \'Tuesday\', 4, \'Wednesday\', 5, \'Thursday\', 6, \'Friday\', 7, \'Saturday\', 1, \'Sunday\')')),
     // Spark types an unsuffixed '1.0' as DECIMAL(2,1), so the shared default truncates (1/96 gives 0.010417).
-    // try_divide keeps the shared default's NULL for a zero divisor, which short-circuited boolean logic relies on.
-    dynaFnToSql('divide',                 $allStates,            ^ToSql(format='try_divide(cast(%s as double), cast(%s as double))')),
+    dynaFnToSql('divide',                 $allStates,            ^ToSql(format='(cast(%s as double) / cast(%s as double))')),
     dynaFnToSql('decodeBase64',           $allStates,            ^ToSql(format='cast(unbase64(%s) AS STRING)')),
     dynaFnToSql('encodeBase64',           $allStates,            ^ToSql(format='base64(%s)')),
     dynaFnToSql('firstDayOfMonth',        $allStates,            ^ToSql(format='trunc(%s, \'MONTH\')')),

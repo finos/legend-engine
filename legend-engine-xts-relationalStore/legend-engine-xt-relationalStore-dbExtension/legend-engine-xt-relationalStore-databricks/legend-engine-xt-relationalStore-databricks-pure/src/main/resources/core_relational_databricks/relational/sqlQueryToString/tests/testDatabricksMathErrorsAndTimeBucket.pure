@@ -51,7 +51,7 @@ function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks
 {
   let sql = toSQLString(|Trade.all()->project(t|$t.quantity / 96, 'ratio'),
     simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
-  assertEquals('select try_divide(cast(`root`.quantity as double), cast(96 as double)) as `ratio` from tradeTable as `root`', $sql);
+  assertEquals('select (cast(`root`.quantity as double) / cast(96 as double)) as `ratio` from tradeTable as `root`', $sql);
 }
 
 function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testHashAggSumsRowHashesWithoutNarrowingDatabricks():Boolean[1]
