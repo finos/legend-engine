@@ -37,7 +37,22 @@ function meta::external::store::relational::sqlPlanning::utils::unchanged(result
 
 function meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1]): NodeTransformationWithChangeTracking[1]
 {
-  $node->transformNodeRecursivelyWithChangeTracking($transformFunction, ^Map<Type, NodeTypeInfo>()).results->toOne();
+  $node->transformNodeRecursivelyWithChangeTracking($transformFunction, {n: Node[1] | false});
+}
+
+function meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1], isUnaffected: Function<{Node[1]->Boolean[1]}>[1]): NodeTransformationWithChangeTracking[1]
+{
+  $node->transformNodeRecursivelyWithChangeTracking($transformFunction, $isUnaffected, ^Map<Type, NodeTypeInfo>()).results->toOne();
+}
+
+function meta::external::store::relational::sqlPlanning::utils::isColumnOrLiteral(node: Node[1]): Boolean[1]
+{
+  $node->match([
+    c: SingleColumn[1]           | $c.expression->isColumnOrLiteral(),
+    q: QualifiedNameReference[1] | true,
+    l: meta::external::query::sql::metamodel::Literal[1] | true,
+    n: Node[1]                   | false
+  ])
 }
 
 Class meta::external::store::relational::sqlPlanning::utils::NodePropertyInfo
@@ -68,7 +83,7 @@ function <<access.private>> meta::external::store::relational::sqlPlanning::util
   );
 }
 
-function <<access.private>> meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1], infoByType: Map<Type, NodeTypeInfo>[1]): NodeTransformationWalk[1]
+function <<access.private>> meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1], isUnaffected: Function<{Node[1]->Boolean[1]}>[1], infoByType: Map<Type, NodeTypeInfo>[1]): NodeTransformationWalk[1]
 {
   let transformed = $transformFunction->eval($node);
   let transformedNode = $transformed.result;
@@ -79,10 +94,13 @@ function <<access.private>> meta::external::store::relational::sqlPlanning::util
 
   let childrenWalk = $info.nodeProperties->fold({propertyInfo: NodePropertyInfo[1], walk: NodeTransformationWalk[1] |
     let children = $propertyInfo.property->eval($transformedNode)->cast(@Node);
-    if ($children->isEmpty(),
+    if ($children->forAll(c | $isUnaffected->eval($c)),
       | $walk,
       | let valuesWalk = $children->fold({child: Node[1], valueWalk: NodeTransformationWalk[1] |
-          let childWalk = $child->transformNodeRecursivelyWithChangeTracking($transformFunction, $valueWalk.infoByType);
+          let childWalk = if($isUnaffected->eval($child),
+            | ^$valueWalk(results = unchanged($child)),
+            | $child->transformNodeRecursivelyWithChangeTracking($transformFunction, $isUnaffected, $valueWalk.infoByType)
+          );
           let x = $childWalk.results->toOne();
           assert(
             !$x.hasChanged || $x.result->type()->_subTypeOf($propertyInfo.returnType),

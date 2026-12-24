@@ -114,10 +114,13 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
 
   let childrenWalk = $properties.holdingInstances->fold({p: Property<Nil,Any|*>[1], walk: TypeInferenceWalk[1] |
     let children = $p->eval($instance);
-    if ($children->isEmpty(),
+    if ($children->forAll(c | $c->isColumnReference()),
       | $walk,
       | let valuesWalk = $children->fold({child: Any[1], valueWalk: TypeInferenceWalk[1] |
-          let childWalk = $child->inferTypesBottomUp($transformFunction, $valueWalk.propertiesByType);
+          let childWalk = if($child->isColumnReference(),
+            | ^TypeInferenceWalk(results = $child, propertiesByType = $valueWalk.propertiesByType),
+            | $child->inferTypesBottomUp($transformFunction, $valueWalk.propertiesByType)
+          );
           ^$valueWalk(hasChanged = $valueWalk.hasChanged || $childWalk.hasChanged, results = $valueWalk.results->concatenate($childWalk.results), propertiesByType = $childWalk.propertiesByType);
         }, ^TypeInferenceWalk(propertiesByType = $walk.propertiesByType));
         ^$walk(
@@ -144,6 +147,16 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
     results = $result,
     propertiesByType = $childrenWalk.propertiesByType
   );
+}
+
+function <<access.private>> meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::isColumnReference(instance: Any[1]): Boolean[1]
+{
+  $instance->match([
+    c: SingleColumn[1]           | $c.expression->isColumnReference(),
+    q: QualifiedNameReference[1] | true,
+    q: QualifiedName[1]          | true,
+    a: Any[1]                    | false
+  ])
 }
 
 function <<access.private>> meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::typeInferenceProperties(instanceClass: Class<Any>[1]): TypeInferenceProperties[1]
