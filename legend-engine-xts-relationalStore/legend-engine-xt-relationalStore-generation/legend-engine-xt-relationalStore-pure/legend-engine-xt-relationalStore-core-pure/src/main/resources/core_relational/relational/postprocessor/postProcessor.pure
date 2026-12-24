@@ -300,6 +300,9 @@ function <<access.private>> meta::relational::postProcessor::searchElements(elem
 function <<access.private>> meta::relational::postProcessor::searchElement(element:Any[1], predicate:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1], search:ElementSearch[1]):ElementSearch[1]
 {
    $element->match([
+      c:TableAliasColumn[1]           | $c->searchOperationElement($predicate, $search),
+      l:Literal[1]                    | $l->searchOperationElement($predicate, $search),
+      a:Alias[1]                      | $a->searchOperationElement($predicate, $search),
       j:JoinTreeNode[1]               | $j.join.operation->concatenate($j.join.aliases.first)->concatenate($j.join.aliases.second)->concatenate($j.join.target)->concatenate($j.alias)->concatenate($j.childrenData)
                                           ->searchElements($predicate, $search);,
       t:RelationalTreeNode[1]         | $t.alias->concatenate($t.childrenData)->searchElements($predicate, $search);,
@@ -320,6 +323,8 @@ function <<access.private>> meta::relational::postProcessor::searchOperationElem
 function <<access.private>> meta::relational::postProcessor::elementsTransformedWithin(r:RelationalOperationElement[1]):Any[*]
 {
    $r->match([
+      c:TableAliasColumn[1]                   | [],
+      l:Literal[1]                            | [],
       c:CommonTableExpression[1]              | $c.sqlQuery,
       s:SelectSQLQuery[1]                     | if($s.data->isEmpty(),
                                                    | [],
