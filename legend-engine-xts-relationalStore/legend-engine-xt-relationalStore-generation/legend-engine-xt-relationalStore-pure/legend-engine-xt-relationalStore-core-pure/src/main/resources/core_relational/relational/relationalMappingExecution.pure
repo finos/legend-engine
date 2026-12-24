@@ -237,12 +237,13 @@ function meta::relational::mapping::generateSQLExecutionNode(query:SQLQuery[1], 
 function <<access.private>> meta::relational::mapping::buildSQLExecutionNodeFromSql(query:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], enumMapSupportFunctions:String[*], sql:String[1], extensions:Extension[*]):SQLExecutionNode[1]
 {
    let relations = $query->meta::relational::milestoning::getQueryRelationAliases()->map(a|$a.relationalElement)->cast(@NamedRelation)->removeDuplicatesBy(t| $t->uniqueRelationName());
+   let translationContext = translationContextFor($connection.type);
 
    ^SQLExecutionNode
    (
       sqlComment = $query.comment,
       sqlQuery = $sql,
-      resultColumns = $query->match([sel:SelectSQLQuery[1] | $sel.columns->map(c| ^SQLResultColumn(label = $c->columnLabel($connection, $extensions), dataType = $c->getRelationalTypeFromRelationalOperationElement()->translateCoreTypeToDbSpecificType(^TranslationContext(dbType = $connection.type)))), a:Any[1] | []]),
+      resultColumns = $query->match([sel:SelectSQLQuery[1] | $sel.columns->map(c| ^SQLResultColumn(label = $c->columnLabel($connection, $extensions), dataType = $c->getRelationalTypeFromRelationalOperationElement()->translateCoreTypeToDbSpecificType($translationContext))), a:Any[1] | []]),
       resultType = ^ResultType(genericType=^GenericType(rawType=Any)),
       connection = $connection->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection),
       supportFunctions = relationalPlanSupportFunctions($connection)->concatenate($enumMapSupportFunctions),
@@ -450,16 +451,17 @@ function meta::relational::mapping::useDialectTranslation(r:RelationalOperationE
 function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], pretty:Boolean[1], extensions:Extension[*]):String[1]
 {
   let useDbNative = meta::relational::functions::sqlQueryToString::useDbNativeImplicitNullOrdering($connection, []);
-  if(useDialectTranslation($s, $connection.type),
-    | let query = $s->convertSqlQuery($extensions);
-      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, ^meta::pure::runtime::ExecutionContext(), $extensions);
-      // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
-      $optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions);,
-    | if($pretty,
-        | meta::relational::functions::sqlQueryToString::sqlQueryToStringPretty($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions),
-        | meta::relational::functions::sqlQueryToString::sqlQueryToString($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions)
-      )
-  );
+  meta::pure::functions::tracing::traceSpan(|
+    if(useDialectTranslation($s, $connection.type),
+      | let query = meta::pure::functions::tracing::traceSpan(|$s->convertSqlQuery($extensions), 'relational: convertSqlQuery');
+        let optimizedQuery = meta::pure::functions::tracing::traceSpan(|$query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, ^meta::pure::runtime::ExecutionContext(), $extensions), 'relational: planSqlStatement');
+        // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
+        meta::pure::functions::tracing::traceSpan(|$optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions), 'relational: toSqlDialect');,
+      | if($pretty,
+          | meta::relational::functions::sqlQueryToString::sqlQueryToStringPretty($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions),
+          | meta::relational::functions::sqlQueryToString::sqlQueryToString($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions)
+        )
+    ), 'relational: toSqlString');
 }
 
 function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], pretty:Boolean[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):String[1]
@@ -471,17 +473,18 @@ function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::
 function meta::relational::mapping::toSqlString(s:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], pretty:Boolean[1], exeCtx:meta::pure::runtime::ExecutionContext[1], sqlOptimization:meta::relational::sqlOptimizer::SqlOptimizerContext[0..1], extensions:Extension[*]):String[1]
 {
   let useDbNative = meta::relational::functions::sqlQueryToString::useDbNativeImplicitNullOrdering($connection, $exeCtx);
-  if(useDialectTranslation($s, $connection.type),
-    | let query = $s->convertSqlQuery($extensions);
-      let sqlOptimizerRuns = if($sqlOptimization->isEmpty(), | meta::relational::sqlOptimizer::isSqlOptimizerActive($connection, $exeCtx, $extensions), | $sqlOptimization->meta::relational::sqlOptimizer::runsSqlOptimizer());
-      let optimizedQuery = $query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, $sqlOptimizerRuns, $extensions);
-      // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
-      $optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions);,
-    | if($pretty,
-        | meta::relational::functions::sqlQueryToString::sqlQueryToStringPretty($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions),
-        | meta::relational::functions::sqlQueryToString::sqlQueryToString($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions)
-      )
-  );
+  meta::pure::functions::tracing::traceSpan(|
+    if(useDialectTranslation($s, $connection.type),
+      | let query = meta::pure::functions::tracing::traceSpan(|$s->convertSqlQuery($extensions), 'relational: convertSqlQuery');
+        let sqlOptimizerRuns = if($sqlOptimization->isEmpty(), | meta::relational::sqlOptimizer::isSqlOptimizerActive($connection, $exeCtx, $extensions), | $sqlOptimization->meta::relational::sqlOptimizer::runsSqlOptimizer());
+        let optimizedQuery = meta::pure::functions::tracing::traceSpan(|$query->meta::relational::postProcessor::legacy::planSqlStatementIfLegacy($connection, $sqlOptimizerRuns, $extensions), 'relational: planSqlStatement');
+        // TODO: Not using pretty format processing here now as it leads to lots of SQL assert diffs.
+        meta::pure::functions::tracing::traceSpan(|$optimizedQuery->toSqlDialect($connection, false, $useDbNative, $extensions), 'relational: toSqlDialect');,
+      | if($pretty,
+          | meta::relational::functions::sqlQueryToString::sqlQueryToStringPretty($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions),
+          | meta::relational::functions::sqlQueryToString::sqlQueryToString($s, $connection.type, $connection.timeZone, $connection.quoteIdentifiers, $useDbNative, $extensions)
+        )
+    ), 'relational: toSqlString');
 }
 
 function meta::relational::mapping::sqlCommentPureExecution(): String[1]

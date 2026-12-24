@@ -220,16 +220,14 @@ function meta::relational::mutation::executionPlan::buildVariantSelectNode(tempN
 // where processWriteToVariantTempTable (pureToSQLQuery.pure) built it with the bare/raw name because that leaf pureToSqlQuery dispatch function has no DatabaseConnection in scope.
 function meta::relational::mutation::executionPlan::qualifyVariantTempTableNames(query:SQLQuery[1], runtime:Runtime[1], store:meta::relational::metamodel::Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
 {
-   if($store->isEmpty(),
+   if($store->isEmpty() || !$query->meta::relational::postProcessor::transformReaches(r | $r->isVariantTempTable()),
       | ^PostProcessorResult(query = $query),
       |
       let connection = $runtime->connectionByElement($store->toOne())->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection);
       let dbConfig   = $connection.type->createDbConfig();
       let transformFn = {r: RelationalOperationElement[1], uniqueId: Integer[1] |
          $r->match([
-            t: Table[1] | if($t.temporaryTable == true
-                              && $t.name->startsWith('variant_temp_')
-                              && $t.columns->cast(@Column)->exists(c | $c.type->instanceOf(meta::relational::metamodel::datatype::SemiStructured)),
+            t: Table[1] | if($t->isVariantTempTable(),
                            | ^$t(name = $dbConfig.procesTempTableName($t.name, $connection)),
                            | $t);,
             rel: RelationalOperationElement[1] | $rel;
@@ -237,6 +235,16 @@ function meta::relational::mutation::executionPlan::qualifyVariantTempTableNames
       };
       ^PostProcessorResult(query = $query->meta::relational::postProcessor::transform($transformFn, ^Map<RelationalOperationElement, RelationalOperationElement>()).first->cast(@SQLQuery));
    );
+}
+
+function <<access.private>> meta::relational::mutation::executionPlan::isVariantTempTable(r:RelationalOperationElement[1]):Boolean[1]
+{
+   $r->match([
+      t:Table[1]                      | $t.temporaryTable == true
+                                          && $t.name->startsWith('variant_temp_')
+                                          && $t.columns->cast(@Column)->exists(c | $c.type->instanceOf(meta::relational::metamodel::datatype::SemiStructured));,
+      e:RelationalOperationElement[1] | false
+   ]);
 }
 
 function meta::relational::mutation::executionPlan::extractVariantColName(colParam: ValueSpecification[1]): String[1]

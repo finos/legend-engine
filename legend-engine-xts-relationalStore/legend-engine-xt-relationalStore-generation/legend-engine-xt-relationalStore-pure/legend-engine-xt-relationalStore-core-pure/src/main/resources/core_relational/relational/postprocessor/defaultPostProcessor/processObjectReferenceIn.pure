@@ -34,6 +34,13 @@ function meta::relational::postProcessor::getObjectReferenceStoreType():String[1
 
 function meta::relational::postProcessor::processObjectReferenceInOperation(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
 {
+   if($query->transformReaches(r | $r->instanceOf(DynaFunction) && $r->cast(@DynaFunction).name == 'objectReferenceIn'),
+      | $query->replaceObjectReferenceInOperations($runtime, $store, $extensions),
+      | ^PostProcessorResult(query = $query));
+}
+
+function <<access.private>> meta::relational::postProcessor::replaceObjectReferenceInOperations(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], extensions:Extension[*]):PostProcessorResult[1]
+{
    let connectionPre = $runtime->connectionByElement($store->toOne());
    let connectionStorePre = $runtime.connectionStores->filter(c|$c.connection==$connectionPre);
    let connection = $connectionPre->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection);

@@ -46,7 +46,7 @@ Class meta::relational::mapping::PostProcessorResult
 //Execution Plan
 function meta::relational::mapping::postProcessSQLQuery(query: SQLQuery[1], store:Database[1], ext:RoutedValueSpecification[0..1], m:Mapping[0..1], runtime:Runtime[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
 {
-  if ($query->instanceOf(SelectSQLQuery) && $query->cast(@SelectSQLQuery).data->isEmpty(),
+  meta::pure::functions::tracing::traceSpan(|if ($query->instanceOf(SelectSQLQuery) && $query->cast(@SelectSQLQuery).data->isEmpty(),
     | ^PostProcessorResult(query=$query),
     | let sqlOptimization = meta::relational::sqlOptimizer::decideSqlOptimization($runtime->connectionByElement($store), $exeCtx, $extensions);
       let postProcessorResult = $query->defaultPlanPostProcessors($runtime,$ext,$m,$store,$exeCtx, $extensions)
@@ -55,7 +55,7 @@ function meta::relational::mapping::postProcessSQLQuery(query: SQLQuery[1], stor
 
       $extensions->map(e|$e.moduleExtension('relational')->cast(@RelationalExtension).relational_plan_postProcessors)->fold({pp, result | $pp->eval($result, $runtime, $ext, $m, $store, $exeCtx)}, $postProcessorResult)
                  ->meta::relational::sqlOptimizer::optimizePostProcessedQuery($sqlOptimization);
-  )
+  ), 'relational: postProcess');
 }
 
 function meta::relational::mapping::postProcessSQLQueryWithDefaultPostProcessors(query: SQLQuery[1], store:Database[1], ext:RoutedValueSpecification[0..1], m:Mapping[0..1], runtime:Runtime[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
@@ -276,6 +276,78 @@ function meta::relational::postProcessor::transform(r:RelationalOperationElement
 function meta::relational::postProcessor::transform(r:RelationalOperationElement[1], f:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->RelationalOperationElement[1]}>[1]):RelationalOperationElement[1]
 {
    transform($r, $f, ^Map<RelationalOperationElement, RelationalOperationElement>()).first;
+}
+
+Class meta::relational::postProcessor::ElementSearch
+{
+   found             : Boolean[1];
+   searchedRelations : Map<RelationalOperationElement, Boolean>[1];
+}
+
+// Whether transform would hand its function an element matching the predicate. transform caches by structural equality, which hashes the
+// whole subtree at every operation, so a processor that only rewrites some elements checks here first. Keep the elements visited in step
+// with transform.
+function meta::relational::postProcessor::transformReaches(r:RelationalOperationElement[1], predicate:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1]):Boolean[1]
+{
+   $r->searchElements($predicate, ^ElementSearch(found = false, searchedRelations = ^Map<RelationalOperationElement, Boolean>())).found;
+}
+
+function <<access.private>> meta::relational::postProcessor::searchElements(elements:Any[*], predicate:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1], search:ElementSearch[1]):ElementSearch[1]
+{
+   $elements->fold({e, s | if($s.found, | $s, | $e->searchElement($predicate, $s))}, $search);
+}
+
+function <<access.private>> meta::relational::postProcessor::searchElement(element:Any[1], predicate:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1], search:ElementSearch[1]):ElementSearch[1]
+{
+   $element->match([
+      c:TableAliasColumn[1]           | $c->searchOperationElement($predicate, $search),
+      l:Literal[1]                    | $l->searchOperationElement($predicate, $search),
+      a:Alias[1]                      | $a->searchOperationElement($predicate, $search),
+      j:JoinTreeNode[1]               | $j.join.operation->concatenate($j.join.aliases.first)->concatenate($j.join.aliases.second)->concatenate($j.join.target)->concatenate($j.alias)->concatenate($j.childrenData)
+                                          ->searchElements($predicate, $search);,
+      t:RelationalTreeNode[1]         | $t.alias->concatenate($t.childrenData)->searchElements($predicate, $search);,
+      n:meta::relational::metamodel::relation::Relation[1] | if($search.searchedRelations->get($n)->isNotEmpty(),
+                                                                | $search,
+                                                                | $n->searchOperationElement($predicate, ^$search(searchedRelations = $search.searchedRelations->put($n, true))));,
+      r:RelationalOperationElement[1] | $r->searchOperationElement($predicate, $search);
+   ]);
+}
+
+function <<access.private>> meta::relational::postProcessor::searchOperationElement(r:RelationalOperationElement[1], predicate:meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1], search:ElementSearch[1]):ElementSearch[1]
+{
+   if($predicate->eval($r),
+      | ^$search(found = true),
+      | $r->elementsTransformedWithin()->searchElements($predicate, $search));
+}
+
+function <<access.private>> meta::relational::postProcessor::elementsTransformedWithin(r:RelationalOperationElement[1]):Any[*]
+{
+   $r->match([
+      c:TableAliasColumn[1]                   | [],
+      l:Literal[1]                            | [],
+      c:CommonTableExpression[1]              | $c.sqlQuery,
+      s:SelectSQLQuery[1]                     | if($s.data->isEmpty(),
+                                                   | [],
+                                                   | $s.data->concatenate($s.columns)
+                                                            ->concatenate($s.filteringOperation)
+                                                            ->concatenate($s.groupBy)
+                                                            ->concatenate($s.havingOperation)
+                                                            ->concatenate($s.qualifyOperation)
+                                                            ->concatenate($s.orderBy.column)
+                                                            ->concatenate($s.commonTableExpressions));,
+      v:ViewSelectSQLQuery[1]                 | $v.selectSQLQuery,
+      u:SetOperationQuery[1]                  | $u.queries,
+      a:Alias[1]                              | $a.relationalElement,
+      u:UnaryOperation[1]                     | $u.nested,
+      b:BinaryOperation[1]                    | [$b.left, $b.right],
+      va:VariableArityOperation[1]            | $va.args,
+      d:DynaFunction[1]                       | $d.parameters,
+      j:JoinStrings[1]                        | $j.strings->concatenate($j.prefix)->concatenate($j.separator)->concatenate($j.suffix),
+      s:SemiStructuredPropertyAccess[1]       | $s.operand->concatenate($s.property)->concatenate($s.index),
+      s:SemiStructuredArrayElementAccess[1]   | [$s.operand, $s.index],
+      ac:AggregateFunctionCall[1]             | $ac.func->concatenate($ac.sortBy.sortByElement)->concatenate($ac.filter),
+      other:RelationalOperationElement[1]     | []
+   ]);
 }
 
 function meta::relational::postProcessor::transformNonCached(r:RelationalTreeNode[1], parentAlias:TableAlias[0..1], f:meta::pure::metamodel::function::Function<Any>[1]):RelationalTreeNode[1]

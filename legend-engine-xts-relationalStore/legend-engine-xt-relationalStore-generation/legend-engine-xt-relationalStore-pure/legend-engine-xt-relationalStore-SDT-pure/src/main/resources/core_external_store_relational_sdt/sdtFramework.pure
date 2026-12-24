@@ -246,8 +246,8 @@ function meta::external::store::relational::sdt::framework::runSdtTestsInIDE(tes
 
 function meta::external::store::relational::sdt::framework::runFunctionSdtTestsInIDE(functions: Class<SqlFunction>[*], extensions: Extension[*], debug: DebugContext[1]): Any[*]
 {
-  let registry = sqlFunctionRegistry();
-  let tests = $functions->map(f | functionSdtTests($registry->get($f)->toOne()));
+  let registered = sqlFunctionRegistry()->values()->map(f | $f->eval());
+  let tests = $functions->map(f | functionSdtTests($registered->filter(r | $r->type() == $f)->toOne()));
   runSdtTestsInIDE($tests, $extensions, $debug);
 }
 
