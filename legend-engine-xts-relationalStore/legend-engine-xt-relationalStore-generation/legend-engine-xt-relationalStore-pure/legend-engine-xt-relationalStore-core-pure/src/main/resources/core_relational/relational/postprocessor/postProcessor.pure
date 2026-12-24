@@ -381,6 +381,8 @@ function meta::relational::postProcessor::transformNonCached(r:RelationalOperati
 {
    let tR = $f->cast(@meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->RelationalOperationElement[1]}>)->eval($r);
    let toReturn = $tR->match([
+                      c:TableAliasColumn[1] | $c,
+                      l:Literal[1] | $l,
                       c:CommonTableExpression[1] | ^$c(sqlQuery=$c.sqlQuery->transformNonCached($f)->cast(@SelectSQLQuery)),
 
                       s:SelectSQLQuery[1] |
