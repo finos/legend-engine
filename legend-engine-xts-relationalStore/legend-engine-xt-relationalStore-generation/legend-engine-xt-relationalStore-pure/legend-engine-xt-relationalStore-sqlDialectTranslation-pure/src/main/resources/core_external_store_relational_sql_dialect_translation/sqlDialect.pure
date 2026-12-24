@@ -181,9 +181,7 @@ function meta::external::store::relational::sqlDialectTranslation::withSqlDialec
   if($config->lookupsFor($sqlDialect)->isNotEmpty(),
     | $config,
     | let allNodeProcessors = $sqlDialect->allNodeProcessors($config);
-      let untypedClasses = $allNodeProcessors->keys()->filter(c | !$c->_subTypeOf(TypedSqlExpression));
-      let typedClasses = $untypedClasses.specializations.specific->filter(s | $s->_subTypeOf(TypedSqlExpression))->cast(@Class<Node>)->removeDuplicates();
-      let typedEntries = $typedClasses->map(t |
+      let typedEntries = TypedSqlExpression.specializations.specific->cast(@Class<Node>)->map(t |
         let untyped = $t->validGeneralizations()->filter(x | !$x->_subTypeOf(TypedSqlExpression))->cast(@Class<Node>);
         let processor = if($untyped->size() == 1, | $allNodeProcessors->get($untyped->toOne()), | []);
         $processor->map(p | pair($t, $p));
@@ -191,7 +189,7 @@ function meta::external::store::relational::sqlDialectTranslation::withSqlDialec
       ^$config(lookups = ^SqlDialectLookups(
         dbType = $sqlDialect.dbType,
         lowerCaseKeywords = $sqlDialect.keywords->map(k | pair($k->toLower(), true))->newMap(),
-        nodeProcessorsByClass = $untypedClasses->map(c | pair($c, $allNodeProcessors->get($c)->toOne()))->concatenate($typedEntries)->newMap()
+        nodeProcessorsByClass = $allNodeProcessors->putAll($typedEntries->newMap())
       ));
   );
 }
