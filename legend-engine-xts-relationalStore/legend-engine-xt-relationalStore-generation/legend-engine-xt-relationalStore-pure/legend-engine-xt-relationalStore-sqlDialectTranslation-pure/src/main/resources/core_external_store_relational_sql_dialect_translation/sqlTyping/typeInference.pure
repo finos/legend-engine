@@ -85,16 +85,71 @@ function <<access.private>> meta::external::store::relational::sqlDialectTransla
   )->newMap();
 }
 
+Class meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::TypeInferenceProperties
+{
+  all: Property<Nil,Any|*>[*];
+  holdingInstances: Property<Nil,Any|*>[*];
+}
+
+Class meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::TypeInferenceWalk
+{
+  hasChanged: Boolean[1] = false;
+  results: Any[*];
+  changedKeyValues: KeyValue[*];
+  propertiesByType: Map<Type, TypeInferenceProperties>[1];
+}
+
 function <<access.private>> meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::inferTypes(node: Node[1], transformFunction: Function<{Node[1]->Node[1]}>[1]): Node[1]
 {
-  postTraversalClassTransform(
-    $node,
-    {node:Any[1], keyValues:KeyValue[*]|
-      let nodeType = $node->type()->cast(@Class<Any>);
-      let newNode = $nodeType->dynamicNew($keyValues);
-      $newNode->match([n: Node[1] | $transformFunction->eval($newNode), a: Any[1] | $a]);
-    }
-  )->cast(@Node)->toOne()
+  $node->inferTypesBottomUp($transformFunction, ^Map<Type, TypeInferenceProperties>()).results->toOne()->cast(@Node);
+}
+
+// Walks every class-valued property, not only those typed as Node: JoinOn is not a Node but holds the join condition.
+function <<access.private>> meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::inferTypesBottomUp(instance: Any[1], transformFunction: Function<{Node[1]->Node[1]}>[1], propertiesByType: Map<Type, TypeInferenceProperties>[1]): TypeInferenceWalk[1]
+{
+  let instanceClass = $instance->type()->cast(@Class<Any>);
+  let knownProperties = $propertiesByType->get($instanceClass);
+  let properties = if($knownProperties->isEmpty(), | $instanceClass->typeInferenceProperties(), | $knownProperties->toOne());
+  let initialWalk = ^TypeInferenceWalk(propertiesByType = if($knownProperties->isEmpty(), | $propertiesByType->put($instanceClass, $properties), | $propertiesByType));
+
+  let childrenWalk = $properties.holdingInstances->fold({p: Property<Nil,Any|*>[1], walk: TypeInferenceWalk[1] |
+    let children = $p->eval($instance);
+    if ($children->isEmpty(),
+      | $walk,
+      | let valuesWalk = $children->fold({child: Any[1], valueWalk: TypeInferenceWalk[1] |
+          let childWalk = $child->inferTypesBottomUp($transformFunction, $valueWalk.propertiesByType);
+          ^$valueWalk(hasChanged = $valueWalk.hasChanged || $childWalk.hasChanged, results = $valueWalk.results->concatenate($childWalk.results), propertiesByType = $childWalk.propertiesByType);
+        }, ^TypeInferenceWalk(propertiesByType = $walk.propertiesByType));
+        ^$walk(
+          changedKeyValues = if($valuesWalk.hasChanged,
+            | $walk.changedKeyValues->concatenate(^KeyValue(key = $p.name->toOne(), value = $valuesWalk.results)),
+            | $walk.changedKeyValues
+          ),
+          propertiesByType = $valuesWalk.propertiesByType
+        );
+    );
+  }, $initialWalk);
+
+  let withTypedChildren = if($childrenWalk.changedKeyValues->isEmpty(),
+    | $instance,
+    | let keyValues = $properties.all->map(p |
+        let changedKeyValue = $childrenWalk.changedKeyValues->filter(kv | $kv.key == $p.name);
+        if($changedKeyValue->isEmpty(), | ^KeyValue(key = $p.name->toOne(), value = $p->eval($instance)), | $changedKeyValue->toOne());
+      );
+      $instanceClass->dynamicNew($keyValues);
+  );
+  let result = $withTypedChildren->match([n: Node[1] | $transformFunction->eval($n), a: Any[1] | $a]);
+  ^TypeInferenceWalk(
+    hasChanged = $childrenWalk.changedKeyValues->isNotEmpty() || $result->instanceOf(TypedSqlExpression),
+    results = $result,
+    propertiesByType = $childrenWalk.propertiesByType
+  );
+}
+
+function <<access.private>> meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::typeInferenceProperties(instanceClass: Class<Any>[1]): TypeInferenceProperties[1]
+{
+  let properties = $instanceClass->hierarchicalAllProperties()->filter(x | $x->instanceOf(Property))->cast(@Property<Nil,Any|*>);
+  ^TypeInferenceProperties(all = $properties, holdingInstances = $properties->filter(p | !$p->isPrimitiveValueProperty()));
 }
 
 function meta::external::store::relational::sqlDialectTranslation::sqlTyping::typeInference::typeInferenceTransformFunction(functionRegistry: Map<String, Function<{->SqlFunction[1]}>>[1]): Function<{Node[1]->Node[1]}>[1]
