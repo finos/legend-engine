@@ -100,14 +100,11 @@ class MemoryFileManager extends ForwardingJavaFileManager<JavaFileManager>
                 {
                     if (fileObject.getKind() == JavaFileObject.Kind.CLASS)
                     {
-                        Matcher m = CLASS_NAME.matcher(fileObject.toUri().toString());
-                        if (m.find())
+                        // Inner classes are allowed if their containing class is
+                        String outerClass = getOuterClassName(location, fileObject);
+                        if ((outerClass != null) && this.filter.isPermittedClass(packageName, outerClass))
                         {
-                            // Inner classes are allowed if their containing class is
-                            if (this.filter.isPermittedClass(packageName, m.group("outerClass")))
-                            {
-                                target.add(fileObject);
-                            }
+                            target.add(fileObject);
                         }
                     }
                 }
@@ -140,6 +137,19 @@ class MemoryFileManager extends ForwardingJavaFileManager<JavaFileManager>
                 }
             }
         }
+    }
+
+    // Called for every class file of every listed package, so avoid building the file's URI: for a jar on the class
+    // path that is a long jar:file: string, and javac lists packages with hundreds of thousands of classes. The regex
+    // is matched against the simple binary name instead, so names come out exactly as they did from the URI.
+    private String getOuterClassName(Location location, JavaFileObject fileObject)
+    {
+        String binaryName = super.inferBinaryName(location, fileObject);
+        String name = (binaryName == null)
+                ? fileObject.toUri().toString()
+                : (binaryName.substring(binaryName.lastIndexOf('.') + 1) + ".class");
+        Matcher m = CLASS_NAME.matcher(name);
+        return m.find() ? m.group("outerClass") : null;
     }
 
     private ClassJavaSource getClassJavaSourceForOutput(String className)

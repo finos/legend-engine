@@ -140,6 +140,92 @@ public class TestJavaCompileClassPathFilter
         c.compile(Lists.mutable.with(StringJavaSource.newStringJavaSource("engine.generated", "Example", code)));
     }
 
+    @Test
+    public void compilesWhenClassFromJarIsFilteredIn() throws Exception
+    {
+        EngineJavaCompiler c = new EngineJavaCompiler(JavaVersion.JAVA_8, onlyClass(Lists.class));
+        c.compile(Lists.mutable.with(StringJavaSource.newStringJavaSource("engine.generated", "Example", jarCode)));
+        Assert.assertEquals("Lists", execute(c));
+    }
+
+    @Test(expected = JavaCompileException.class)
+    public void failsWhenClassFromJarIsFilteredOut() throws Exception
+    {
+        EngineJavaCompiler c = new EngineJavaCompiler(JavaVersion.JAVA_8, allClassesBut(Lists.class));
+        c.compile(Lists.mutable.with(StringJavaSource.newStringJavaSource("engine.generated", "Example", jarCode)));
+    }
+
+    @Test
+    public void compilesWhenOuterClassOfInnerClassIsFilteredIn() throws Exception
+    {
+        EngineJavaCompiler c = new EngineJavaCompiler(JavaVersion.JAVA_8, onlyClass(TestJavaCompileClassPathFilter.class));
+        c.compile(Lists.mutable.with(StringJavaSource.newStringJavaSource("engine.generated", "Example", innerClassCode)));
+        Assert.assertEquals("inner", execute(c));
+    }
+
+    @Test(expected = JavaCompileException.class)
+    public void failsWhenOuterClassOfInnerClassIsFilteredOut() throws Exception
+    {
+        EngineJavaCompiler c = new EngineJavaCompiler(JavaVersion.JAVA_8, allClassesBut(TestJavaCompileClassPathFilter.class));
+        c.compile(Lists.mutable.with(StringJavaSource.newStringJavaSource("engine.generated", "Example", innerClassCode)));
+    }
+
+    public static class Inner
+    {
+        public static String value()
+        {
+            return "inner";
+        }
+    }
+
+    private final String jarCode = "package engine.generated;" +
+            "public class Example" +
+            "{" +
+            "    public static String execute()\n" +
+            "    {\n" +
+            "       return org.eclipse.collections.api.factory.Lists.class.getSimpleName();" +
+            "    }\n" +
+            "}";
+
+    private final String innerClassCode = "package engine.generated;" +
+            "public class Example" +
+            "{" +
+            "    public static String execute()\n" +
+            "    {\n" +
+            "       return org.finos.legend.engine.shared.javaCompiler.test.TestJavaCompileClassPathFilter.Inner.value();" +
+            "    }\n" +
+            "}";
+
+    private static ClassPathFilter onlyClass(Class<?> permitted)
+    {
+        return new ClassPathFilter()
+        {
+            @Override
+            public boolean isPermittedPackage(String packageName)
+            {
+                return packageName.equals(permitted.getPackage().getName());
+            }
+
+            @Override
+            public boolean isPermittedClass(String packageName, String className)
+            {
+                return isPermittedPackage(packageName) && className.equals(permitted.getSimpleName());
+            }
+        };
+    }
+
+    private static ClassPathFilter allClassesBut(Class<?> forbidden)
+    {
+        return new ClassPathFilter()
+        {
+            @Override
+            public boolean isPermittedClass(String packageName, String className)
+            {
+                return !(packageName.equals(forbidden.getPackage().getName()) && className.equals(forbidden.getSimpleName()));
+            }
+        };
+    }
+
     private String execute(EngineJavaCompiler c) throws ClassNotFoundException, IllegalAccessException, InvocationTargetException, NoSuchMethodException
     {
         Class<?> cl = c.getClassLoader().loadClass("engine.generated.Example");
