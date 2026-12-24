@@ -50,7 +50,7 @@ import meta::external::store::relational::sqlPlanning::utils::*;
 
 function <<access.private>> meta::external::store::relational::sqlPlanning::ruleBasedTransformation::joinFilterPushDown::pushFiltersIntoJoins(query: Query[1]): TransformedQuery[1]
 {
-  let transformed = $query->transformNodeRecursivelyWithChangeTracking(pushFiltersIntoJoinsTransformFunction());
+  let transformed = $query->transformNodeRecursivelyWithChangeTracking(pushFiltersIntoJoinsTransformFunction(), {n: Node[1] | $n->isColumnOrLiteral()});
   ^TransformedQuery
   (
     hasChanged = $transformed.hasChanged,

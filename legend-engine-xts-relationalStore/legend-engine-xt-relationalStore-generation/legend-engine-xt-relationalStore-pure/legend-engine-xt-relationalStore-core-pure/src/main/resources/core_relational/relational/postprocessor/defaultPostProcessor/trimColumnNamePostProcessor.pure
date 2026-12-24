@@ -68,6 +68,8 @@ function  meta::relational::postProcessor::reAliasColumnName::search(q:Relationa
 function  meta::relational::postProcessor::reAliasColumnName::search(q:RelationalOperationElement[*],maxLength:Integer[1] ): Pair<String,String>[*]
 {
    $q->map(r| $r->match([
+                    tac:TableAliasColumn[1] | getSanitizedAndOriginalNamePair($tac.column.name, $maxLength),
+                    l:Literal[1] | [],
                     v:ViewSelectSQLQuery[1]|$v.selectSQLQuery->search($maxLength);,
                     c:CommonTableExpression[1] | $c.sqlQuery->search($maxLength),
                     s:SelectSQLQuery[1] | let dataProcessed = if($s.data->isNotEmpty(), | $s.data->toOne()->search($maxLength), | []);
@@ -86,7 +88,6 @@ function  meta::relational::postProcessor::reAliasColumnName::search(q:Relationa
                                                            s: SemiStructuredArrayFlattenRelation[1]|$s.navigation->search($maxLength),
                                                            g: GenerateSeriesRelation[1]|[]
                                                           ]);,
-                     tac:TableAliasColumn[1]| $tac.column->search($maxLength);,
                      tacn:TableAliasColumnName[1]| getSanitizedAndOriginalNamePair($tacn.columnName, $maxLength);,
                      cn:ColumnName[1]| getSanitizedAndOriginalNamePair($cn.name, $maxLength);,
                      union: SetOperationQuery[1]|$union.queries->search($maxLength),
