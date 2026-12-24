@@ -37,68 +37,79 @@ function meta::external::store::relational::sqlPlanning::utils::unchanged(result
 
 function meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1]): NodeTransformationWithChangeTracking[1]
 {
-  $node->transformNodeRecursivelyWithChangeTracking($transformFunction, ^Map<Type, List<NodePropertyInfo>>()).results->toOne();
+  $node->transformNodeRecursivelyWithChangeTracking($transformFunction, ^Map<Type, NodeTypeInfo>()).results->toOne();
 }
 
 Class meta::external::store::relational::sqlPlanning::utils::NodePropertyInfo
 {
   property: Property<Nil,Any|*>[1];
   returnType: Type[1];
-  holdsNodes: Boolean[1];
+}
+
+Class meta::external::store::relational::sqlPlanning::utils::NodeTypeInfo
+{
+  properties: Property<Nil,Any|*>[*];
+  nodeProperties: NodePropertyInfo[*];
 }
 
 Class meta::external::store::relational::sqlPlanning::utils::NodeTransformationWalk
 {
   results: NodeTransformationWithChangeTracking[*];
-  keyValues: KeyValue[*];
-  propertiesByType: Map<Type, List<NodePropertyInfo>>[1];
+  changedKeyValues: KeyValue[*];
+  infoByType: Map<Type, NodeTypeInfo>[1];
 }
 
-function <<access.private>> meta::external::store::relational::sqlPlanning::utils::nodePropertyInfos(nodeType: Class<Any>[1]): NodePropertyInfo[*]
+function <<access.private>> meta::external::store::relational::sqlPlanning::utils::nodeTypeInfo(nodeType: Class<Any>[1]): NodeTypeInfo[1]
 {
-  $nodeType->hierarchicalAllProperties()->filter(x | $x->instanceOf(Property))->cast(@Property<Nil,Any|*>)->map(p |
-    let returnType = $p->functionReturnType().rawType->toOne();
-    ^NodePropertyInfo(property = $p, returnType = $returnType, holdsNodes = $returnType->_subTypeOf(Node));
-  )
+  let properties = $nodeType->hierarchicalAllProperties()->filter(x | $x->instanceOf(Property))->cast(@Property<Nil,Any|*>);
+  ^NodeTypeInfo(
+    properties = $properties,
+    nodeProperties = $properties->map(p | ^NodePropertyInfo(property = $p, returnType = $p->functionReturnType().rawType->toOne()))->filter(i | $i.returnType->_subTypeOf(Node))
+  );
 }
 
-function <<access.private>> meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1], propertiesByType: Map<Type, List<NodePropertyInfo>>[1]): NodeTransformationWalk[1]
+function <<access.private>> meta::external::store::relational::sqlPlanning::utils::transformNodeRecursivelyWithChangeTracking(node: Node[1], transformFunction: Function<{Node[1]->NodeTransformationWithChangeTracking[1]}>[1], infoByType: Map<Type, NodeTypeInfo>[1]): NodeTransformationWalk[1]
 {
-  let transformedNodeWithChangeTracking = $transformFunction->eval($node);
-  let transformedNode = $transformedNodeWithChangeTracking.result;
+  let transformed = $transformFunction->eval($node);
+  let transformedNode = $transformed.result;
   let nodeType = $transformedNode->type()->cast(@Class<Any>);
-  let knownProperties = $propertiesByType->get($nodeType);
-  let allProperties = if($knownProperties->isEmpty(), | $nodeType->nodePropertyInfos(), | $knownProperties->toOne().values);
-  let initialWalk = ^NodeTransformationWalk(propertiesByType = if($knownProperties->isEmpty(), | $propertiesByType->put($nodeType, ^List<NodePropertyInfo>(values = $allProperties)), | $propertiesByType));
+  let knownInfo = $infoByType->get($nodeType);
+  let info = if($knownInfo->isEmpty(), | $nodeType->nodeTypeInfo(), | $knownInfo->toOne());
+  let initialWalk = ^NodeTransformationWalk(infoByType = if($knownInfo->isEmpty(), | $infoByType->put($nodeType, $info), | $infoByType));
 
-  let childrenWalk = $allProperties->fold({info: NodePropertyInfo[1], walk: NodeTransformationWalk[1] |
-    let p = $info.property;
-    let propValues = $p->eval($transformedNode);
-    if ($info.holdsNodes,
-      | let valuesWalk = $propValues->cast(@Node)->fold({v: Node[1], valueWalk: NodeTransformationWalk[1] |
-          let childWalk = $v->transformNodeRecursivelyWithChangeTracking($transformFunction, $valueWalk.propertiesByType);
+  let childrenWalk = $info.nodeProperties->fold({propertyInfo: NodePropertyInfo[1], walk: NodeTransformationWalk[1] |
+    let children = $propertyInfo.property->eval($transformedNode)->cast(@Node);
+    if ($children->isEmpty(),
+      | $walk,
+      | let valuesWalk = $children->fold({child: Node[1], valueWalk: NodeTransformationWalk[1] |
+          let childWalk = $child->transformNodeRecursivelyWithChangeTracking($transformFunction, $valueWalk.infoByType);
           let x = $childWalk.results->toOne();
           assert(
-            !$x.hasChanged || $x.result->type()->_subTypeOf($info.returnType),
-            | 'Transform function sets incompatible value of type "' + $x->type()->elementToPath() + '" to property "' + $p.name->toOne() +
-              '" in the class "' + $nodeType->elementToPath() + '". Expected type is "' + $info.returnType->elementToPath() + '"'
+            !$x.hasChanged || $x.result->type()->_subTypeOf($propertyInfo.returnType),
+            | 'Transform function sets incompatible value of type "' + $x->type()->elementToPath() + '" to property "' + $propertyInfo.property.name->toOne() +
+              '" in the class "' + $nodeType->elementToPath() + '". Expected type is "' + $propertyInfo.returnType->elementToPath() + '"'
           );
-          ^$valueWalk(results = $valueWalk.results->concatenate($x), propertiesByType = $childWalk.propertiesByType);
-        }, ^NodeTransformationWalk(propertiesByType = $walk.propertiesByType));
+          ^$valueWalk(results = $valueWalk.results->concatenate($x), infoByType = $childWalk.infoByType);
+        }, ^NodeTransformationWalk(infoByType = $walk.infoByType));
         ^$walk(
-          results = $walk.results->concatenate($valuesWalk.results),
-          keyValues = $walk.keyValues->concatenate(^KeyValue(key = $p.name->toOne(), value = $valuesWalk.results.result)),
-          propertiesByType = $valuesWalk.propertiesByType
-        );,
-      | ^$walk(keyValues = $walk.keyValues->concatenate(^KeyValue(key = $p.name->toOne(), value = $propValues)))
+          changedKeyValues = if($valuesWalk.results->exists(r | $r.hasChanged),
+            | $walk.changedKeyValues->concatenate(^KeyValue(key = $propertyInfo.property.name->toOne(), value = $valuesWalk.results.result)),
+            | $walk.changedKeyValues
+          ),
+          infoByType = $valuesWalk.infoByType
+        );
     );
   }, $initialWalk);
 
-  let result = if ($transformedNodeWithChangeTracking.hasChanged->concatenate($childrenWalk.results.hasChanged)->or(),
-      | changed($nodeType->dynamicNew($childrenWalk.keyValues)->cast(@Node)),
-      | unchanged($node)
+  let result = if ($childrenWalk.changedKeyValues->isEmpty(),
+      | $transformed,
+      | let keyValues = $info.properties->map(p |
+          let changedKeyValue = $childrenWalk.changedKeyValues->filter(kv | $kv.key == $p.name);
+          if($changedKeyValue->isEmpty(), | ^KeyValue(key = $p.name->toOne(), value = $p->eval($transformedNode)), | $changedKeyValue->toOne());
+        );
+        changed($nodeType->dynamicNew($keyValues)->cast(@Node));
   );
-  ^NodeTransformationWalk(results = $result, propertiesByType = $childrenWalk.propertiesByType);
+  ^NodeTransformationWalk(results = $result, infoByType = $childrenWalk.infoByType);
 }
 
 function meta::external::store::relational::sqlPlanning::utils::fetchAllSubNodesRecursively(node: Node[1]): Node[*]
