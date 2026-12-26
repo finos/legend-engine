@@ -1110,6 +1110,131 @@ public class TestMappingCompilationFromGrammar extends TestCompilationFromGramma
     }
 
     @Test
+    public void testPureMappingPrimitiveNarrowing()
+    {
+        String model = "Class t::S { x: Number[1]; i: Integer[1]; }\n" +
+                "Class t::A { n: Integer[1]; m: Number[1]; }\n" +
+                "###Mapping\n" +
+                "Mapping t::M\n" +
+                "(\n" +
+                "   *t::A: Pure\n" +
+                "   {\n" +
+                "      ~src t::S\n";
+        // A Number cannot be put in an Integer property: the generated plan has no conversion for it
+        test(model +
+                "      n: $src.x,\n" +
+                "      m: $src.x\n" +
+                "   }\n" +
+                ")", "COMPILATION error at [9:15]: Error in class mapping 't::M' for property 'n' - Type error: 'Number' is not a subtype of 'Integer' (use ->cast(@Integer) to narrow it explicitly)");
+        // An explicit cast narrows it; widening needs nothing
+        test(model +
+                "      n: $src.x->cast(@Integer),\n" +
+                "      m: $src.i\n" +
+                "   }\n" +
+                ")");
+    }
+
+    @Test
+    public void testPureMappingClassNarrowing()
+    {
+        String classes = "Class t::SrcP { name: String[1]; }\n" +
+                "Class t::SrcE extends t::SrcP { id: Integer[1]; }\n" +
+                "Class t::SrcF extends t::SrcP { id: Integer[1]; }\n" +
+                "Class t::Src { p: t::SrcP[1]; ps: t::SrcP[1..*]; }\n" +
+                "Class t::E { id: Integer[1]; }\n";
+        String mappingOfE = "   *t::E: Pure\n" +
+                "   {\n" +
+                "      ~src t::SrcE\n" +
+                "      id: $src.id\n" +
+                "   }\n" +
+                ")";
+
+        // A SrcP that is not a SrcE is dropped by the mapping of E, which would leave a required property empty
+        test(classes +
+                "Class t::T { e: t::E[1]; }\n" +
+                "###Mapping\n" +
+                "Mapping t::M\n" +
+                "(\n" +
+                "   *t::T: Pure\n" +
+                "   {\n" +
+                "      ~src t::Src\n" +
+                "      e: $src.p\n" +
+                "   }\n" +
+                mappingOfE, "COMPILATION error at [13:15]: Error in class mapping 't::M' for property 'e' - Type error: 't::SrcP' is wider than the source class of its class mapping ('t::SrcE'): a value that is not an instance of it would be dropped, leaving the required property ([1]) empty. Cast it explicitly (->cast(@t::SrcE)) or make the property optional.");
+
+        // An explicit cast makes the run-time check visible
+        test(classes +
+                "Class t::T { e: t::E[1]; }\n" +
+                "###Mapping\n" +
+                "Mapping t::M\n" +
+                "(\n" +
+                "   *t::T: Pure\n" +
+                "   {\n" +
+                "      ~src t::Src\n" +
+                "      e: $src.p->cast(@t::SrcE)\n" +
+                "   }\n" +
+                mappingOfE);
+
+        // An optional property may be left empty: selecting the SrcE values is what the mapping asks for
+        test(classes +
+                "Class t::T { e: t::E[0..1]; es: t::E[*]; }\n" +
+                "###Mapping\n" +
+                "Mapping t::M\n" +
+                "(\n" +
+                "   *t::T: Pure\n" +
+                "   {\n" +
+                "      ~src t::Src\n" +
+                "      e: $src.p,\n" +
+                "      es: $src.ps\n" +
+                "   }\n" +
+                mappingOfE);
+
+        String unionHead = classes +
+                "Class t::T { es: t::E[1..*]; }\n" +
+                "###Mapping\n" +
+                "Mapping t::M\n" +
+                "(\n" +
+                "   *t::T: Pure\n" +
+                "   {\n" +
+                "      ~src t::Src\n" +
+                "      es[u]: $src.ps\n" +
+                "   }\n";
+        String mappingsOfSubtypes = "   t::E[e]: Pure\n" +
+                "   {\n" +
+                "      ~src t::SrcE\n" +
+                "      id: $src.id\n" +
+                "   }\n" +
+                "   t::E[f]: Pure\n" +
+                "   {\n" +
+                "      ~src t::SrcF\n" +
+                "      id: $src.id\n" +
+                "   }\n";
+
+        // A union of the subtypes' mappings still drops a SrcP that is neither a SrcE nor a SrcF
+        test(unionHead +
+                "   *t::E[u]: Operation\n" +
+                "   {\n" +
+                "      meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(e, f)\n" +
+                "   }\n" +
+                mappingsOfSubtypes +
+                ")", "COMPILATION error at [13:19-20]: Error in class mapping 't::M' for property 'es' - Type error: 't::SrcP' is wider than the source class of its class mapping ('t::SrcE', 't::SrcF'): a value that is not an instance of one of them would be dropped, leaving the required property ([1..*]) empty. Make the property optional, or add a class mapping whose source class is 't::SrcP'.");
+
+        // A union member whose source class is SrcP keeps every value
+        test(unionHead +
+                "   *t::E[u]: Operation\n" +
+                "   {\n" +
+                "      meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(e, f, p)\n" +
+                "   }\n" +
+                mappingsOfSubtypes +
+                "   t::E[p]: Pure\n" +
+                "   {\n" +
+                "      ~src t::SrcP\n" +
+                "      id: -1\n" +
+                "   }\n" +
+                ")");
+    }
+
+    @Test
     public void testCompileMapping()
     {
         // also check the same test with different spacing scheme for transform lambda to check walker source information processing
@@ -1122,7 +1247,7 @@ public class TestMappingCompilationFromGrammar extends TestCompilationFromGramma
                 // intentionally mess up spacing to check walker source information processing
                 "       lastName :          1\n" +
                 "   }\n" +
-                ")", "COMPILATION error at [7:28]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not in the class hierarchy of 'String'");
+                ")", "COMPILATION error at [7:28]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not a subtype of 'String'");
         test("Class test::Person{lastName:String[1];}\n" +
                 "###Mapping\n" +
                 "Mapping a::mapping\n" +
@@ -1133,7 +1258,7 @@ public class TestMappingCompilationFromGrammar extends TestCompilationFromGramma
                 "       lastName :          \n" +
                 "                       1\n" +
                 "   }\n" +
-                ")", "COMPILATION error at [8:24]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not in the class hierarchy of 'String'");
+                ")", "COMPILATION error at [8:24]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not a subtype of 'String'");
         // check walker source information processing for mapping element
         test("Class test::Person{lastName:String[1];}\n" +
                 "###Mapping\n" +
@@ -1142,7 +1267,7 @@ public class TestMappingCompilationFromGrammar extends TestCompilationFromGramma
                 "   test::Person : Pure\n" +
                 // intentionally mess up spacing to check walker source information processing for mapping element
                 "              {    lastName :              1 }\n" +
-                ")", "COMPILATION error at [6:44]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not in the class hierarchy of 'String'");
+                ")", "COMPILATION error at [6:44]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not a subtype of 'String'");
     }
 
     @Test
@@ -1227,7 +1352,7 @@ public class TestMappingCompilationFromGrammar extends TestCompilationFromGramma
                 "   {\n" +
                 "       lastName : [1, 2]\n" +
                 "   }\n" +
-                ")", "COMPILATION error at [7:19-24]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not in the class hierarchy of 'String'");
+                ")", "COMPILATION error at [7:19-24]: Error in class mapping 'a::mapping' for property 'lastName' - Type error: 'Integer' is not a subtype of 'String'");
     }
 
     @Test
