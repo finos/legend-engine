@@ -1,0 +1,177 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::subTypeSeveralMappings::SrcFixing
+{
+  fixingDate: String[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::SrcSettle
+{
+  currency: String[0..1];
+  fixing: demo::m2m::subTypeSeveralMappings::SrcFixing[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Src
+{
+  kind: String[0..1];
+  settle: demo::m2m::subTypeSeveralMappings::SrcSettle[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Fixing
+{
+  fixingDate: String[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Settle
+{
+  currency: String[0..1];
+  fixing: demo::m2m::subTypeSeveralMappings::Fixing[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Terms
+{
+  b: String[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Sub extends demo::m2m::subTypeSeveralMappings::Terms
+{
+  settle: demo::m2m::subTypeSeveralMappings::Settle[0..1];
+}
+
+Class demo::m2m::subTypeSeveralMappings::Out
+{
+  terms: demo::m2m::subTypeSeveralMappings::Terms[0..1];
+}
+
+###Mapping
+Mapping demo::m2m::subTypeSeveralMappings::SubFromA
+(
+  demo::m2m::subTypeSeveralMappings::Sub[subA]: Pure
+  {
+    ~src demo::m2m::subTypeSeveralMappings::Src
+    b: 'fromA',
+    settle[settleA]: $src.settle
+  }
+  demo::m2m::subTypeSeveralMappings::Settle[settleA]: Pure
+  {
+    ~src demo::m2m::subTypeSeveralMappings::SrcSettle
+    currency: $src.currency,
+    fixing[fixingA]: $src.fixing
+  }
+  demo::m2m::subTypeSeveralMappings::Fixing[fixingA]: Pure
+  {
+    ~src demo::m2m::subTypeSeveralMappings::SrcFixing
+    fixingDate: $src.fixingDate
+  }
+)
+
+Mapping demo::m2m::subTypeSeveralMappings::SubFromB
+(
+  demo::m2m::subTypeSeveralMappings::Sub[subB]: Pure
+  {
+    ~src demo::m2m::subTypeSeveralMappings::Src
+    b: 'fromB'
+  }
+)
+
+Mapping demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndB
+(
+  include demo::m2m::subTypeSeveralMappings::SubFromA
+  include demo::m2m::subTypeSeveralMappings::SubFromB
+
+  demo::m2m::subTypeSeveralMappings::Out: Pure
+  {
+    ~src demo::m2m::subTypeSeveralMappings::Src
+    terms[subA]: if($src.kind == 'A', | $src, | []),
+    terms[subB]: if($src.kind == 'B', | $src, | [])
+  }
+)
+
+###Runtime
+Runtime demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndBRuntime
+{
+  mappings:
+  [
+    demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndB
+  ];
+  connections:
+  [
+    ModelStore:
+    [
+      json:
+      #{
+        JsonModelConnection
+        {
+          class: demo::m2m::subTypeSeveralMappings::Src;
+          url: 'executor:default';
+        }
+      }#
+    ]
+  ];
+}
+
+###Service
+Service demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndBService
+{
+  pattern: '/m2m-subtype-with-several-class-mappings';
+  documentation: 'Each record is mapped by the Sub class mapping its kind selects';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |demo::m2m::subTypeSeveralMappings::Out.all()->graphFetch(#{demo::m2m::subTypeSeveralMappings::Out{terms->subType(@demo::m2m::subTypeSeveralMappings::Sub){b,settle{currency,fixing{fixingDate}}}}}#)->serialize(#{demo::m2m::subTypeSeveralMappings::Out{terms->subType(@demo::m2m::subTypeSeveralMappings::Sub){b,settle{currency,fixing{fixingDate}}}}}#);
+    mapping: demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndB;
+    runtime: demo::m2m::subTypeSeveralMappings::SubTypeKeepsAAndBRuntime;
+  }
+  testSuites:
+  [
+    suite:
+    {
+      data:
+      [
+        connections:
+        [
+          json:
+            ExternalFormat
+            #{
+              contentType: 'application/json';
+              data: '[{"kind":"A","settle":{"currency":"USD","fixing":{"fixingDate":"2020-01-01"}}},{"kind":"B","settle":{"currency":"EUR","fixing":{"fixingDate":"2021-01-01"}}},{"kind":"C"}]';
+            }#
+        ]
+      ]
+      tests:
+      [
+        test:
+        {
+          serializationFormat: PURE;
+          asserts:
+          [
+            expected:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '[{"terms":{"b":"fromA","settle":{"currency":"USD","fixing":{"fixingDate":"2020-01-01"}}}},{"terms":{"b":"fromB","settle":null}},{"terms":null}]';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
