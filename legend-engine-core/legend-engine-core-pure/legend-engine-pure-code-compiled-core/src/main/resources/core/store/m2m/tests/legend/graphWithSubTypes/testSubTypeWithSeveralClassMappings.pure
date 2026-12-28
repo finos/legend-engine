@@ -1,0 +1,202 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::core::runtime::*;
+import meta::external::store::model::*;
+import meta::pure::executionPlan::*;
+import meta::pure::graphFetch::*;
+import meta::pure::graphFetch::execution::*;
+import meta::pure::graphFetch::routing::*;
+import meta::pure::mapping::modelToModel::graphFetch::executionPlan::*;
+import meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::*;
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::SrcFixing
+{
+  fixingDate : String[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::SrcSettle
+{
+  currency : String[0..1];
+  fixing   : SrcFixing[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Src
+{
+  kind   : String[0..1];
+  settle : SrcSettle[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Fixing
+{
+  fixingDate : String[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Settle
+{
+  currency : String[0..1];
+  fixing   : Fixing[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Terms
+{
+  b : String[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Sub extends Terms
+{
+  settle : Settle[0..1];
+}
+
+Class meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::Out
+{
+  terms      : Terms[0..1];
+  otherTerms : Terms[0..1];
+}
+
+function <<access.private>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::inMemoryNodes(node:InMemoryGraphFetchExecutionNode[1]):InMemoryGraphFetchExecutionNode[*]
+{
+  $node->concatenate($node.children->map(c | $c->inMemoryNodes()))
+}
+
+function <<access.private>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::plannedPropertyNodes(tree:RootGraphFetchTree<Out>[1], mapping:meta::pure::mapping::Mapping[1]):String[*]
+{
+  let plan = executionPlan(|Out.all()->graphFetch($tree)->serialize($tree),
+                           $mapping,
+                           ^Runtime(connectionStores = ^ConnectionStore(element = ^ModelStore(),
+                                                                        connection = ^JsonModelConnection(class = Src, url = 'data:application/json,{"kind":"B"}'))),
+                           ^meta::pure::runtime::ExecutionContext(),
+                           meta::pure::extension::defaultExtensions());
+  let root = $plan.rootExecutionNode->allNodes(meta::pure::extension::defaultExtensions())->filter(n | $n->instanceOf(InMemoryRootGraphFetchExecutionNode))->cast(@InMemoryRootGraphFetchExecutionNode)->toOne();
+  $root->inMemoryNodes()
+    ->filter(n | $n->instanceOf(InMemoryPropertyGraphFetchExecutionNode))
+    ->map(n | let node = $n.graphFetchTree->cast(@RoutedPropertyGraphFetchTree);
+              $node.property.name->toOne() + $node.propertyMapping.targetSetImplementationId->joinStrings('[', ',', ']') + ':' + $n.children->size()->toString(););
+}
+
+function <<test.Test>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::testSubTypeKeepsEveryMappedSetOfTheSubType():Boolean[1]
+{
+  let tree = #{Out{terms->subType(@Sub){b, settle{currency, fixing{fixingDate}}}}}#;
+  assertEquals(['terms[subA,subB]:1', 'settle[settleA]:1', 'fixing[fixingA]:0'], $tree->plannedPropertyNodes(subAAndSubB));
+}
+
+function <<test.Test>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::testSubTypeKeepsMappedSetThatIsNotTheRootOfTheSubType():Boolean[1]
+{
+  let tree = #{Out{terms->subType(@Sub){b, settle{currency, fixing{fixingDate}}}}}#;
+  assertEquals(['terms[subA]:1', 'settle[settleA]:1', 'fixing[fixingA]:0'], $tree->plannedPropertyNodes(onlySubA));
+}
+
+function <<test.Test>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::testSubTypeDropsSetsOfTheSuperType():Boolean[1]
+{
+  let tree = #{Out{terms->subType(@Sub){b, settle{currency, fixing{fixingDate}}}}}#;
+  assertEquals(['terms[subA,subB]:1', 'settle[settleA]:1', 'fixing[fixingA]:0'], $tree->plannedPropertyNodes(superTypeAndSubTypes));
+}
+
+function <<test.Test>> meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::testSameSubTypeOnPropertiesMappedToDifferentSets():Boolean[1]
+{
+  let tree = #{Out{terms->subType(@Sub){b, settle{currency}}, otherTerms->subType(@Sub){b, settle{currency}}}}#;
+  assertEquals(['terms[subA,subB]:1', 'settle[settleA]:0', 'otherTerms[subB]:1', 'settle[]:0'], $tree->plannedPropertyNodes(differentSetsPerProperty));
+}
+
+###Mapping
+import meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::*;
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromA
+(
+  Sub[subA]: Pure
+  {
+    ~src Src
+    b: 'fromA',
+    settle[settleA]: $src.settle
+  }
+  Settle[settleA]: Pure
+  {
+    ~src SrcSettle
+    currency: $src.currency,
+    fixing[fixingA]: $src.fixing
+  }
+  Fixing[fixingA]: Pure
+  {
+    ~src SrcFixing
+    fixingDate: $src.fixingDate
+  }
+)
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromB
+(
+  Sub[subB]: Pure
+  {
+    ~src Src
+    b: 'fromB'
+  }
+)
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subAAndSubB
+(
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromA
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromB
+
+  Out: Pure
+  {
+    ~src Src
+    terms[subA]: if($src.kind == 'A', | $src, | []),
+    terms[subB]: if($src.kind == 'B', | $src, | [])
+  }
+)
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::onlySubA
+(
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromA
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromB
+
+  Out: Pure
+  {
+    ~src Src
+    terms[subA]: $src
+  }
+)
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::superTypeAndSubTypes
+(
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromA
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromB
+
+  Out: Pure
+  {
+    ~src Src
+    terms[plain]: $src,
+    terms[subA]: if($src.kind == 'A', | $src, | []),
+    terms[subB]: if($src.kind == 'B', | $src, | [])
+  }
+  Terms[plain]: Pure
+  {
+    ~src Src
+    b: 'plain'
+  }
+)
+
+Mapping meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::differentSetsPerProperty
+(
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromA
+  include meta::pure::mapping::modelToModel::test::subTypeSeveralMappings::subFromB
+
+  Out: Pure
+  {
+    ~src Src
+    terms[subA]: if($src.kind == 'A', | $src, | []),
+    terms[subB]: if($src.kind == 'B', | $src, | []),
+    otherTerms[subB]: $src
+  }
+)

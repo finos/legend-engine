@@ -1154,6 +1154,71 @@ function meta::pure::router::routing::getClassMappings(c:Class<Any>[1], r:Routin
    $classMappings;
 }
 
+// A cast resolves to the root set of the cast class, but the property being cast can be mapped to other sets of that
+// class (terms[subA], terms[subB]). Route the cast to those sets, or their property mappings would be dropped.
+function meta::pure::router::store::routing::routeSubTypeToNavigatedSets(castState:RoutingState[1], navigated:ValueSpecification[1]):RoutingState[1]
+{
+  let cast = $castState.value->toOne()->cast(@StoreMappingRoutedValueSpecification)->evaluateAndDeactivate();
+  let navigatedSets = if($cast.sets->isNotEmpty() && $cast.sets->forAll(s|$s->instanceOf(PureInstanceSetImplementation)),
+    | $navigated->mappedTargetSets($cast.mapping),
+    | []
+  );
+  let castClass = $cast.sets.class->first();
+  let targetSets = $navigatedSets->filter(s|$s.class == $castClass)->removeDuplicatesBy(s|$s.id);
+
+  if($targetSets->forAll(s|$s->instanceOf(PureInstanceSetImplementation) && $s.id->in($cast.sets.id)) || !$targetSets->forAll(s|$s->instanceOf(PureInstanceSetImplementation)),
+    | $castState,
+    | let routedSet = if($targetSets->size() == 1,
+        | $targetSets->toOne(),
+        | ^OperationSetImplementation(
+            id = 'synthesized_' + $castClass.name->toOne() + '_union',
+            root = true,
+            class = $castClass->toOne(),
+            parent = $cast.mapping,
+            parameters = $targetSets->map(s|^SetImplementationContainer(id = $s.id, setImplementation = $s)),
+            operation = meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_
+          )
+      );
+      let strategy = $castState.routingStrategy->cast(@StoreMappingRoutingStrategy);
+      let newId = $castState.counter + 1;
+      let newStrategy = ^$strategy(sets += ^PermutationSet(id = $newId, sets = $routedSet));
+      ^$castState(
+        counter = $newId,
+        routingStrategy = $newStrategy,
+        value = ^$cast(id = $newId->toString(), sets = $routedSet, routingStrategy = $newStrategy)
+      );
+  );
+}
+
+// Reads the targets from the property mappings: the routed sets hold only the root set of the property's type when it has one.
+function <<access.private>> meta::pure::router::store::routing::mappedTargetSets(navigated:ValueSpecification[1], mapping:Mapping[1]):SetImplementation[*]
+{
+  $navigated->evaluateAndDeactivate()->byPassRouterInfo()->match([
+    f:FunctionExpression[1] |
+      if($f.func->instanceOf(Property),
+        | $f.parametersValues->evaluateAndDeactivate()->at(0)->match([
+            source:StoreMappingRoutedValueSpecification[1] |
+              $source.sets->resolveOperation($mapping)
+                ->filter(s|$s->instanceOf(PureInstanceSetImplementation))
+                ->map(s|$s->_propertyMappingsByPropertyName($f.func->cast(@Property<Nil,Any|*>).name->toOne()))
+                .targetSetImplementationId
+                ->removeDuplicates()
+                ->map(id|$mapping->classMappingById($id))
+                ->resolveOperation($mapping),
+            v:ValueSpecification[1] | []
+          ]),
+        | if($f.func == map_T_MANY__Function_1__V_MANY_,
+            | $f.parametersValues->evaluateAndDeactivate()->at(1)->byPassRouterInfo()->match([
+                i:InstanceValue[1] | $i.values->at(0)->cast(@FunctionDefinition<Any>).expressionSequence->last()->toOne()->mappedTargetSets($mapping),
+                v:ValueSpecification[1] | []
+              ]),
+            | []
+          )
+      ),
+    v:ValueSpecification[1] | []
+  ]);
+}
+
 function meta::pure::router::routing::propogateSubType(vs:ValueSpecification[1], subTypeId:String[1], subTypeSets:SetImplementation[*], extensions:meta::pure::extension::Extension[*]): ValueSpecification[1]
 {
     $vs->propogateSubType($subTypeId, $subTypeSets, [], $extensions);
