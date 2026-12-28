@@ -17,6 +17,8 @@ package org.finos.legend.engine.query.graphQL.api;
 import org.finos.legend.engine.external.shared.format.model.ExternalFormatExtension;
 import org.finos.legend.engine.external.shared.format.model.TestExternalFormatExtension;
 import org.finos.legend.engine.query.graphQL.api.format.GraphQLFormatExtension;
+import org.junit.Assert;
+import org.junit.Test;
 
 public class TestGraphQLFormatExtension extends TestExternalFormatExtension
 {
@@ -24,5 +26,11 @@ public class TestGraphQLFormatExtension extends TestExternalFormatExtension
     public ExternalFormatExtension<?> getExternalFormatExtension()
     {
         return new GraphQLFormatExtension();
+    }
+
+    @Test
+    public void testContractIsSharedBetweenInstances()
+    {
+        Assert.assertSame(new GraphQLFormatExtension().getExternalFormatContract(), new GraphQLFormatExtension().getExternalFormatContract());
     }
 }
