@@ -40,14 +40,18 @@ Class meta::pure::graphFetch::ExtendedPropertyGraphFetchTree extends PropertyGra
    constraintsExclusions: String[*];
 }
 
-Class meta::pure::graphFetch::SourceTreeScan
-{
-   visitedFunctions: Map<String, ScanPropertiesState>[1];
-   unfetchedProperties: AbstractProperty<Any>[*];
-}
-
 Class {doc.doc = 'Nodes that were added by the system to meet e.g. constraints requirements'} meta::pure::graphFetch::SystemGeneratedPropertyGraphFetchTree extends PropertyGraphFetchTree
 {
+}
+
+Class meta::pure::graphFetch::SourceTreeState
+{
+   tree             : GraphFetchTree[1];
+   visitedFunctions : Map<String, ScanPropertiesState>[1];
+   // Keyed on element path: Pure's lazy evaluation can produce several Class objects for one class.
+   nestedProperties : Map<String, List<AbstractProperty<Any>>>[1];
+   {doc.doc = 'Properties read on instances that do not come from the source; see ExtendedRootGraphFetchTree.requiredUnfetchedProperties'}
+   unfetchedProperties : AbstractProperty<Any>[*];
 }
 
 function meta::pure::graphFetch::switchToMilestoneProperties(tree:GraphFetchTree[1], parameters:ValueSpecification[*]): GraphFetchTree[1]
@@ -416,7 +420,7 @@ function meta::pure::graphFetch::calculateSourceTree(tree:RootGraphFetchTree<Any
          assert($pisi.srcClass->isNotEmpty() && $pisi.srcClass->toOne()->instanceOf(Class), 'Pure mapping does not have a class as ~src for root of tree');
          let srcClass     = $pisi.srcClass->toOne()->cast(@Class<Any>);
          let root         = ^RootGraphFetchTree<Any>(class=$srcClass);
-         let withChildren = $root->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions, ^Map<String,ScanPropertiesState>()).first->mergeSubTrees()->sortTree()->cast(@RootGraphFetchTree<Any>);
+         let withChildren = $root->newSourceTreeState()->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions)->enrichedSourceTree()->mergeSubTrees()->sortTree()->cast(@RootGraphFetchTree<Any>);
       },
       // Root-level OperationSetImplementation (e.g. *Tgt: Operation { union(a, b) }).
       // Each constituent PureInstanceSetImplementation contributes its own source-class tree;
@@ -431,7 +435,7 @@ function meta::pure::graphFetch::calculateSourceTree(tree:RootGraphFetchTree<Any
             assert($pisi.srcClass->isNotEmpty() && $pisi.srcClass->toOne()->instanceOf(Class), |'Pure mapping does not have a class as ~src for branch of operation set: ' + $pisi.id);
             let branchSrc  = $pisi.srcClass->toOne()->cast(@Class<Any>);
             let branchRoot = ^RootGraphFetchTree<Any>(class=$branchSrc);
-            $branchRoot->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions, ^Map<String,ScanPropertiesState>()).first->mergeSubTrees()->cast(@RootGraphFetchTree<Any>);
+            $branchRoot->newSourceTreeState()->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions)->enrichedSourceTree()->mergeSubTrees()->cast(@RootGraphFetchTree<Any>);
          );
 
          if($perBranchTrees->size() == 1,
@@ -510,8 +514,7 @@ function <<access.private>> meta::pure::graphFetch::m2mCurrentPathsForChildSetIm
                ->map(pathState | if($pathState.conditionalTerminalPaths->isNotEmpty(), |$pathState.conditionalTerminalPaths->toOne().paths, |$pathState.current))
                ->removeDuplicates()
                ->filter(path | $path->sourceClassForM2MConditionalPath($owner)
-                  ->exists(c | $c->meta::pure::functions::meta::_subTypeOf($childSourceClass->toOne())
-                            || $childSourceClass->toOne()->meta::pure::functions::meta::_subTypeOf($c)))
+                  ->exists(c | $c->sameHierarchy($childSourceClass->toOne())))
          );
       }
    );
@@ -528,284 +531,299 @@ function <<access.private>> meta::pure::graphFetch::m2mPassThroughPaths(property
    );
 }
 
-function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForProperty(srcNode:GraphFetchTree[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*], scan:SourceTreeScan[1], srcBinding:List<PropertyPathNode>[0..1], nestedPropertiesCache:Map<String, List<AbstractProperty<Any>>>[1]): Pair<GraphFetchTree, SourceTreeScan>[1]
+function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForProperty(state:SourceTreeState[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*], srcBinding:List<PropertyPathNode>[0..1]): SourceTreeState[1]
 {
-   let srcNodeOwner = $srcNode->match([
-      r:RootGraphFetchTree<Any>[1] | $r.class,
-      p:PropertyGraphFetchTree[1]  | if ($p.subType->isNotEmpty(), |$p.subType->toOne(), | $p.property->functionReturnType().rawType->toOne());
-   ]);
-
+   let srcNodeOwner                 = $state.tree->sourceNodeOwner();
    let isPropertyTemporalMilestoned = $tgtPgft.property->hasGeneratedMilestoningPropertyStereotype();
-
-   let requiredProperty = if($isPropertyTemporalMilestoned, |$setImplementation.class->propertyByName($tgtPgft.property->edgePointPropertyName()->toOne()), |$tgtPgft.property);
-   // When the target tree carries an explicit subType (e.g. shapes->subType(@TgtCircle)),
-   // accept property mappings whose target is either a subtype of the requested subType
-   // (the original direction — covers per-subset mappings like b[b1] -> B1) or a
-   // supertype of it (covers single-default mappings like `shapes : $src.shapes` that
-   // target the base class TgtShape but should still apply to the TgtCircle subtree).
-   let propertyMappings = $setImplementation.propertyMappings->filter(pm|$pm.property == $requiredProperty && if($tgtPgft.subType->isNotEmpty() && $mapping->classMappingById($pm.targetSetImplementationId)->isNotEmpty(),
-                                                                                                                  | let pmTargetClass = $mapping->classMappingById($pm.targetSetImplementationId)->toOne().class;
-                                                                                                                    let requestedSubType = $tgtPgft.subType->toOne();
-                                                                                                                    $pmTargetClass->_subTypeOf($requestedSubType) || $requestedSubType->_subTypeOf($pmTargetClass);,
-                                                                                                                  | true))->cast(@PurePropertyMapping);
+   let requiredProperty             = if($isPropertyTemporalMilestoned, |$setImplementation.class->propertyByName($tgtPgft.property->edgePointPropertyName()->toOne()), |$tgtPgft.property);
+   let propertyMappings             = $setImplementation->propertyMappingsForTarget($mapping, $requiredProperty, $tgtPgft);
 
    if($srcNodeOwner->instanceOf(Class) && ($propertyMappings->isNotEmpty() || ($requiredProperty->isNotEmpty() && ($requiredProperty->toOne()->isPropertyAutoMapped($setImplementation) || $setImplementation->isNoMappingDefaultToEmpty($requiredProperty->toOne()) || $setImplementation->isPartOfMerge()))),
       {|
-         let owner = $srcNodeOwner->cast(@Class<Any>);
-         // For explicit subType subtrees use the subType class for child-mapping lookup so
-         // childSIs resolves to the subtype's set implementation (e.g. *TgtCircle), not
-         // the property's natural return type's set impl (e.g. *TgtShape).
-         let returnType   = if($tgtPgft.subType->isNotEmpty(), |$tgtPgft.subType->toOne(), |$tgtPgft.property->functionReturnType().rawType->toOne());
-
-         let childSetImpls = $returnType->match([
-            {c:Class<Any>[1]|
-               let childSIs = $tgtPgft->match([
-                  r:RoutedPropertyGraphFetchTree[1] | if($r.sets->isNotEmpty(), |$r.sets, |$setImplementation.parent->rootClassMappingByClass($c)),
-                  r:PropertyGraphFetchTree[1]       | $setImplementation.parent->rootClassMappingByClass($c)
-               ]);
-
-               let childSIsResolved = $childSIs->map(childSI|
-                  $childSI->match([
-                     {o:OperationSetImplementation[1] |
-                        assert($o.parameters.setImplementation->forAll(s|$s->instanceOf(PureInstanceSetImplementation)), |'Unsupported types: ' + $o.parameters.setImplementation->filter(i|!$i->instanceOf(PureInstanceSetImplementation))->type()->elementToPath());
-                        $o->meta::pure::router::clustering::resolveInstanceSetImplementations();
-                     },
-                     {e:EmbeddedSetImplementation[1] |
-                        [];
-                     },
-                     {i:InstanceSetImplementation[1] |
-                        assert($i->instanceOf(PureInstanceSetImplementation), 'Unsupported type: ' + $childSI->type()->elementToPath());
-                        $i;
-                     }
-                  ])->cast(@PureInstanceSetImplementation)
-               );
-
-               let allowComplexPropertyMappingWithoutChildSI = $requiredProperty->toOne()->isPropertyAutoMapped($setImplementation);
-               assert($propertyMappings->isEmpty() || $childSIsResolved->isNotEmpty() || $allowComplexPropertyMappingWithoutChildSI , |'Mapping ' + $setImplementation.parent->elementToPath() + ' does not map class from tree: ' + $c->elementToPath());
-               $childSIsResolved;
-            },
-            {a:Any[1]| []}
-         ]);
-
-         // finding paths for relevant properties
-         let propertyPaths = $propertyMappings->match([
-            {none:PurePropertyMapping[0] |
-               if($requiredProperty->toOne()->isPropertyAutoMapped($setImplementation),
-                  {|
-                     let path = ^PropertyPathNode(
-                        class    = $setImplementation.srcClass->toOne()->cast(@Class<Any>),
-                        property = $setImplementation->noMappingPassThruSourceProperty($requiredProperty->toOne())->toOne()
-                     );
-                  ^ScanPropertiesState(current=list($path), result=list($path), visitedFunctions = $scan.visitedFunctions);
-                  },
-                  {|
-                    assert($setImplementation->isNoMappingDefaultToEmpty($requiredProperty->toOne()) || $setImplementation->isPartOfMerge(), |'No mapping found for property \'' + $tgtPgft.property.name->toOne() + '\'');
-                    [];
-                  }
-               );
-            },
-            {pms:PurePropertyMapping[*] |
-              let result = $pms->fold({pm, prevRes | let result = $pm.transform.expressionSequence->at(0)->evaluateAndDeactivate()->scanProperties(noDebug(), ^ScanConfig(scanClasses=true, explodeMilestonedProperties=false, captureConditionalTerminals=true, resolveConstructedInstances=true), $prevRes->last()->getVisitedFunctions(), $pm.transform->sourceBindingVars($srcBinding));
-                                                     $prevRes->concatenate($result);
-                                      },
-                                      [^ScanPropertiesState(current = emptyPath(), result = [], visitedFunctions = $scan.visitedFunctions)]
-                                    );
-
-              $result->slice(1, $result->size());
-            }
-         ]);
-
-         // get visitedFunctions map from last element in ScanPropertiesState
-         let visitedFunctionsFromScanProperties = if($propertyPaths->isNotEmpty(),
-                                                    | $propertyPaths->last()->getVisitedFunctions(),
-                                                    | $scan.visitedFunctions
-                                                  );
-
-         let inlinedPropertyTree = $propertyPaths.result->buildPropertyTree()->inlineQualifiedPropertyNodes();
-
-         // Owner-reachability precondition. Both downstream branches (intermediate-walk
-         // and legacy fallback) can silently produce degenerate output when the property
-         // tree references classes that owner cannot reach via class-typed property
-         // navigation (nor share hierarchy with). Compute the owner-belonging-subtree
-         // set up-front and use it both as a diagnostic gate and as a shared input for
-         // the dispatch below. Mirrors the error message that buildPropertyPathUptoOwner
-         // would have raised had the dispatch reached it.
-         //
-         // Restricted to the case where the current set implementation's srcClass equals
-         // the current owner: during union/operation processing the algorithm dispatches
-         // one branch's set impl into a sibling subtree, where srcClass != owner is the
-         // normal cross-branch shape and the legacy fallback's empty output is correct.
-         // Exclude qualified properties: they are functions (potentially with parameters),
-         // not stored slots, so they must never be synthesized into the source tree as
-         // back-edges - the query/mapping never asked for them and downstream serialize
-         // code generation would call them with no arguments.
-         // Keyed on element path: Pure's lazy evaluation can produce several Class objects for one class.
-         let ownerPath = $owner->elementToPath();
-         let cachedNestedProperties = $nestedPropertiesCache->get($ownerPath);
-         let ownerNestedProperties = if($cachedNestedProperties->isNotEmpty(),
-                                        | $cachedNestedProperties->toOne().values,
-                                        | $owner->meta::pure::functions::meta::allNestedProperties()
-                                     );
-         let cacheForSubTrees = if($cachedNestedProperties->isNotEmpty(),
-                                   | $nestedPropertiesCache,
-                                   | $nestedPropertiesCache->put($ownerPath, list($ownerNestedProperties))
+         let owner            = $srcNodeOwner->cast(@Class<Any>);
+         let property         = $requiredProperty->toOne();
+         let childSetImpls    = $tgtPgft->childSetImplementations($setImplementation, $property, $propertyMappings);
+         let propertyPaths    = $propertyMappings->scanPropertyMappings($setImplementation, $property, $tgtPgft, $state.visitedFunctions, $srcBinding);
+         let visitedFunctions = if($propertyPaths->isNotEmpty(), | $propertyPaths->last()->getVisitedFunctions(), | $state.visitedFunctions);
+         let propertyTree     = $propertyPaths.result->buildPropertyTree()->inlineQualifiedPropertyNodes();
+         // A tree of shape root -> owner needs no owner analysis: it already starts where the source tree does.
+         let rootedAtOwner    = meta::pure::lineage::scanProperties::getRootClass($propertyTree)->isNotEmpty() && isTreeRootOwner($propertyTree, $owner);
+         let nestedProperties = if($rootedAtOwner, | $state.nestedProperties, | $state.nestedProperties->withNestedPropertiesOf($owner));
+         let treeFromOwner    = if($rootedAtOwner,
+                                   | ^PropertyTreeFromOwner(tree = $propertyTree),
+                                   | $propertyTree->rerootAtOwner($owner, $nestedProperties->get($owner->elementToPath())->toOne().values, $setImplementation, $propertyMappings)
                                 );
-         let childProperties = $ownerNestedProperties
-                                       ->filter(p | !$p->instanceOf(QualifiedProperty)
-                                                    && $p->functionReturnType().rawType->isNotEmpty()
-                                                    && $p->functionReturnType().rawType->toOne()->instanceOf(Class));
-         let childPropertiesMap = $childProperties->groupBy(p | $p.genericType.rawType->toOne());
-         let reachFromOwner = $inlinedPropertyTree->meta::pure::graphFetch::reachFromOwner($owner, $childPropertiesMap, ^Map<Class<Any>, Boolean>());
-         let propertyTreesBelongingToOwner = $reachFromOwner.treesFromOwner;
-         let treeClasses = $inlinedPropertyTree->meta::pure::graphFetch::collectPropertyTreeClasses()->removeDuplicates();
-         // Compare classes by element path, not object identity: Pure's lazy evaluation can
-         // produce multiple objects for the same Class. The existing isStrictSubType helper
-         // in this file uses the same path-based form for the same reason. Without this, a
-         // tree containing a supertype-of-owner reference (e.g. _S_Person seen under owner
-         // _S_PersonC, where PersonC extends Person) slips through the hierarchy filter and
-         // the precondition fires for an inheritance-reachable class.
-         let ownerGenPaths      = $owner->getAllTypeGeneralisations()->map(t | $t->elementToPath());
-         let nonTrivialTreeClasses = $treeClasses->filter(c | let cPath = $c->elementToPath();
-                                                              $cPath != $ownerPath
-                                                              && !$ownerGenPaths->contains($cPath)
-                                                              && !$c->getAllTypeGeneralisations()->map(t | $t->elementToPath())->contains($ownerPath););
-         let setImplSrcClassMatchesOwner = $setImplementation.srcClass->isNotEmpty()
-                                              && $setImplementation.srcClass->toOne()->elementToPath() == $ownerPath;
-         let unfetchedProperties = if($setImplSrcClassMatchesOwner, | $reachFromOwner.unreachableProperties, | []);
-         // Only needed when the cheaper disjuncts of the assert below do not already hold.
-         let needsOwnerReachabilityCheck = $setImplSrcClassMatchesOwner
-                                              && $propertyTreesBelongingToOwner->isEmpty()
-                                              && $nonTrivialTreeClasses->isNotEmpty();
-         // Owner can also reach a tree class through inheritance: if any of owner's class-typed
-         // properties returns a class that shares a hierarchy with a non-trivial tree class
-         // (in either direction), the tree is not truly disjoint. For example, when a mapping
-         // constructs a `^PersonB(...)` literal from owner Firm where Firm.employees: Person[*],
-         // PersonB shares hierarchy with Person via inheritance — the legacy fallback's empty
-         // source tree is the correct output and the precondition must stay inert.
-         let hasReachableTreeClass = if(!$needsOwnerReachabilityCheck,
-            | false,
-            | let ownerClassTypedReturnTypes = $ownerNestedProperties
-                                                     ->map(p | $p.genericType.rawType)
-                                                     ->filter(t | $t->isNotEmpty() && $t->toOne()->instanceOf(Class))
-                                                     ->map(t | $t->toOne()->cast(@Class<Any>))
-                                                     ->removeDuplicates();
-              $nonTrivialTreeClasses->exists(c | let cPath = $c->elementToPath();
-                                                 let cGenPaths = $c->getAllTypeGeneralisations()->map(t | $t->elementToPath());
-                                                 $ownerClassTypedReturnTypes->exists(r | let rPath = $r->elementToPath();
-                                                                                         $rPath == $cPath
-                                                                                         || $cGenPaths->contains($rPath)
-                                                                                         || $r->getAllTypeGeneralisations()->map(t | $t->elementToPath())->contains($cPath););
-                                                );
-         );
-         // A transform that never references its source parameter reads only constant
-         // reference data (instances built by functions from literals). The navigated
-         // classes hold no source-derived state, so nothing needs fetching - the legacy
-         // fallback's empty contribution is correct and the diagnostic must stay inert.
-         // The property tree cannot make this distinction (both shapes scan to the same
-         // unreachable chains), so it is read off the transform expressions directly.
-         let transformsReferenceSource = $propertyMappings->exists(pm | let paramNames = $pm.transform->functionType().parameters->evaluateAndDeactivate().name;
-                                                                        $pm.transform.expressionSequence->evaluateAndDeactivate()->exists(e | $e->meta::pure::graphFetch::referencesAnyVariable($paramNames)););
-         assert(!$setImplSrcClassMatchesOwner || $propertyTreesBelongingToOwner->isNotEmpty() || $nonTrivialTreeClasses->isEmpty() || $hasReachableTreeClass || !$transformsReferenceSource,
-                |'No intermediate-class property of ' + $owner->elementToPath() + ' returns ' + $nonTrivialTreeClasses->at(0)->elementToPath() + ' - cannot build path back to owner.');
-
-         // Property tree root node may not start at owner (e.g. when the source of a mapping is wrapped in a new class and passed to a property mapping).
-         // Here we try and find the parts of the tree that could be child trees of the owner and then construct a property tree starting at the owner.
-         let inlinedGraphTree = if(!isTreeRootOwner($inlinedPropertyTree, $owner),
-            |  if($propertyTreesBelongingToOwner->isEmpty(),
-                  | $inlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties(),
-                  | let propertyTreesUptoOwner = $propertyTreesBelongingToOwner->map(t | $t->buildPropertyPathUptoOwner($owner, $childPropertiesMap));
-                    let newInlinedPropertyTree = ^PropertyPathTree(
-                                                    display  = 'root',
-                                                    value    = 'root',
-                                                    children = ^PropertyPathTree(
-                                                                  display  = $owner.name->toOne(),
-                                                                  value    = $owner,
-                                                                  children = $propertyTreesUptoOwner
-                                                               )
-                                                 );
-                    $newInlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties();
-               );,
-            | $inlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties()
-         );
-
-         // copy common properties from base type tree to subtype trees at property level
-         // TODO - remove when propertySubTypes are embedded in propertyTrees
-         let setClasses = $childSetImpls->map(s | $s.srcClass);
-         let inlinedPropertyGraphTrees = $inlinedGraphTree.subTrees->cast(@PropertyGraphFetchTree);
-
-         let withSubTypes        = $inlinedPropertyGraphTrees->concatenate($inlinedPropertyGraphTrees->map(pgft | let appendAtPath = $propertyPaths.current->filter(path| $path.values->size() > 1)->cast(@List<PropertyPathNode>);
-                                                                                                            if($appendAtPath->isEmpty(),
-                                                                                                               | $setClasses->map(sc | if($sc->getAllTypeGeneralisationsExcluded()->contains($pgft.property.genericType.rawType->toOne()), | ^$pgft(subType=$sc->cast(@Class<Any>)), | [])),
-                                                                                                               | let val = list($appendAtPath->map(x|$x.values)->cast(@PropertyPathNode)->tail());
-                                                                                                                 $pgft->getSubTreeNodesAtPath($val, $setClasses->filter(t | $t->instanceOf(Class))->cast(@Class<Any>), $extensions);
-                                                                                                            );
-                                                                                                     ));
-         let srcNodeProperties   = $withSubTypes->filter(p | $owner->getAllTypeGeneralisations()->contains($p.property->meta::pure::functions::meta::ownerClass()));
-         let withFoundProperties = $srcNode->addSubTrees($srcNodeProperties);
-
-
-         // copy common properties from base type tree to subtype trees. When this set is a child set the source node is a
-         // property node; enrichSourceTreeNodeAtPath turns its subtype trees into ->subType() siblings of the property.
-         let sourceNodeWithSubTypes = $srcNode->addSubTypeTrees($inlinedGraphTree.subTypeTrees);
-         let withSubTypeTrees       = ^$withFoundProperties(subTypeTrees=$sourceNodeWithSubTypes.subTypeTrees); // copy properties except current one
-
-         let withNextSetImpl     = $childSetImpls->fold({setImpl, res 
-                                                        | let appendAtPaths = $propertyPaths->m2mCurrentPathsForChildSetImplementation($owner, $setImpl);
-                                                          if($appendAtPaths->isEmpty(),
-                                                            | $res.first->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, $res.second, [], $cacheForSubTrees),
-                                                            | $appendAtPaths->fold({path, res1
-                                                                                    | let binding = $path->constructedSourceBinding($setImpl);
-                                                                                      if($binding->isNotEmpty(),
-                                                                                        | $res1.first->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, $res1.second, $binding, $cacheForSubTrees),
-                                                                                        | if($path.values->isEmpty() || $path.values->exists(n | $n->instanceOf(ConstructedInstancePathNode)),
-                                                                                          | $res1.first->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, $res1.second, [], $cacheForSubTrees),
-                                                                                          | $res1.first->enrichSourceTreeNodeAtPath($path, $mapping, $setImpl, $tgtPgft, $extensions, $res1.second, $cacheForSubTrees)
-                                                                                        )
-                                                                                      );
-                                                                                    }, 
-                                                                                    $res)
-                                                          );
-                                                        },
-                                                        pair($withSubTypeTrees, ^$scan(visitedFunctions = $visitedFunctionsFromScanProperties, unfetchedProperties += $unfetchedProperties))
-                                                      );
-
-         let scanFromEnrichedPaths = $withNextSetImpl.second;
-
-         let withPassThruSubTrees = if($childSetImpls->isEmpty() && $returnType->instanceOf(Class) && $requiredProperty->toOne()->isPropertyAutoMapped($setImplementation),
-                                      | let appendAtPaths = $propertyPaths->m2mPassThroughPaths()->filter(path| $path.values->isNotEmpty());
-                                        if($appendAtPaths->isEmpty(),
-                                          | $withNextSetImpl.first->addPassThroughSubTrees($tgtPgft, $extensions),
-                                          | $appendAtPaths->fold({path,tree | $tree->addPassThroughSubTreesAtPath($path, $tgtPgft, $extensions)}, $withNextSetImpl.first)
-                                       );,
-                                      |$withNextSetImpl.first);
-
-
-         let withQPsRecorded     = $propertyPaths.result->filter(path| $path.values->exists(x| $x.property->instanceOf(QualifiedProperty)))
-                                                        ->fold({path, gt| $gt->recordQualifiedProperties($path)}, $withPassThruSubTrees);
-
-
-         
-         if($isPropertyTemporalMilestoned,
-            | pair(^$withQPsRecorded(subTrees=$withQPsRecorded.subTrees->map(st| $st->switchToMilestoneProperties($tgtPgft.parameters->evaluateAndDeactivate()))), $scanFromEnrichedPaths),
-            | pair($withQPsRecorded, $scanFromEnrichedPaths);
-         );
+         let sourceGraphTree  = $treeFromOwner.tree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties();
+         let withProperties   = $state.tree->addSourceProperties($owner, $sourceGraphTree, $propertyPaths, $childSetImpls);
+         let withChildren     = ^$state(tree=$withProperties, visitedFunctions=$visitedFunctions, nestedProperties=$nestedProperties, unfetchedProperties += $treeFromOwner.unfetchedProperties)->enrichChildSetImplementations($propertyPaths, $owner, $childSetImpls, $mapping, $tgtPgft, $extensions);
+         let withPassThru     = if($childSetImpls->isEmpty() && $tgtPgft->targetReturnType()->instanceOf(Class) && $property->isPropertyAutoMapped($setImplementation),
+                                   | $withChildren.tree->addPassThroughSubTreesForPaths($propertyPaths, $tgtPgft, $extensions),
+                                   | $withChildren.tree
+                                );
+         let withQPsRecorded  = $withPassThru->recordQualifiedPropertiesForPaths($propertyPaths);
+         ^$withChildren(tree = if($isPropertyTemporalMilestoned,
+                                  | ^$withQPsRecorded(subTrees=$withQPsRecorded.subTrees->map(st| $st->switchToMilestoneProperties($tgtPgft.parameters->evaluateAndDeactivate()))),
+                                  | $withQPsRecorded
+                               ));
       },
-      | pair($srcNode, $scan)
+      | $state
    );
 }
 
-function <<access.private>> meta::pure::graphFetch::getSubTreeNodesAtPath(srcNode:PropertyGraphFetchTree[1], path:List<PropertyPathNode>[1], setClasses: Class<Any>[*], extensions:meta::pure::extension::Extension[*]): PropertyGraphFetchTree[*]
+function <<access.private>> meta::pure::graphFetch::sourceNodeOwner(srcNode:GraphFetchTree[1]): Type[1]
+{
+   $srcNode->match([
+      r:RootGraphFetchTree<Any>[1] | $r.class,
+      p:PropertyGraphFetchTree[1]  | if($p.subType->isNotEmpty(), |$p.subType->toOne(), | $p.property->functionReturnType().rawType->toOne());
+   ]);
+}
+
+// For explicit subType subtrees use the subType class for child-mapping lookup so
+// childSIs resolves to the subtype's set implementation (e.g. *TgtCircle), not
+// the property's natural return type's set impl (e.g. *TgtShape).
+function <<access.private>> meta::pure::graphFetch::targetReturnType(tgtPgft:PropertyGraphFetchTree[1]): Type[1]
+{
+   if($tgtPgft.subType->isNotEmpty(), |$tgtPgft.subType->toOne(), |$tgtPgft.property->functionReturnType().rawType->toOne());
+}
+
+// When the target tree carries an explicit subType (e.g. shapes->subType(@TgtCircle)),
+// accept property mappings whose target is either a subtype of the requested subType
+// (the original direction — covers per-subset mappings like b[b1] -> B1) or a
+// supertype of it (covers single-default mappings like `shapes : $src.shapes` that
+// target the base class TgtShape but should still apply to the TgtCircle subtree).
+function <<access.private>> meta::pure::graphFetch::propertyMappingsForTarget(setImplementation:PureInstanceSetImplementation[1], mapping:Mapping[1], requiredProperty:AbstractProperty<Any>[0..1], tgtPgft:PropertyGraphFetchTree[1]): PurePropertyMapping[*]
+{
+   $setImplementation.propertyMappings->filter(pm|$pm.property == $requiredProperty && if($tgtPgft.subType->isNotEmpty() && $mapping->classMappingById($pm.targetSetImplementationId)->isNotEmpty(),
+                                                                                          | let pmTargetClass = $mapping->classMappingById($pm.targetSetImplementationId)->toOne().class;
+                                                                                            let requestedSubType = $tgtPgft.subType->toOne();
+                                                                                            $pmTargetClass->sameHierarchy($requestedSubType);,
+                                                                                          | true))->cast(@PurePropertyMapping);
+}
+
+function <<access.private>> meta::pure::graphFetch::childSetImplementations(tgtPgft:PropertyGraphFetchTree[1], setImplementation:PureInstanceSetImplementation[1], property:AbstractProperty<Any>[1], propertyMappings:PurePropertyMapping[*]): PureInstanceSetImplementation[*]
+{
+   $tgtPgft->targetReturnType()->match([
+      {c:Class<Any>[1]|
+         let childSIs = $tgtPgft->match([
+            r:RoutedPropertyGraphFetchTree[1] | if($r.sets->isNotEmpty(), |$r.sets, |$setImplementation.parent->rootClassMappingByClass($c)),
+            r:PropertyGraphFetchTree[1]       | $setImplementation.parent->rootClassMappingByClass($c)
+         ]);
+
+         let childSIsResolved = $childSIs->map(childSI|
+            $childSI->match([
+               {o:OperationSetImplementation[1] |
+                  assert($o.parameters.setImplementation->forAll(s|$s->instanceOf(PureInstanceSetImplementation)), |'Unsupported types: ' + $o.parameters.setImplementation->filter(i|!$i->instanceOf(PureInstanceSetImplementation))->type()->elementToPath());
+                  $o->meta::pure::router::clustering::resolveInstanceSetImplementations();
+               },
+               {e:EmbeddedSetImplementation[1] |
+                  [];
+               },
+               {i:InstanceSetImplementation[1] |
+                  assert($i->instanceOf(PureInstanceSetImplementation), 'Unsupported type: ' + $childSI->type()->elementToPath());
+                  $i;
+               }
+            ])->cast(@PureInstanceSetImplementation)
+         );
+
+         let allowComplexPropertyMappingWithoutChildSI = $property->isPropertyAutoMapped($setImplementation);
+         assert($propertyMappings->isEmpty() || $childSIsResolved->isNotEmpty() || $allowComplexPropertyMappingWithoutChildSI , |'Mapping ' + $setImplementation.parent->elementToPath() + ' does not map class from tree: ' + $c->elementToPath());
+         $childSIsResolved;
+      },
+      {a:Any[1]| []}
+   ]);
+}
+
+function <<access.private>> meta::pure::graphFetch::scanPropertyMappings(propertyMappings:PurePropertyMapping[*], setImplementation:PureInstanceSetImplementation[1], property:AbstractProperty<Any>[1], tgtPgft:PropertyGraphFetchTree[1], visitedFunctions:Map<String, ScanPropertiesState>[1], srcBinding:List<PropertyPathNode>[0..1]): ScanPropertiesState[*]
+{
+   $propertyMappings->match([
+      {none:PurePropertyMapping[0] |
+         if($property->isPropertyAutoMapped($setImplementation),
+            {|
+               let path = ^PropertyPathNode(
+                  class    = $setImplementation.srcClass->toOne()->cast(@Class<Any>),
+                  property = $setImplementation->noMappingPassThruSourceProperty($property)->toOne()
+               );
+               ^ScanPropertiesState(current=list($path), result=list($path), visitedFunctions = $visitedFunctions);
+            },
+            {|
+               assert($setImplementation->isNoMappingDefaultToEmpty($property) || $setImplementation->isPartOfMerge(), |'No mapping found for property \'' + $tgtPgft.property.name->toOne() + '\'');
+               [];
+            }
+         );
+      },
+      {pms:PurePropertyMapping[*] |
+         let result = $pms->fold({pm, prevRes | let result = $pm.transform.expressionSequence->at(0)->evaluateAndDeactivate()->scanProperties(noDebug(), ^ScanConfig(scanClasses=true, explodeMilestonedProperties=false, captureConditionalTerminals=true, resolveConstructedInstances=true), $prevRes->last()->getVisitedFunctions(), $pm.transform->sourceBindingVars($srcBinding));
+                                               $prevRes->concatenate($result);
+                                 },
+                                 [^ScanPropertiesState(current = emptyPath(), result = [], visitedFunctions = $visitedFunctions)]
+                               );
+         $result->slice(1, $result->size());
+      }
+   ]);
+}
+
+function <<access.private>> meta::pure::graphFetch::addSourceProperties(srcNode:GraphFetchTree[1], owner:Class<Any>[1], sourceGraphTree:GraphFetchTree[0..1], propertyPaths:ScanPropertiesState[*], childSetImpls:PureInstanceSetImplementation[*]): GraphFetchTree[1]
+{
+   // copy common properties from base type tree to subtype trees at property level
+   // TODO - remove when propertySubTypes are embedded in propertyTrees
+   let setClasses = $childSetImpls->map(s | $s.srcClass);
+   let inlinedPropertyGraphTrees = $sourceGraphTree.subTrees->cast(@PropertyGraphFetchTree);
+
+   let multiHopPaths       = $propertyPaths.current->filter(path | $path.values->size() > 1);
+   let withSubTypes        = $inlinedPropertyGraphTrees->concatenate($inlinedPropertyGraphTrees->map(pgft | if($multiHopPaths->isEmpty(),
+                                                                                                         | $pgft->subTypeVariants($setClasses),
+                                                                                                         | $multiHopPaths->map(path | $pgft->subTypeVariantsAtPath(list($path.values->tail()), $setClasses))
+                                                                                                      )));
+   let srcNodeProperties   = $withSubTypes->filter(p | $owner->getAllTypeGeneralisations()->contains($p.property->meta::pure::functions::meta::ownerClass()));
+   let withFoundProperties = $srcNode->addSubTrees($srcNodeProperties);
+
+   // copy common properties from base type tree to subtype trees. When this set is a child set the source node is a
+   // property node; enrichSourceTreeNodeAtPath turns its subtype trees into ->subType() siblings of the property.
+   let sourceNodeWithSubTypes = $srcNode->addSubTypeTrees($sourceGraphTree.subTypeTrees);
+   ^$withFoundProperties(subTypeTrees=$sourceNodeWithSubTypes.subTypeTrees); // copy properties except current one
+}
+
+function <<access.private>> meta::pure::graphFetch::enrichChildSetImplementations(state:SourceTreeState[1], propertyPaths:ScanPropertiesState[*], owner:Class<Any>[1], childSetImpls:PureInstanceSetImplementation[*], mapping:Mapping[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): SourceTreeState[1]
+{
+   $childSetImpls->fold({setImpl, res
+                         | let appendAtPaths = $propertyPaths->m2mCurrentPathsForChildSetImplementation($owner, $setImpl);
+                           if($appendAtPaths->isEmpty(),
+                             | $res->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, []),
+                             | $appendAtPaths->fold({path, res1 | $res1->enrichChildSetImplementationAtPath($path, $mapping, $setImpl, $tgtPgft, $extensions)}, $res)
+                           );
+                         },
+                         $state
+                       );
+}
+
+function <<access.private>> meta::pure::graphFetch::enrichChildSetImplementationAtPath(state:SourceTreeState[1], path:List<PropertyPathNode>[1], mapping:Mapping[1], setImpl:PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): SourceTreeState[1]
+{
+   let binding = $path->constructedSourceBinding($setImpl);
+   if($binding->isNotEmpty(),
+      | $state->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, $binding),
+      | if($path.values->exists(n | $n->instanceOf(ConstructedInstancePathNode)),
+           | $state->enrichSourceTreeNode($mapping, $setImpl, $tgtPgft, $extensions, []),
+           | $state->enrichSourceTreeNodeAtPath($path, $mapping, $setImpl, $tgtPgft, $extensions)
+        )
+   );
+}
+
+function <<access.private>> meta::pure::graphFetch::addPassThroughSubTreesForPaths(srcNode:GraphFetchTree[1], propertyPaths:ScanPropertiesState[*], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): GraphFetchTree[1]
+{
+   let appendAtPaths = $propertyPaths->m2mPassThroughPaths()->filter(path| $path.values->isNotEmpty());
+   if($appendAtPaths->isEmpty(),
+      | $srcNode->addPassThroughSubTrees($tgtPgft, $extensions),
+      | $appendAtPaths->fold({path,tree | $tree->addPassThroughSubTreesAtPath($path, $tgtPgft, $extensions)}, $srcNode)
+   );
+}
+
+function <<access.private>> meta::pure::graphFetch::recordQualifiedPropertiesForPaths(tree:GraphFetchTree[1], propertyPaths:ScanPropertiesState[*]): GraphFetchTree[1]
+{
+   $propertyPaths.result->filter(path| $path.values->exists(x| $x.property->instanceOf(QualifiedProperty)))
+                        ->fold({path, gt| $gt->recordQualifiedProperties($path)}, $tree);
+}
+
+Class meta::pure::graphFetch::PropertyTreeFromOwner
+{
+   tree                : PropertyPathTree[1];
+   unfetchedProperties : AbstractProperty<Any>[*];
+}
+
+// Keyed on element path: Pure's lazy evaluation can produce several Class objects for one class.
+function <<access.private>> meta::pure::graphFetch::withNestedPropertiesOf(cache:Map<String, List<AbstractProperty<Any>>>[1], owner:Class<Any>[1]): Map<String, List<AbstractProperty<Any>>>[1]
+{
+   let ownerPath = $owner->elementToPath();
+   if($cache->get($ownerPath)->isNotEmpty(),
+      | $cache,
+      | $cache->put($ownerPath, list($owner->meta::pure::functions::meta::allNestedProperties()))
+   );
+}
+
+// The property tree may not start at owner, e.g. when the transform wraps the source in a new
+// intermediate instance. Find the parts of the tree owner can reach and rebuild the paths back to it.
+function <<access.private>> meta::pure::graphFetch::rerootAtOwner(pTree:PropertyPathTree[1], owner:Class<Any>[1], nestedProperties:AbstractProperty<Any>[*], setImplementation:PureInstanceSetImplementation[1], propertyMappings:PurePropertyMapping[*]): PropertyTreeFromOwner[1]
+{
+   // Qualified properties are functions, not stored slots: they must never be synthesized into
+   // the source tree as back-edges, or serialization would call them with no arguments.
+   let childPropertiesMap = $nestedProperties->filter(p | !$p->instanceOf(QualifiedProperty)
+                                                           && $p->functionReturnType().rawType->isNotEmpty()
+                                                           && $p->functionReturnType().rawType->toOne()->instanceOf(Class))
+                                             ->groupBy(p | $p.genericType.rawType->toOne());
+   let reach = $pTree->meta::pure::graphFetch::reachFromOwner($owner, $childPropertiesMap, ^Map<Class<Any>, Boolean>());
+
+   // During union processing one branch's set implementation is dispatched into a sibling subtree, where
+   // srcClass != owner is the normal shape: neither the diagnostic nor the unfetched reads apply there.
+   let srcClassIsOwner = $setImplementation.srcClass->isNotEmpty() && $setImplementation.srcClass->toOne()->elementToPath() == $owner->elementToPath();
+   let unreachableClass = if($srcClassIsOwner && $reach.treesFromOwner->isEmpty(),
+      | $pTree->meta::pure::graphFetch::classUnreachableFromOwner($owner, $nestedProperties, $propertyMappings),
+      | []
+   );
+   assert($unreachableClass->isEmpty(), | 'No intermediate-class property of ' + $owner->elementToPath() + ' returns ' + $unreachableClass->toOne()->elementToPath() + ' - cannot build path back to owner.');
+
+   let tree = if(!isTreeRootOwner($pTree, $owner) && $reach.treesFromOwner->isNotEmpty(),
+      | let propertyTreesUptoOwner = $reach.treesFromOwner->map(t | $t->buildPropertyPathUptoOwner($owner, $childPropertiesMap));
+        ^PropertyPathTree(
+           display  = 'root',
+           value    = 'root',
+           children = ^PropertyPathTree(display = $owner.name->toOne(), value = $owner, children = $propertyTreesUptoOwner)
+        );,
+      | $pTree
+   );
+   ^PropertyTreeFromOwner(tree = $tree, unfetchedProperties = if($srcClassIsOwner, | $reach.unreachableProperties, | []));
+}
+
+// Input to the diagnostic above, without which a property tree that references only classes owner
+// cannot reach silently produces a degenerate source tree. Empty when the tree is legitimate.
+function <<access.private>> meta::pure::graphFetch::classUnreachableFromOwner(pTree:PropertyPathTree[1], owner:Class<Any>[1], nestedProperties:AbstractProperty<Any>[*], propertyMappings:PurePropertyMapping[*]): Class<Any>[0..1]
+{
+   // Classes are compared by element path: lazy evaluation can produce several objects for one Class.
+   let ownerPath     = $owner->elementToPath();
+   let ownerGenPaths = $owner->getAllTypeGeneralisations()->map(t | $t->elementToPath());
+   let nonTrivialTreeClasses = $pTree->meta::pure::graphFetch::collectPropertyTreeClasses()->removeDuplicates()
+                                     ->filter(c | let cPath = $c->elementToPath();
+                                                  $cPath != $ownerPath
+                                                  && !$ownerGenPaths->contains($cPath)
+                                                  && !$c->getAllTypeGeneralisations()->map(t | $t->elementToPath())->contains($ownerPath););
+   // A class sharing a hierarchy with one owner can navigate to counts as reachable, e.g. a
+   // ^PersonB(...) literal built from owner Firm where Firm.employees : Person[*].
+   let hasReachableTreeClass = if($nonTrivialTreeClasses->isEmpty(),
+      | true,
+      | let ownerClassTypedReturnTypes = $nestedProperties->map(p | $p.genericType.rawType)
+                                                          ->filter(t | $t->isNotEmpty() && $t->toOne()->instanceOf(Class))
+                                                          ->map(t | $t->toOne()->cast(@Class<Any>))
+                                                          ->removeDuplicates();
+        $nonTrivialTreeClasses->exists(c | let cPath = $c->elementToPath();
+                                           let cGenPaths = $c->getAllTypeGeneralisations()->map(t | $t->elementToPath());
+                                           $ownerClassTypedReturnTypes->exists(r | let rPath = $r->elementToPath();
+                                                                                   $rPath == $cPath
+                                                                                   || $cGenPaths->contains($rPath)
+                                                                                   || $r->getAllTypeGeneralisations()->map(t | $t->elementToPath())->contains($cPath););
+                                          );
+   );
+   // A transform that never references its source parameter reads only constant reference data,
+   // so nothing needs fetching. The property tree cannot tell the two shapes apart.
+   if($hasReachableTreeClass
+         || !$propertyMappings->exists(pm | let paramNames = $pm.transform->functionType().parameters->evaluateAndDeactivate().name;
+                                            $pm.transform.expressionSequence->evaluateAndDeactivate()->exists(e | $e->meta::pure::graphFetch::referencesAnyVariable($paramNames));),
+      | [],
+      | $nonTrivialTreeClasses->first()
+   );
+}
+
+function <<access.private>> meta::pure::graphFetch::subTypeVariants(pgft:PropertyGraphFetchTree[1], setClasses:Type[*]): PropertyGraphFetchTree[*]
+{
+   $setClasses->filter(sc | $sc->getAllTypeGeneralisationsExcluded()->contains($pgft.property.genericType.rawType->toOne()))
+              ->map(sc | ^$pgft(subType=$sc->cast(@Class<Any>)));
+}
+
+function <<access.private>> meta::pure::graphFetch::subTypeVariantsAtPath(srcNode:PropertyGraphFetchTree[1], path:List<PropertyPathNode>[1], setClasses:Type[*]): PropertyGraphFetchTree[*]
 {
    let head = $path.values->at(0);
    let tail = $path.values->tail();
-
-   let requiredSubTree = $srcNode.subTrees->cast(@PropertyGraphFetchTree)->filter(st|$st.property == $head.property);
-   if($tail->isEmpty(),
-      | let updatedSubTrees = $requiredSubTree->map(rst | $setClasses->map(sc | if($sc->getAllTypeGeneralisationsExcluded()->contains($rst.property.genericType.rawType->toOne()), | ^$rst(subType=$sc->cast(@Class<Any>)), | [])));
-        $updatedSubTrees->map(ust | ^$srcNode(subTrees=$srcNode.subTrees->cast(@PropertyGraphFetchTree)->map(st|if($st.property == $head.property, |$ust, |$st))));,
-      | let updatedSubTrees = $requiredSubTree->map(rst | $rst->getSubTreeNodesAtPath(list($tail), $setClasses, $extensions));
-        $updatedSubTrees->map(ust | ^$srcNode(subTrees=$srcNode.subTrees->cast(@PropertyGraphFetchTree)->map(st|if($st.property == $head.property, |$ust, |$st))));
-   );
+   $srcNode.subTrees->cast(@PropertyGraphFetchTree)
+                    ->filter(st | $st.property == $head.property)
+                    ->map(st | if($tail->isEmpty(), | $st->subTypeVariants($setClasses), | $st->subTypeVariantsAtPath(list($tail), $setClasses)))
+                    ->map(variant | ^$srcNode(subTrees=$srcNode.subTrees->cast(@PropertyGraphFetchTree)->map(st | if($st.property == $head.property, | $variant, | $st))));
 }
 
 function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForExpression(srcNode:GraphFetchTree[1], exprThisClass:Class<Any>[1], expression:ValueSpecification[1]): GraphFetchTree[1]
@@ -835,9 +853,14 @@ function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeForPrope
                                                  ->fold({path, gt| $gt->recordQualifiedProperties($path)}, $withFoundProperties);
 }
 
-function meta::pure::graphFetch::enrichSourceTreeNode(srcNode:GraphFetchTree[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtNode:GraphFetchTree[1], extensions:meta::pure::extension::Extension[*], visitedFunctions:Map<String,ScanPropertiesState>[1]): Pair<GraphFetchTree, Map<String, ScanPropertiesState>>[1]
+function meta::pure::graphFetch::newSourceTreeState(root:GraphFetchTree[1]): SourceTreeState[1]
 {
-   $srcNode->enrichSourceTreeNode($mapping, $setImplementation, $tgtNode, $extensions, $visitedFunctions, []);
+   ^SourceTreeState(tree=$root, visitedFunctions=^Map<String, ScanPropertiesState>(), nestedProperties=^Map<String, List<AbstractProperty<Any>>>())
+}
+
+function meta::pure::graphFetch::enrichSourceTreeNode(state:SourceTreeState[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtNode:GraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): SourceTreeState[1]
+{
+   $state->enrichSourceTreeNode($mapping, $setImplementation, $tgtNode, $extensions, []);
 }
 
 function <<access.private>> meta::pure::graphFetch::sourceBindingVars(transform:FunctionDefinition<Any>[1], srcBinding:List<PropertyPathNode>[0..1]):Map<String,List<PropertyPathNode>>[1]
@@ -845,10 +868,9 @@ function <<access.private>> meta::pure::graphFetch::sourceBindingVars(transform:
    $srcBinding->map(b | $transform->functionType().parameters->evaluateAndDeactivate().name->map(n | pair($n, $b)))->newMap();
 }
 
-function meta::pure::graphFetch::enrichSourceTreeNode(srcNode:GraphFetchTree[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtNode:GraphFetchTree[1], extensions:meta::pure::extension::Extension[*], visitedFunctions:Map<String,ScanPropertiesState>[1], srcBinding:List<PropertyPathNode>[0..1]): Pair<GraphFetchTree, Map<String, ScanPropertiesState>>[1]
+function meta::pure::graphFetch::enrichedSourceTree(state:SourceTreeState[1]): GraphFetchTree[1]
 {
-   let enriched = $srcNode->enrichSourceTreeNode($mapping, $setImplementation, $tgtNode, $extensions, ^SourceTreeScan(visitedFunctions = $visitedFunctions), $srcBinding, ^Map<String, List<AbstractProperty<Any>>>());
-   pair($enriched.first->recordUnfetchedProperties($enriched.second.unfetchedProperties), $enriched.second.visitedFunctions);
+   $state.tree->recordUnfetchedProperties($state.unfetchedProperties);
 }
 
 function <<access.private>> meta::pure::graphFetch::isDataProperty(property:AbstractProperty<Any>[1]): Boolean[1]
@@ -913,13 +935,10 @@ function <<access.private>> meta::pure::graphFetch::reachFromOwner(pTree:Propert
 
 function <<access.private>> meta::pure::graphFetch::reachesFromOwner(ownerClass:Class<Any>[1], class:Class<Any>[1], t:Map<Type, List<AbstractProperty<Any>>>[1]): Boolean[1]
 {
-   $ownerClass == $class
-      || $class->isStrictSubType($ownerClass)
-      || $ownerClass->isStrictSubType($class)
-      || meta::pure::graphFetch::lookupIntermediateCandidates($t, $class)->isNotEmpty()
+   $ownerClass->sameHierarchy($class) || meta::pure::graphFetch::lookupIntermediateCandidates($t, $class)->isNotEmpty()
 }
 
-function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNode(srcNode:GraphFetchTree[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtNode:GraphFetchTree[1], extensions:meta::pure::extension::Extension[*], scan:SourceTreeScan[1], srcBinding:List<PropertyPathNode>[0..1], nestedPropertiesCache:Map<String, List<AbstractProperty<Any>>>[1]): Pair<GraphFetchTree, SourceTreeScan>[1]
+function meta::pure::graphFetch::enrichSourceTreeNode(state:SourceTreeState[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtNode:GraphFetchTree[1], extensions:meta::pure::extension::Extension[*], srcBinding:List<PropertyPathNode>[0..1]): SourceTreeState[1]
 {
    let setContainsExplodeProperty = $setImplementation.propertyMappings->filter(pm|if($pm->instanceOf(PurePropertyMapping),| $pm->cast(@PurePropertyMapping).explodeProperty->isTrue(), |false))->isNotEmpty();
    let subTreeProperties          = $tgtNode.subTrees->cast(@PropertyGraphFetchTree).property.name;
@@ -928,73 +947,46 @@ function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNode(srcNode
                                                                                                                                                                                                                   |^PropertyGraphFetchTree(property = $p),
                                                                                                                                                                                                                   |[])),
                                                                                                      |[]));
-   let subTrees = $requiredTgtSubTrees->fold({st,n 
-                                              | $n.first->enrichSourceTreeNodeForProperty($mapping, $setImplementation, $st, $extensions, $n.second, $srcBinding, $nestedPropertiesCache);
-                                              },
-                                              pair($srcNode, $scan)
-                                            );
-
+   let enriched = $requiredTgtSubTrees->fold({st, s | $s->enrichSourceTreeNodeForProperty($mapping, $setImplementation, $st, $extensions, $srcBinding)}, $state);
 
    let srcClass = $setImplementation.srcClass->toOne();
-   let srcNodeOwner = $srcNode->typeFromGraphFetchTree().rawType->toOne();
+   let srcNodeOwner = $state.tree->typeFromGraphFetchTree().rawType->toOne();
 
-   let subTreesRefined =
    if($srcBinding->isNotEmpty() && $setImplementation.filter->isNotEmpty() && $srcNodeOwner->instanceOf(Class),
-      | $subTrees.first->enrichSourceTreeNodeForBoundFilter($srcNodeOwner->cast(@Class<Any>), $setImplementation.filter->toOne(), $srcBinding->toOne(), $subTrees.second.visitedFunctions),
+      | ^$enriched(tree = $enriched.tree->enrichSourceTreeNodeForBoundFilter($srcNodeOwner->cast(@Class<Any>), $setImplementation.filter->toOne(), $srcBinding->toOne(), $enriched.visitedFunctions)),
       | if($srcClass->instanceOf(Class) && $setImplementation.filter->isNotEmpty() && $srcClass == $srcNodeOwner,
-           | $subTrees.first->enrichSourceTreeNodeForExpression($srcClass->cast(@Class<Any>), $setImplementation.filter.expressionSequence->at(0)),
-           | $subTrees.first
+           | ^$enriched(tree = $enriched.tree->enrichSourceTreeNodeForExpression($srcClass->cast(@Class<Any>), $setImplementation.filter.expressionSequence->at(0))),
+           | $enriched
         )
    );
-   pair($subTreesRefined, $subTrees.second);
 }
 
-function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeAtPath(srcNode:GraphFetchTree[1], path:List<PropertyPathNode>[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*], scan:SourceTreeScan[1], nestedPropertiesCache:Map<String, List<AbstractProperty<Any>>>[1]): Pair<GraphFetchTree, SourceTreeScan>[1]
+function <<access.private>> meta::pure::graphFetch::enrichSourceTreeNodeAtPath(state:SourceTreeState[1], path:List<PropertyPathNode>[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): SourceTreeState[1]
 {
-   $path.values->match(
-    [
-      zero : PropertyPathNode[0]  | // If path is empty then we are enriching the source node rather than the subTrees
-                                    $srcNode->enrichSourceTreeNode($mapping, $setImplementation, $tgtPgft, $extensions, $scan, [], $nestedPropertiesCache);,
-
-      one : PropertyPathNode[1]   | // If path just has one node, enrich required subTrees
-                                    let head = $one->at(0);
-                                    let requiredSubTrees = $srcNode.subTrees->cast(@PropertyGraphFetchTree)->filter(st |$st.property == $head.property);
-                                    let withSubTrees = $requiredSubTrees->fold({st, res
-                                                            | let enrichedSubTree = $st->enrichSourceTreeNode($mapping, $setImplementation, $tgtPgft, $extensions, $res.second, [], $nestedPropertiesCache);
-                                                              let enrichedSourceNode = $res.first->addSubTrees($enrichedSubTree.first->cast(@PropertyGraphFetchTree)->liftSubTypeTrees());
-                                                              pair($enrichedSourceNode, $enrichedSubTree.second);
-                                                            },
-                                                            pair($srcNode, $scan)
-                                                            );
-                                    $withSubTrees.first->enrichSubTypeTreesAtPath($path, $mapping, $setImplementation, $tgtPgft, $extensions, $withSubTrees.second, $nestedPropertiesCache);,
-
-      many :  PropertyPathNode[*] | // If path contains multiple nodes, recurse into required subTrees and enrich subTrees that match with tail path
-                                    let head = $many->at(0);
-                                    let tail = $many->tail();
-                                    let requiredSubTrees = $srcNode.subTrees->cast(@PropertyGraphFetchTree)->filter(st |$st.property == $head.property);
-                                    let withSubTrees = $requiredSubTrees->fold({st, res
-                                                            | let enrichedSubTree = $st->enrichSourceTreeNodeAtPath(list($tail), $mapping, $setImplementation, $tgtPgft, $extensions, $res.second, $nestedPropertiesCache);
-                                                              let enrichedSourceNode = $res.first->addSubTrees($enrichedSubTree.first->cast(@PropertyGraphFetchTree)->liftSubTypeTrees());
-                                                              pair($enrichedSourceNode, $enrichedSubTree.second);
-                                                            },
-                                                            pair($srcNode, $scan)
-                                                            );
-                                    $withSubTrees.first->enrichSubTypeTreesAtPath($path, $mapping, $setImplementation, $tgtPgft, $extensions, $withSubTrees.second, $nestedPropertiesCache);
-    ]
-   )
+   if($path.values->isEmpty(),
+      | $state->enrichSourceTreeNode($mapping, $setImplementation, $tgtPgft, $extensions, []),
+      | let head = $path.values->at(0);
+        let tail = list($path.values->tail());
+        let withSubTrees = $state.tree.subTrees->cast(@PropertyGraphFetchTree)
+           ->filter(st | $st.property == $head.property)
+           ->fold({st, res | let enrichedSubTree = ^$res(tree = $st)->enrichSourceTreeNodeAtPath($tail, $mapping, $setImplementation, $tgtPgft, $extensions);
+                             ^$enrichedSubTree(tree = $res.tree->addSubTrees($enrichedSubTree.tree->cast(@PropertyGraphFetchTree)->liftSubTypeTrees()));
+                  },
+                  $state);
+        $withSubTrees->enrichSubTypeTreesAtPath($path, $mapping, $setImplementation, $tgtPgft, $extensions);
+   );
 }
 
 // A property reached through $src->cast(@Sub) sits in a subtype tree of the source node, not in its subTrees,
 // so a child set mapped from that property has to be enriched inside the subtype tree.
-function <<access.private>> meta::pure::graphFetch::enrichSubTypeTreesAtPath(srcNode:GraphFetchTree[1], path:List<PropertyPathNode>[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*], scan:SourceTreeScan[1], nestedPropertiesCache:Map<String, List<AbstractProperty<Any>>>[1]): Pair<GraphFetchTree, SourceTreeScan>[1]
+function <<access.private>> meta::pure::graphFetch::enrichSubTypeTreesAtPath(state:SourceTreeState[1], path:List<PropertyPathNode>[1], mapping:Mapping[1], setImplementation: PureInstanceSetImplementation[1], tgtPgft:PropertyGraphFetchTree[1], extensions:meta::pure::extension::Extension[*]): SourceTreeState[1]
 {
-   let enriched = $srcNode.subTypeTrees->fold({stt, res
-                                              | let enrichedSubTypeTree = $stt->enrichSourceTreeNodeAtPath($path, $mapping, $setImplementation, $tgtPgft, $extensions, $res.second, $nestedPropertiesCache);
-                                                pair(list($res.first.values->concatenate($enrichedSubTypeTree.first->cast(@SubTypeGraphFetchTree))), $enrichedSubTypeTree.second);
-                                              },
-                                              pair(list([]->cast(@SubTypeGraphFetchTree)), $scan)
-                                            );
-   pair(^$srcNode(subTypeTrees = $enriched.first.values), $enriched.second);
+   let tree = $state.tree;
+   $tree.subTypeTrees->fold({stt, res | let enrichedSubTypeTree = ^$res(tree = $stt)->enrichSourceTreeNodeAtPath($path, $mapping, $setImplementation, $tgtPgft, $extensions);
+                                        let resTree = $res.tree;
+                                        ^$enrichedSubTypeTree(tree = ^$resTree(subTypeTrees += $enrichedSubTypeTree.tree->cast(@SubTypeGraphFetchTree)));
+                            },
+                            ^$state(tree = ^$tree(subTypeTrees = [])));
 }
 
 // A property node in a source tree cannot hold subtype trees, so each one becomes a ->subType() sibling of the property,
@@ -1136,7 +1128,7 @@ function <<access.private>>
          p:PropertyPathNode[1] | let prop     = $p.property;
                                  // A class-only marker holds the placeholder dummyProp, owned by DummyClass; the class it marks is $p.class.
                                  let propOwner = if($prop == getDummyProperty(), | $p.class, | $prop->meta::pure::functions::meta::ownerClass());
-                                 if($propOwner == $owner || $propOwner->isStrictSubType($owner) || $owner->isStrictSubType($propOwner),
+                                 if($propOwner->sameHierarchy($owner),
                                     // owner reaches the property directly when propOwner is the owner, a subtype of owner,
                                     // or a supertype of owner (inheritance). The supertype-of-owner case relies on
                                     // addPropertyGraphFetchTrees accepting the property under owner via inheritance.
@@ -1150,7 +1142,7 @@ function <<access.private>>
                                                      );
                                       meta::pure::graphFetch::buildPropertyPathUptoOwner($newptree, $owner, $t, $visitedNow);
                                  );,
-         clz : Class<Any>[1] | if($clz == $owner || $clz->isStrictSubType($owner) || $owner->isStrictSubType($clz),
+         clz : Class<Any>[1] | if($clz->sameHierarchy($owner),
                                   // Same inheritance case as the PropertyPathNode arm above: owner can
                                   // reach a class that is a supertype of itself via inheritance (e.g. a
                                   // `$src->typeName()` transform on _S_PersonC puts a _S_Person Class
@@ -1223,7 +1215,7 @@ function <<access.private>> meta::pure::graphFetch::addPropertyGraphFetchTrees(o
       // a supertype of owner (inheritance case — owner instances inherit the property).
       // The Class-node arm below already handles bidirectional subtype navigation; this
       // mirrors it for PropertyPathNode so inherited leaves aren't silently dropped.
-      node: PropertyPathNode[1] | if($ownerClass == $node.class  || $node.class->isStrictSubType($ownerClass) || $ownerClass->isStrictSubType($node.class),
+      node: PropertyPathNode[1] | if($ownerClass->sameHierarchy($node.class),
                                      | $onto->addPropertyGraphFetchTrees($pTree, $ownerClass, $node),
                                      | $onto
                                   ),
@@ -1252,6 +1244,11 @@ function <<access.private>> meta::pure::graphFetch::addPropertyGraphFetchTrees(o
    ]);
 }
 
+function <<access.private>> meta::pure::graphFetch::sameHierarchy(a:Type[1], b:Type[1]):Boolean[1]
+{
+   $a->elementToPath() == $b->elementToPath() || $a->isStrictSubType($b) || $b->isStrictSubType($a);
+}
+
 function meta::pure::functions::meta::isStrictSubType(subType:Type[1], superType:Type[1]):Boolean[1]
 {
     if($subType == Nil,
@@ -1276,7 +1273,7 @@ function <<access.private>> meta::pure::graphFetch::addPropertyGraphFetchTrees(o
                let childrenOwner = $kv.first;
                let children      = $kv.second.values;
 
-               if($childrenOwner == $rtnClass || $childrenOwner->_subTypeOf($rtnClass) || $rtnClass->_subTypeOf($childrenOwner),
+               if($childrenOwner->sameHierarchy($rtnClass),
                   {|
                      let withSubtype  = if($childrenOwner == $rtnClass || $rtnClass->_subTypeOf($childrenOwner),
                                            | $pgft,
