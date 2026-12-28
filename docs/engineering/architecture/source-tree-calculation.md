@@ -74,10 +74,8 @@ flowchart TD
     Enrich["enrichSourceTreeNode\nrecurse over tgtNode.subTrees"]
     EnrichProp["enrichSourceTreeNodeForProperty\nthe heart of the algorithm"]
     PropertyTree["build PropertyPathTree\nfrom scanProperties results"]
-    Reachability["owner-reachability precondition"]
-    DispatchOwner["isTreeRootOwner(pTree, owner)?"]
-    LegacyPath["legacy fallback\npropertyTreeToGraphFetchTree(owner)"]
-    InterPath["intermediate-handling branch\nfindSubTreeWithOwnerOrPropertyTreesFromOwner\nbuildPropertyPathUptoOwner"]
+    DispatchOwner["shape is root -> owner?"]
+    InterPath["rerootAtOwner\nreachFromOwner\nowner-reachability precondition\nbuildPropertyPathUptoOwner"]
     PropToGFT["propertyTreeToGraphFetchTree\n(convert tree to GraphFetchTree)"]
     Result["RootGraphFetchTree<Any>"]
 
@@ -88,11 +86,9 @@ flowchart TD
     OpArm --> Enrich
     Enrich --> EnrichProp
     EnrichProp --> PropertyTree
-    PropertyTree --> Reachability
-    Reachability --> DispatchOwner
-    DispatchOwner -->|"true (rooted at owner)"| LegacyPath
-    DispatchOwner -->|"false (irregular shape)"| InterPath
-    LegacyPath --> PropToGFT
+    PropertyTree --> DispatchOwner
+    DispatchOwner -->|"yes"| PropToGFT
+    DispatchOwner -->|"no"| InterPath
     InterPath --> PropToGFT
     PropToGFT --> Result
 ```
@@ -240,9 +236,8 @@ mapping's `~src` class via a single property hop. Specifically:
 
 A naive `propertyTreeToGraphFetchTree(Src)` call on the property tree would
 walk it looking for `Src`-properties only, and would either drop the `v`
-property or attach it under the wrong node. The intermediate-handling branch
-of `enrichSourceTreeNodeForProperty` exists to recognise this shape and
-rebuild the tree so the final result is `Src { v }` (which then merges with
+property or attach it under the wrong node. `rerootAtOwner` exists to
+recognise this shape and rebuild the tree so the final result is `Src { v }` (which then merges with
 the `label` contribution to give `Src { label, v }`).
 
 ### 5.3 The algorithm at a glance
@@ -252,7 +247,7 @@ When the property tree is not rooted at owner (`isTreeRootOwner` returns
 
 1. **Catalogue** `owner`'s class-typed properties keyed by their return type
    — this is the `childPropertiesMap` (`Map<Type, List<AbstractProperty<Any>>>`).
-2. **Walk** the property tree (`findSubTreeWithOwnerOrPropertyTreesFromOwner`)
+2. **Walk** the property tree (`reachFromOwner`)
    to find subtrees that "belong to owner" — either because they reference
    owner directly, owner's hierarchy, or because the node's class is something
    `owner` has a property returning (e.g. `Wrap` is in `childPropertiesMap` if
@@ -269,7 +264,7 @@ For the worked example above (`Src` owner, `v = $src->wrap().a.v`):
 
 - `childPropertiesMap` is empty (`Src` has no class-typed properties of its
   own).
-- `findSubTreeWithOwnerOrPropertyTreesFromOwner` walks the tree and matches
+- `reachFromOwner` walks the tree and matches
   on the `Src.v` node (because `Src` is owner). It returns that subtree.
 - `buildPropertyPathUptoOwner(Src.v-subtree, Src, {})` examines `Src.v`:
   `propOwner == owner` (both `Src`), so it returns the subtree as-is.
@@ -287,24 +282,27 @@ slot's type is a supertype of owner — are covered in the next sections.
 Quick reference to the functions in `graphExtension.pure` involved in source
 tree calculation:
 
-| Function | Lines (approx) | Role |
-|---|---|---|
-| `calculateSourceTree` | 396–440 | Entry point. Dispatches on root SetImplementation kind. |
-| `getRootSetImplementation` | 448–458 | Finds the SetImpl for a target tree's root class. |
-| `enrichSourceTreeNode` | 671–696 | Iterates a tgt node's subTrees, calling `...ForProperty` for each. |
-| `enrichSourceTreeNodeForProperty` | 468–639 | The heart of the algorithm. Per-property enrichment with intermediate handling. |
-| `enrichSourceTreeNodeAtPath` | 698–729 | Recursion helper that dives into a specific path in the source tree. |
-| `findSubTreeWithOwnerOrPropertyTreesFromOwner` | 736–755 | Walks the property tree finding owner-belonging subtrees. |
-| `collectPropertyTreeClasses` | 723–734 | Collects all class references in a property tree (used by the owner-reachability precondition). |
-| `isTreeRootOwner` | 863–870 | Decides whether the property tree is "rooted at owner" (legacy fast path). |
-| `lookupIntermediateCandidates` | 833–840 | Finds every property whose return type reaches a target class (equal or subtype). |
-| `buildPropertyPathUptoOwner` | 1013–1030 | Wraps a subtree with the intermediate-class hops needed to rejoin owner, taking the chain of hops from `searchBackEdges`. |
-| `searchBackEdges` | 1050–1064 | Depth-first search backwards from a class to owner. Tries candidates in `preferIntermediateCandidates` order and backtracks out of dead ends; a shared `explored` set guards against cycles. See §11.6. |
-| `preferIntermediateCandidates` | 1066–1070 | Orders candidate back-edge properties: exact-return-type matches first, then the rest, each alphabetically. |
-| `propertyTreeToGraphFetchTree` | 964–968 | Converts a `PropertyPathTree` to a `RootGraphFetchTree<Any>`. |
-| `addPropertyGraphFetchTrees` (3-arity) | 889–919 | Walks a `PropertyPathTree`, attaching matching properties to a graph-fetch tree. |
-| `addPropertyGraphFetchTrees` (4-arity) | 929–961 | Inner helper. Builds a `SystemGeneratedPropertyGraphFetchTree` and recurses children. |
-| `removeDummyProperties` | ~963 | Strips `dummyProp` markers left by the property-tree builder. |
+| Function | Role |
+|---|---|
+| `calculateSourceTree` | Entry point. Dispatches on root SetImplementation kind. |
+| `getRootSetImplementation` | Finds the SetImpl for a target tree's root class. |
+| `enrichSourceTreeNode` | Iterates a tgt node's subTrees, calling `...ForProperty` for each. |
+| `enrichSourceTreeNodeForProperty` | Per-property enrichment: the sequence of steps in §7, each a private helper. |
+| `enrichSourceTreeNodeAtPath` | Recursion helper that dives into a specific path in the source tree. |
+| `enrichSubTypeTreesAtPath` | The same, inside the subtype trees of a node, for properties reached through a cast. |
+| `rerootAtOwner` | Rebuilds a property tree that does not start at owner so that it does, and reports the properties read on instances that never come from the source. Raises the owner-reachability diagnostic. |
+| `reachFromOwner` | One walk of the property tree collecting both the owner-belonging subtrees and the unfetched properties. |
+| `collectPropertyTreeClasses` | Collects all class references in a property tree (used by the owner-reachability precondition). |
+| `isTreeRootOwner` | Decides whether the property tree is "rooted at owner" (legacy fast path). |
+| `lookupIntermediateCandidates` | Finds every property whose return type reaches a target class (equal or subtype). |
+| `buildPropertyPathUptoOwner` | Wraps a subtree with the intermediate-class hops needed to rejoin owner, taking the chain of hops from `searchBackEdges`. |
+| `searchBackEdges` | Depth-first search backwards from a class to owner. Tries candidates in `preferIntermediateCandidates` order and backtracks out of dead ends; a shared `explored` set guards against cycles. See §11.6. |
+| `preferIntermediateCandidates` | Orders candidate back-edge properties: exact-return-type matches first, then the rest, each alphabetically. |
+| `propertyTreeToGraphFetchTree` | Converts a `PropertyPathTree` to a `RootGraphFetchTree<Any>`. |
+| `addPropertyGraphFetchTrees` (3-arity) | Walks a `PropertyPathTree`, attaching matching properties to a graph-fetch tree. |
+| `addPropertyGraphFetchTrees` (4-arity) | Inner helper. Builds a `SystemGeneratedPropertyGraphFetchTree` and recurses children. |
+| `removeDummyProperties` | Strips `dummyProp` markers left by the property-tree builder. |
+| `normaliseSourceTree` | Final pass: merges siblings for the same property or subtype class and gives subtype nodes what their base node fetches. |
 
 The companion `core/pure/lineage/scanProperties.pure` provides:
 
@@ -427,33 +425,26 @@ property mapping that contributed.
 
 ### 7.4 The owner-reachability precondition
 
-Right after `inlinedPropertyTree` is built, the function applies an
-owner-reachability precondition (added by the **Gap 4** fix):
+A property tree of shape `root -> owner` needs no owner analysis and skips
+this step. Every other shape goes through `rerootAtOwner`, which walks the
+tree once (`reachFromOwner`) and gets back:
 
-```pure
-let childProperties = $owner->meta::pure::functions::meta::allNestedProperties()
-                              ->filter(p | let pt = $p->functionReturnType();
-                                           $pt.rawType->isNotEmpty()
-                                           && $pt.rawType->toOne()->instanceOf(Class););
-let childPropertiesMap = $childProperties->groupBy(p | $p.genericType.rawType->toOne());
-let propertyTreesBelongingToOwner = findSubTreeWithOwnerOrPropertyTreesFromOwner(
-   $inlinedPropertyTree, $owner, $childPropertiesMap);
-let treeClasses = $inlinedPropertyTree->collectPropertyTreeClasses()->removeDuplicates();
-let nonTrivialTreeClasses = $treeClasses->filter(c | $c != $owner
-                                                       && !$owner->getAllTypeGeneralisations()->contains($c)
-                                                       && !$c->getAllTypeGeneralisations()->contains($owner));
-let setImplSrcClassMatchesOwner = $setImplementation.srcClass->isNotEmpty()
-                                     && $setImplementation.srcClass->toOne() == $owner;
-assert(!$setImplSrcClassMatchesOwner || $propertyTreesBelongingToOwner->isNotEmpty() || $nonTrivialTreeClasses->isEmpty(),
-       |'No intermediate-class property of ' + $owner->elementToPath() + ' returns '
-         + $nonTrivialTreeClasses->at(0)->elementToPath() + ' - cannot build path back to owner.');
-```
+- `treesFromOwner` — the subtrees owner can reach, used by the precondition
+  and by the re-rooting in §7.5;
+- `unreachableProperties` — reads on instances that never come from the
+  source, e.g. a helper parameter passed `[]`. They are collected in
+  `SourceTreeState.unfetchedProperties` and end up on the root as
+  `requiredUnfetchedProperties`: generated Java needs them, but the tree must
+  not fetch them.
+
+When `treesFromOwner` is empty, `classUnreachableFromOwner` decides whether
+that is an error.
 
 In words: if the *current property mapping*'s source class matches `owner`,
 and the property tree contains class references that owner can neither share
 hierarchy with nor reach via a class-typed property, raise the diagnostic.
 
-The `setImplSrcClassMatchesOwner` gate is essential: during union/operation
+The `srcClassIsOwner` gate is essential: during union/operation
 processing, the algorithm dispatches one branch's set impl into a sibling
 subtree where `srcClass != owner` — that is the legitimate cross-branch
 shape where the legacy fallback's silent empty output is correct. The
@@ -476,33 +467,16 @@ conservatively treated as source-referencing. See
 `testConstantReferenceDataNavigation` /
 `testConstantReferenceDataAlongsideSourceProperty`.
 
-`childPropertiesMap` and `propertyTreesBelongingToOwner` are hoisted out of
-the intermediate-handling branch and reused in the dispatch below — both as
-the precondition's input and as the dispatch's input. This avoids
-recomputing.
+### 7.5 Re-rooting
 
-### 7.5 The dispatch
-
-```pure
-let inlinedGraphTree = if(!isTreeRootOwner($inlinedPropertyTree, $owner),
-   |  if($propertyTreesBelongingToOwner->isEmpty(),
-         | $inlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties(),
-         | let propertyTreesUptoOwner = $propertyTreesBelongingToOwner->map(t | $t->buildPropertyPathUptoOwner($owner, $childPropertiesMap));
-           let newInlinedPropertyTree = ^PropertyPathTree(display='root', value='root',
-                                            children = ^PropertyPathTree(display=$owner.name->toOne(), value=$owner, children=$propertyTreesUptoOwner));
-           $newInlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties();
-      );,
-   | $inlinedPropertyTree->propertyTreeToGraphFetchTree($owner)->removeDummyProperties()
-);
-```
-
-Three branches:
-
-| Condition | What runs |
+| Condition | Property tree used |
 |---|---|
-| `isTreeRootOwner` returns `true` (tree's root is owner / a subtype of owner / or empty) | **Legacy fallback** — `propertyTreeToGraphFetchTree(owner)` directly. |
-| `isTreeRootOwner` returns `false`, `propertyTreesBelongingToOwner` is empty | **Inner fallback** — also legacy. (Added by an earlier remediation: don't synthesise an empty tree when no subtrees belong to owner.) |
-| `isTreeRootOwner` returns `false`, `propertyTreesBelongingToOwner` non-empty | **Intermediate-handling branch** — for each owner-belonging subtree, build the back-path with `buildPropertyPathUptoOwner`, then synthesise a fresh `PropertyPathTree` rooted at owner. |
+| Shape is `root -> owner` (or a subtype of owner) | The scanned tree. |
+| `getRootClass` is empty (several roots, or none), or `treesFromOwner` is empty | The scanned tree; whatever owner cannot reach contributes nothing. |
+| Otherwise | A fresh `PropertyPathTree` rooted at owner, whose children are the `treesFromOwner`, each extended back to owner by `buildPropertyPathUptoOwner`. |
+
+The result is converted once, by `propertyTreeToGraphFetchTree(owner)`
+followed by `removeDummyProperties`.
 
 The owner-reachability precondition above is the safety net that prevents
 the second case from silently dropping properties on the floor for inputs
@@ -510,7 +484,7 @@ that are *genuinely* disjoint from owner.
 
 ### 7.6 Sub-type expansion and child enrichment
 
-After `inlinedGraphTree` is built, the function:
+After the source graph tree is built, the function:
 
 - Expands `setClasses` (the source classes of the child set impls) into
   `SubType`-tagged copies of the property-graph-fetch trees, so child
@@ -576,12 +550,12 @@ branch which simply walked the tree finding no `SrcRoot` properties and
 returned an empty tree.
 
 **The fix** (Gap 4 commit) adds an owner-reachability precondition at the
-top of `enrichSourceTreeNodeForProperty`, gated on
+start of `rerootAtOwner`, gated on
 `$setImplementation.srcClass == $owner`. The precondition computes:
 
 - `treeClasses` — all class references in the property tree.
 - `nonTrivialTreeClasses` — those minus `owner` and its hierarchy.
-- `propertyTreesBelongingToOwner` — `findSubTreeWithOwnerOrPropertyTreesFromOwner`'s result.
+- `treesFromOwner` — from `reachFromOwner`.
 
 If the tree has non-trivial class references and *no* owner-belonging
 subtrees were found, raise the same diagnostic `buildPropertyPathUptoOwner`
@@ -708,7 +682,7 @@ the top-level dispatch:
       assert($pisi.srcClass->isNotEmpty() && $pisi.srcClass->toOne()->instanceOf(Class), |'Pure mapping does not have a class as ~src for branch of operation set: ' + $pisi.id);
       let branchSrc  = $pisi.srcClass->toOne()->cast(@Class<Any>);
       let branchRoot = ^RootGraphFetchTree<Any>(class=$branchSrc);
-      ^SourceTreeState(tree=$branchRoot, visitedFunctions=^Map<String,ScanPropertiesState>())->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions).tree->normaliseSourceTree()->cast(@RootGraphFetchTree<Any>);
+      $branchRoot->newSourceTreeState()->enrichSourceTreeNode($mapping, $pisi, $replaced, $extensions)->enrichedSourceTree()->normaliseSourceTree()->cast(@RootGraphFetchTree<Any>);
    );
 
    if($perBranchTrees->size() == 1,
@@ -902,7 +876,7 @@ with `tgtPgft = name`.
 - `childPropertiesMap` built from `allNestedProperties(Root)`. `Root.leaf`
   returns `Leaf`. Recursing into `Leaf` finds no class-typed properties.
   So `childPropertiesMap = { Leaf : [leaf] }`.
-- `propertyTreesBelongingToOwner`: walks the tree, finds nodes where
+- `treesFromOwner`: walks the tree, finds nodes where
   `node.class ∈ {Root, ...subtypes/supertypes, ...classes in
   childPropertiesMap}`. The `Leaf.name` node matches (Leaf is in
   childPropertiesMap). Non-empty.
@@ -929,7 +903,7 @@ here. So how does this test pass?
 
 In practice, `isTreeRootOwner` *can* return `false` for this fixture
 shape (depending on how `scanProperties` emits the `wrap` function call).
-When it does, `findSubTreeWithOwnerOrPropertyTreesFromOwner` finds the
+When it does, `reachFromOwner` finds the
 Leaf-node match (Leaf is in `childPropertiesMap`), returns the subtree
 containing `Leaf.name`, and `buildPropertyPathUptoOwner` wraps it with
 the back-edge synthetic node:
@@ -1106,7 +1080,7 @@ change are needed together.
 
 ### 11.4 Surface unreachable-owner error without the srcClass gate
 
-**Idea:** raise the diagnostic any time `propertyTreesBelongingToOwner`
+**Idea:** raise the diagnostic any time `treesFromOwner`
 is empty and the tree has non-trivial class references.
 
 **Why it doesn't work:** during operation-set dispatch, one branch's
@@ -1201,7 +1175,7 @@ that looped.
   — the first remediation pass's plan and the rationale for the
   earlier fixes (cycle-safe `allNestedProperties`, depth-bounded
   `buildPropertyPathUptoOwner`, bidirectional matching in
-  `findSubTreeWithOwnerOrPropertyTreesFromOwner`).
+  `reachFromOwner`).
 - `docs/superpowers/plans/2026-05-26-source-tree-intermediate-followups.md`
   — the followups doc with the four gaps now fixed, including
   rejected design attempts and their concrete regressions. Useful if
