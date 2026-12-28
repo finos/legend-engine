@@ -67,7 +67,28 @@ function meta::external::language::java::serialization::newStringifier(): String
 
 // --- Entry Points
 
+native function meta::external::language::java::serialization::stringifierImplementation(): String[1];
+
+native function meta::external::language::java::serialization::ofClassNative(sfer:Stringifier[1], j:meta::external::language::java::metamodel::Class[1]): String[1];
+
 function meta::external::language::java::serialization::ofClass(sfer:Stringifier[1], j:meta::external::language::java::metamodel::Class[1]): String[1]
+{
+   let implementation = stringifierImplementation();
+   if($implementation == 'NATIVE',
+      | $sfer->ofClassNative($j),
+      |
+   if($implementation == 'SHADOW',
+      {|
+         let fromPure   = $sfer->ofClassPure($j);
+         let fromNative = $sfer->ofClassNative($j);
+         assert($fromPure == $fromNative, | 'Native stringifier differs from Pure for ' + $j.simpleName + '\n--- Pure\n' + $fromPure + '\n--- Native\n' + $fromNative);
+         $fromPure;
+      },
+      | $sfer->ofClassPure($j)
+   ));
+}
+
+function <<access.private>> meta::external::language::java::serialization::ofClassPure(sfer:Stringifier[1], j:meta::external::language::java::metamodel::Class[1]): String[1]
 {
    let newSfer = $sfer->classSerializer($j);
    $j->match([
@@ -410,7 +431,7 @@ function <<access.private>> meta::external::language::java::serialization::hasJa
 
 function <<access.private>> meta::external::language::java::serialization::doJavaDoc(sfer:Stringifier[1], j:meta::external::language::java::metamodel::AnnotatedElement[1]): Stringifier[1]
 {
-   let docLines = $j.javaDoc->map(d| $d->split('\n'))->map(d |$d->splitStringOnSpaces(60))->map(d| $d->trim())->filter(d| $d != '');
+   let docLines = $j->javaDocLines();
    if($docLines->isEmpty(),
       | $sfer,
       |
@@ -424,6 +445,11 @@ function <<access.private>> meta::external::language::java::serialization::doJav
          $docLines->fold({d, s| $s->addLine(' * ' + $d)}, $openDoc)->addLine(' */');
       }
    ));
+}
+
+function <<access.private>> meta::external::language::java::serialization::javaDocLines(j:meta::external::language::java::metamodel::AnnotatedElement[1]): String[*]
+{
+   $j.javaDoc->map(d| $d->split('\n'))->map(d |$d->splitStringOnSpaces(60))->map(d| $d->trim())->filter(d| $d != '');
 }
 
 function <<access.private>> {doc.doc = 'Split a String (for JavaDoc) on spaces only, with a target minimum line length'}
@@ -445,13 +471,26 @@ function <<access.private>> meta::external::language::java::serialization::doAnn
 
 function <<access.private>> meta::external::language::java::serialization::doAnnotation(sfer:Stringifier[1], a:meta::external::language::java::metamodel::Annotation[1]): Stringifier[1]
 {
+   if($sfer.inParameters && !$a->annotationAlwaysOnOwnLine(),
+      | $sfer->addText($a->annotationText())->space(),
+      | $sfer->addLine($a->annotationText())
+   );
+}
+
+function <<access.private>> meta::external::language::java::serialization::annotationAlwaysOnOwnLine(a:meta::external::language::java::metamodel::Annotation[1]): Boolean[1]
+{
+   $a->genericType().rawType == JsonSubTypes;
+}
+
+function <<access.private>> meta::external::language::java::serialization::annotationText(a:meta::external::language::java::metamodel::Annotation[1]): String[1]
+{
    let type = $a->genericType().rawType->cast(@meta::pure::metamodel::type::Class<Any>);
 
    if($type == JsonSubTypes,
       {|
          let jst      = $a->cast(@JsonSubTypes);
          let subTypes = $jst.subTypes->map(st| '@JsonSubTypes.Type(value=' + $st.value->toOne() + '.class' + $st.name->map(n| ', name="' + $n + '"')->orElse('') + ')');
-         $sfer->addLine('@JsonSubTypes({' + $subTypes->joinStrings(', ') + '})');
+         '@JsonSubTypes({' + $subTypes->joinStrings(', ') + '})';
       },
       {|
          let properties      = $type.properties;
@@ -463,11 +502,7 @@ function <<access.private>> meta::external::language::java::serialization::doAnn
                                   | '(' + annotationValues($propsWithValues->at(0).second.values) + ')',
                                   | $propsWithValues->map(p| $p.first+'='+annotationValues($p.second.values))->joinStrings('(', ', ', ')')
                                ));
-
-         if($sfer.inParameters,
-            | $sfer->addText('@'+$type.name->toOne()+$propsText)->space(),
-            | $sfer->addLine('@'+$type.name->toOne()+$propsText)
-         );
+         '@'+$type.name->toOne()+$propsText;
       }
    );
 }
