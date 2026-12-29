@@ -639,8 +639,8 @@ subclass, tests attached to the declaration. Do **not** reuse the types themselv
 - `SqlFunctionVariation.parameterTypes` is `Class<SqlType>[*]`, typed in **postgres-model
   SqlTypes**. The dyna path's types are `meta::relational::metamodel::datatype::*`. Wrong type
   lattice.
-- `sqlFunctionRegistry()` is keyed by `Class<SqlFunction>`; dyna functions are keyed by
-  `String` name, and ~118 dyna names have no `SqlFunction` to hang off.
+- `sqlFunctionRegistry()` is keyed by SQL function name; dyna functions are keyed by dyna name,
+  and ~118 dyna names have no `SqlFunction` to hang off.
 - A fixed `parameterTypes` list cannot express what actually matters when validating authored
   grammar: "arity 2 or 3", "argument 1 must be a column reference", "argument 2 must be a
   string literal from a fixed domain" (`mostRecentDayOfWeek`).

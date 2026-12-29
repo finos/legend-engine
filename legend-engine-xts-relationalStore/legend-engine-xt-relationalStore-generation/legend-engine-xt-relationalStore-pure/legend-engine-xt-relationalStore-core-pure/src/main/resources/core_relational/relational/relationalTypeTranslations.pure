@@ -23,6 +23,11 @@ Class meta::relational::translation::TranslationContext
    coreTypeToDbSpecificSqlTranslator: Function<{meta::relational::metamodel::datatype::CoreDataType[1] -> String[0..1]}>[0..1];
 }
 
+function meta::relational::translation::translationContextFor(dbType: DatabaseType[1]): TranslationContext[1]
+{
+   ^TranslationContext(coreTypeToDbSpecificSqlTranslator = $dbType->createDbConfig([]).dbExtension.coreTypeToDbSpecificSqlTranslator);
+}
+
 function meta::relational::translation::translateCoreTypeToDbSpecificType(type: meta::relational::metamodel::datatype::DataType[0..1], translationContext : TranslationContext[1]): meta::relational::metamodel::datatype::DataType[0..1]
 {
    if($type->isEmpty() || ($translationContext.dbType->isEmpty() && $translationContext.coreTypeToDbSpecificSqlTranslator->isEmpty()), |$type,

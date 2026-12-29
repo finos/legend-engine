@@ -565,7 +565,7 @@ function <<access.private>> meta::pure::router::store::routing::propagateVoid(va
 // Computes the depth-prefixed path key used to look up permutation sets.
 function <<access.private>> meta::pure::router::store::routing::getSetPath(state:RoutingState[1]):String[1]
 {
-  $state.pathPrefix->makeString() + $state.depth
+  $state->routingPathPrefix() + $state->routingDepth()
 }
 
 // Looks up a permutation set id by depth path, returning the integer id or empty.

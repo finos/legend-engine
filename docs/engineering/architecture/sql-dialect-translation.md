@@ -171,7 +171,7 @@ Class SqlDialectTranslationConfig
 {
   dbConfig: DbConfig[1];
   formatConfig: FormatConfig[1];                                      // pretty, indent, upperCaseKeywords
-  functionRegistry: Map<Class<SqlFunction>, SqlFunction>[1];
+  functionRegistry: Map<String, Function<{->SqlFunction[1]}>>[1];      // built per function, on lookup
   extraNodeProcessors: Map<Class<Node>, NodeProcessor<Node>>[0..1];   // per-request overrides
 }
 
@@ -551,7 +551,7 @@ Worked end-to-end in [this commit](https://github.com/gs-rpant1729/legend-engine
    [Snowflake `editdistance`](https://docs.snowflake.com/en/sql-reference/functions/editdistance)).
 3. **Declare all variations** — generic on parameter types, specific on return type, most generic
    variation last (§7.4). At least one SDT invoking the function is mandatory.
-4. **Add it to `sqlFunctionRegistry()`.** From then on it is part of the SQL Functions SDT suite, and
+4. **Add it to `sqlFunctionRegistry()`** under its lower-case SQL name. From then on it is part of the SQL Functions SDT suite, and
    every dialect must either implement a translation or declare an expected error with the exact
    message.
 5. **Add a processor per supporting dialect**, using the cheapest of the four that fits (§6).
