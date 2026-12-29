@@ -99,7 +99,9 @@ public class ClassMappingThirdPassBuilder implements ClassMappingVisitor<SetImpl
             org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.ValueSpecification last = pm._transform()._expressionSequence().getLast();
 
             List<Type> typesToCheck;
-            if (property._genericType()._rawType()._classifierGenericType()._rawType()._name().equals("Class"))
+            boolean isClassProperty = property._genericType()._rawType()._classifierGenericType()._rawType()._name().equals("Class");
+            boolean isEnumerationTransform = false;
+            if (isClassProperty)
             {
                 SetImplementation setImplementation;
                 // `optionalProp: []` on a [0..1] class-typed property is a no-op — no target mapping needed.
@@ -141,6 +143,7 @@ public class ClassMappingThirdPassBuilder implements ClassMappingVisitor<SetImpl
             }
             else if (((org.finos.legend.pure.m3.coreinstance.meta.external.store.model.PurePropertyMapping) p)._transformer() != null)
             {
+                isEnumerationTransform = true;
                 EnumerationMapping<Object> m = ((EnumerationMapping<Object>) ((org.finos.legend.pure.m3.coreinstance.meta.external.store.model.PurePropertyMapping) p)._transformer());
                 Object val = m._enumValueMappings().getFirst()._sourceValues().getFirst();
                 if (val instanceof String)
@@ -172,11 +175,26 @@ public class ClassMappingThirdPassBuilder implements ClassMappingVisitor<SetImpl
 
             org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.multiplicity.Multiplicity multiplicityToCheck = pm._explodeProperty() != null && pm._explodeProperty() ? this.context.pureModel.getMultiplicity("zeromany") : property._multiplicity();
             List<ValueSpecification> lines = ((PurePropertyMapping) classMapping.propertyMappings.get(i)).transform.body;
-            typesToCheck.stream().filter(Objects::nonNull).forEach(t -> checkPureMappingCompatibility(this.context,
-                    last._genericType()._rawType(),
-                    t,
-                    "Error in class mapping '" + HelperModelBuilder.getElementFullPath(this.parentMapping, this.context.pureModel.getExecutionSupport()) + "' for property '" + pm._property()._name() + "'",
-                    lines.get(lines.size() - 1).sourceInformation));
+            String errorStub = "Error in class mapping '" + HelperModelBuilder.getElementFullPath(this.parentMapping, this.context.pureModel.getExecutionSupport()) + "' for property '" + pm._property()._name() + "'";
+            SourceInformation transformSourceInformation = lines.get(lines.size() - 1).sourceInformation;
+            Type actualType = last._genericType()._rawType();
+            if (isClassProperty)
+            {
+                // A class mapping picks, at run time, the values that are instances of its source class: the
+                // expression may return a supertype of that class (e.g. a union of class mappings, one per subtype).
+                typesToCheck.stream().filter(Objects::nonNull).forEach(t -> checkPureMappingCompatibility(this.context, actualType, t, errorStub, transformSourceInformation));
+                checkClassNarrowingKeepsRequiredValues(this.context, actualType, typesToCheck, multiplicityToCheck, errorStub, transformSourceInformation);
+            }
+            else if (isEnumerationTransform)
+            {
+                typesToCheck.stream().filter(Objects::nonNull).forEach(t -> checkPureMappingCompatibility(this.context, actualType, t, errorStub, transformSourceInformation));
+            }
+            else
+            {
+                // No run-time selection applies to a primitive value: a supertype (e.g. Number into Integer) is a
+                // narrowing the generated plan cannot perform, so it must be written as an explicit cast.
+                typesToCheck.stream().filter(Objects::nonNull).forEach(t -> checkPrimitiveMappingCompatibility(this.context, actualType, t, errorStub, transformSourceInformation));
+            }
 
             HelperModelBuilder.checkMultiplicityCompatibility(last._multiplicity(),
                     multiplicityToCheck,
@@ -339,6 +357,44 @@ public class ClassMappingThirdPassBuilder implements ClassMappingVisitor<SetImpl
         {
             throw new EngineException(errorStub + " - Type error: '" + HelperModelBuilder.getTypeFullPath(actualReturnType, context.pureModel.getExecutionSupport()) + "' is not in the class hierarchy of '" + HelperModelBuilder.getTypeFullPath(signatureType, context.pureModel.getExecutionSupport()) + "'", errorSourceInformation, EngineErrorType.COMPILATION);
         }
+    }
+
+    private static void checkPrimitiveMappingCompatibility(CompileContext context, Type actualReturnType, Type signatureType, String errorStub, SourceInformation errorSourceInformation)
+    {
+        if (!isSameOrSubType(context, actualReturnType, signatureType))
+        {
+            String actual = HelperModelBuilder.getTypeFullPath(actualReturnType, context.pureModel.getExecutionSupport());
+            String expected = HelperModelBuilder.getTypeFullPath(signatureType, context.pureModel.getExecutionSupport());
+            String hint = isSameOrSubType(context, signatureType, actualReturnType) ? " (use ->cast(@" + expected + ") to narrow it explicitly)" : "";
+            throw new EngineException(errorStub + " - Type error: '" + actual + "' is not a subtype of '" + expected + "'" + hint, errorSourceInformation, EngineErrorType.COMPILATION);
+        }
+    }
+
+    // When the expression's type is a strict supertype of the source class of every class mapping it is handed to,
+    // the values that are instances of none of those source classes are dropped at run time. The property can then
+    // be left empty, which is only valid when it is optional.
+    private static void checkClassNarrowingKeepsRequiredValues(CompileContext context, Type actualReturnType, List<Type> sourceClasses, Multiplicity propertyMultiplicity, String errorStub, SourceInformation errorSourceInformation)
+    {
+        Long lowerBound = propertyMultiplicity._lowerBound() == null ? null : propertyMultiplicity._lowerBound()._value();
+        if (sourceClasses.isEmpty() || lowerBound == null || lowerBound == 0L)
+        {
+            return;
+        }
+        // A class mapping without a source class (null) selects nothing, so it keeps every value
+        if (sourceClasses.stream().anyMatch(t -> t == null || isSameOrSubType(context, actualReturnType, t)))
+        {
+            return;
+        }
+        String actual = HelperModelBuilder.getTypeFullPath(actualReturnType, context.pureModel.getExecutionSupport());
+        List<String> sources = sourceClasses.stream().map(t -> HelperModelBuilder.getTypeFullPath(t, context.pureModel.getExecutionSupport())).distinct().collect(Collectors.toList());
+        String sourceList = sources.stream().map(t -> "'" + t + "'").collect(Collectors.joining(", "));
+        String castHint = sources.size() == 1 ? " Cast it explicitly (->cast(@" + sources.get(0) + ")) or make the property optional." : " Make the property optional, or add a class mapping whose source class is '" + actual + "'.";
+        throw new EngineException(errorStub + " - Type error: '" + actual + "' is wider than the source class of its class mapping (" + sourceList + "): a value that is not an instance of " + (sources.size() == 1 ? "it" : "one of them") + " would be dropped, leaving the required property (" + org.finos.legend.pure.m3.navigation.multiplicity.Multiplicity.print(propertyMultiplicity) + ") empty." + castHint, errorSourceInformation, EngineErrorType.COMPILATION);
+    }
+
+    private static boolean isSameOrSubType(CompileContext context, Type type, Type superType)
+    {
+        return type.equals(superType) || org.finos.legend.pure.m3.navigation.type.Type.subTypeOf(type, superType, context.pureModel.getExecutionSupport().getProcessorSupport());
     }
 
     private static boolean checkTransformTypeMatchesPropertyType(org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.function.property.Property<?, ?> property, org.finos.legend.pure.m3.coreinstance.meta.pure.metamodel.valuespecification.ValueSpecification expression, CompileContext context)
