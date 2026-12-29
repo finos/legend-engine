@@ -1271,10 +1271,10 @@ function <<access.private>> meta::pure::graphFetch::addPropertyGraphFetchTrees(o
       {|
          let rtnClass        = $node.property.genericType.rawType->cast(@Class<Any>)->toOne();
          let childrenByClass = $pTree.children->groupBy(c|$c.value->cast(@PropertyPathNode).class);
-         $childrenByClass->keyValues()->fold(
-            {kv, gft|
-               let childrenOwner = $kv.first;
-               let children      = $kv.second.values;
+         // Not $childrenByClass->keyValues(): that is in identity hash order, which changes from run to run
+         $pTree.children->map(c|$c.value->cast(@PropertyPathNode).class)->removeDuplicates()->fold(
+            {childrenOwner, gft|
+               let children = $childrenByClass->get($childrenOwner).values;
 
                if($childrenOwner == $rtnClass || $childrenOwner->_subTypeOf($rtnClass) || $rtnClass->_subTypeOf($childrenOwner),
                   {|
