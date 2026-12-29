@@ -3595,15 +3595,17 @@ function <<access.private>> meta::external::language::java::factory::project::me
 
               let interfaces = $existing.interfaces->concatenate($class.interfaces)->removeDuplicates();
               
+              let existingFieldsByName = $existing.fields->groupBy(f | $f.name);
               let newlyDefinedFields = $class.fields->filter({newField |
-                  let existingField = $existing.fields->filter({m | $m.name == $newField.name});
+                  let existingField = $existingFieldsByName->get($newField.name).values;
                   assert($existingField->isEmpty() || (($existingField.type == $newField.type) && ($existingField.value == $newField.value) && ($existingField.valueCode == $newField.valueCode)), | 'Cannot merge field ' + $newField.name + ' in ' + $classFullName);
                   $existingField->isEmpty();
               });
               let fields = $existing.fields->concatenate($newlyDefinedFields);
               
+              let existingMethodsByName = $existing.methods->groupBy(m | $m.name);
               let newlyDefinedMethods = $class.methods->filter({newMethod|
-                  let existingMethod = $existing.methods->filter({m| $m.name == $newMethod.name && $m.parameters->size() == $newMethod.parameters->size() && $m.parameters.type == $newMethod.parameters.type});
+                  let existingMethod = $existingMethodsByName->get($newMethod.name).values->filter({m| $m.parameters->size() == $newMethod.parameters->size() && $m.parameters.type == $newMethod.parameters.type});
                   assert($existingMethod->isEmpty() || ($existingMethod.body == $newMethod.body && $existingMethod.bodyCode == $newMethod.bodyCode), {| $existingMethod.bodyCode->match([
                                                                                                                                                       c:Code[1] | println($c->codeToString()),
                                                                                                                                                       x:Code[0] | println($existingMethod.body->toOne())
