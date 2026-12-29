@@ -26,7 +26,7 @@ import org.finos.legend.engine.language.pure.compiler.toPureGraph.ProcessingCont
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.SourceInformationHelper;
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.ValueSpecificationBuilder;
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.ValueSpecificationPrerequisiteElementsPassBuilder;
-import org.finos.legend.engine.language.pure.compiler.toPureGraph.extension.CompilerExtensions;
+import org.finos.legend.engine.language.pure.compiler.toPureGraph.extension.CompilerExtensionLoader;
 import org.finos.legend.engine.protocol.pure.m3.valuespecification.constant.PackageableElementPtr;
 import org.finos.legend.engine.protocol.pure.v1.model.context.EngineErrorType;
 import org.finos.legend.engine.protocol.pure.v1.model.context.PackageableElementPointer;
@@ -199,7 +199,7 @@ public interface EmbeddedDataCompilerHelper
     static EmbeddedData getEmbeddedDataFromDataElement(DataElementReference dataElementReference, PureModelContextData pureModelContextData)
     {
         MutableList<EmbeddedData> dataList = LazyIterate
-                .selectInstancesOf(CompilerExtensions.fromAvailableExtensions().getExtensions(), EmbeddedDataCompilerHelper.class)
+                .selectInstancesOf(CompilerExtensionLoader.extensions(), EmbeddedDataCompilerHelper.class)
                 .flatCollect(EmbeddedDataCompilerHelper::getExtraDataElementReferencePMCDTraversers)
                 .flatCollect(f -> f.apply(dataElementReference, pureModelContextData))
                 .select(Objects::nonNull, Lists.mutable.empty());

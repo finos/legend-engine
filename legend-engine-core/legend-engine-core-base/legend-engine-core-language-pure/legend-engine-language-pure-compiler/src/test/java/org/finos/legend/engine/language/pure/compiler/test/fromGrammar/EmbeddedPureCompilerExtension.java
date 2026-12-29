@@ -36,9 +36,12 @@ import org.finos.legend.pure.m3.navigation.PackageableElement.PackageableElement
 
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class EmbeddedPureCompilerExtension implements CompilerExtension
 {
+    public static final AtomicInteger BUILD_COUNT = new AtomicInteger();
+
     @Override
     public MutableList<String> group()
     {
@@ -54,6 +57,7 @@ public class EmbeddedPureCompilerExtension implements CompilerExtension
     @Override
     public CompilerExtension build()
     {
+        BUILD_COUNT.incrementAndGet();
         return new EmbeddedPureCompilerExtension();
     }
 

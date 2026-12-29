@@ -18,7 +18,7 @@ import org.eclipse.collections.api.block.function.Function2;
 import org.eclipse.collections.impl.factory.Maps;
 import org.eclipse.collections.impl.utility.ListIterate;
 import org.finos.legend.engine.language.pure.compiler.toPureGraph.CompileContext;
-import org.finos.legend.engine.language.pure.compiler.toPureGraph.extension.CompilerExtensions;
+import org.finos.legend.engine.language.pure.compiler.toPureGraph.extension.CompilerExtensionLoader;
 import org.finos.legend.engine.protocol.pure.v1.model.context.PackageableElementPointer;
 import org.finos.legend.engine.protocol.pure.v1.model.context.PackageableElementType;
 import org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.StoreProviderPointer;
@@ -43,7 +43,7 @@ public interface StoreProviderCompilerHelper
         }
         Map<PackageableElementType, Function2<StoreProviderPointer, CompileContext, Store>> extraStoreProviderPointerHandlers = Maps.mutable.empty();
         ListIterate
-                .selectInstancesOf(CompilerExtensions.fromAvailableExtensions().getExtensions(), StoreProviderCompilerHelper.class)
+                .selectInstancesOf(CompilerExtensionLoader.extensions(), StoreProviderCompilerHelper.class)
                 .forEach(e -> extraStoreProviderPointerHandlers.putAll(e.getExtraStoreProviderHandlers()));
         return extraStoreProviderPointerHandlers.get(storeProviderPointer.type != null ? storeProviderPointer.type : PackageableElementType.STORE).apply(storeProviderPointer, context);
     }
