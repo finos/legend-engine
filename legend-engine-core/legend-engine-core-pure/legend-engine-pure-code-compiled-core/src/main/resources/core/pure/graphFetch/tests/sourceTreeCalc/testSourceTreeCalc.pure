@@ -3017,7 +3017,7 @@ import meta::pure::graphFetch::routing::*;
 // or the mapping, and downstream Java serialize generation would call it with no
 // arguments. Here QCompanyEmployee.aBetterEmployee(String[1]) returns the same
 // class as the real back-edge property `employee` and sorts alphabetically before
-// it, so pickIntermediateProperty selects it if qualified properties are not
+// it, so the back-edge search tries it first if qualified properties are not
 // filtered out.
 Class meta::pure::graphFetch::tests::sourceTreeCalc::intermediateQualified::QPerson
 {
@@ -3791,8 +3791,8 @@ import meta::pure::graphFetch::routing::*;
 // walks backwards from the intermediate class to the owner - find a property returning
 // target, pick one, set target := picked.ownerClass(), recurse - and kept no record of
 // where it had been. Here the candidates returning SrTx are SrTx.interco (declared on
-// SrTx itself) and SrCollateral.tx; pickIntermediateProperty sorts by name, so 'interco'
-// wins, target never changes, and the walk spun until the 64-level backstop fired with
+// SrTx itself) and SrCollateral.tx; candidates were sorted by name, so 'interco'
+// won, target never changed, and the walk spun until the 64-level backstop fired with
 // "buildPropertyPathUptoOwner recursion exceeded 64 levels".
 // Derived from a real model in which
 // TripartyRepoCollateralTransaction.intercoContract returns TripartyRepoCollateralTransaction.
@@ -3915,6 +3915,33 @@ function <<test.Test>>
                  $tree,
                  meta::pure::graphFetch::tests::sourceTreeCalc::mutualCycle::MutualCycleMapping,
                  meta::pure::extension::defaultExtensions());
+  let expected = #{
+    meta::pure::graphFetch::tests::sourceTreeCalc::mutualCycle::McPayload {
+      event { transaction { txId } }
+    }
+  }#;
+  assertEquals($expected->sortTree()->treeToString(), $actual->sortTree()->treeToString());
+}
+
+// Candidates returning McTx are McProfile.altTx and McEvent.transaction, and 'altTx' sorts
+// first. McProfile is a dead end - its only producer, McTx.profile, is declared on McTx,
+// which is already on the path - so the back-edge search must backtrack and take
+// McEvent.transaction -> McPayload.event instead.
+function <<test.Test>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::mutualCycle::testBackEdgeSearchBacktracksOutOfDeadEnd():Boolean[1]
+{
+  let owner = McPayload;
+  let ownerProperties = $owner->meta::pure::functions::meta::allNestedProperties()
+                              ->filter(p | $p->functionReturnType().rawType->toOne()->instanceOf(Class))
+                              ->groupBy(p | $p.genericType.rawType->toOne());
+  let fromTx = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(
+                 display  = 'McTx',
+                 value    = McTx,
+                 children = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(display = 'txId', value = ^meta::pure::lineage::scanProperties::PropertyPathNode(class = McTx, property = McTx->propertyByName('txId')->toOne()))
+               );
+  let backEdges = $fromTx->buildPropertyPathUptoOwner($owner, $ownerProperties);
+  let actual = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(display = 'root', value = 'root', children = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(display = 'McPayload', value = $owner, children = $backEdges))
+                 ->propertyTreeToGraphFetchTree($owner);
   let expected = #{
     meta::pure::graphFetch::tests::sourceTreeCalc::mutualCycle::McPayload {
       event { transaction { txId } }
@@ -4052,3 +4079,139 @@ Mapping meta::pure::graphFetch::tests::sourceTreeCalc::constantRef::ConstantRefe
     xOut  : $src.x
   }
 )
+
+###Pure
+import meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::*;
+import meta::pure::graphFetch::*;
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item
+{
+  id : String[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item1 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder1
+{
+  item : Item1[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item2 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder2
+{
+  item : Item2[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item3 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder3
+{
+  item : Item3[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item4 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder4
+{
+  item : Item4[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item5 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder5
+{
+  item : Item5[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item6 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder6
+{
+  item : Item6[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item7 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder7
+{
+  item : Item7[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item8 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder8
+{
+  item : Item8[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactHolder1
+{
+  item : Item[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactHolder2
+{
+  item : Item[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::SubTypeOwner
+{
+  holder8 : Holder8[1];
+  holder7 : Holder7[1];
+  holder6 : Holder6[1];
+  holder5 : Holder5[1];
+  holder4 : Holder4[1];
+  holder3 : Holder3[1];
+  holder2 : Holder2[1];
+  holder1 : Holder1[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactOwner
+{
+  exactHolder2 : ExactHolder2[1];
+  exactHolder1 : ExactHolder1[1];
+  holder1 : Holder1[1];
+}
+
+// Every HolderN.item returns a different subtype of Item, so the candidates tie on name and sit under
+// different keys of the property map. The owning class has to decide which one is used.
+function <<test.Test>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::testSameNamedSubTypeCandidatesAreOrderedByOwner():Boolean[1]
+{
+  assertEquals(['Holder1.item', 'SubTypeOwner.holder1'], SubTypeOwner->backEdgesToItem());
+}
+
+function <<test.Test>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::testSameNamedExactCandidatesAreOrderedByOwner():Boolean[1]
+{
+  assertEquals(['ExactHolder1.item', 'ExactOwner.exactHolder1'], ExactOwner->backEdgesToItem());
+}
+
+function <<access.private>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::backEdgesToItem(owner:Class<Any>[1]):String[*]
+{
+  let ownerProperties = $owner->meta::pure::functions::meta::allNestedProperties()
+                              ->filter(p | $p->functionReturnType().rawType->toOne()->instanceOf(Class))
+                              ->groupBy(p | $p.genericType.rawType->toOne());
+  let id = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(display = 'id', value = ^meta::pure::lineage::scanProperties::PropertyPathNode(class = Item, property = Item->propertyByName('id')->toOne()));
+  let path = $id->buildPropertyPathUptoOwner($owner, $ownerProperties);
+  let hop = $path.children->toOne();
+  [$hop, $path].value->cast(@meta::pure::lineage::scanProperties::PropertyPathNode)->map(n | $n.class.name->toOne() + '.' + $n.property.name->toOne());
+}
