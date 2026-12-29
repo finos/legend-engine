@@ -20,7 +20,7 @@ import meta::external::store::relational::sdt::suite::functions::*;
 
 function <<SDT.test>> meta::external::store::relational::sdt::suite::functions::functionsSdtTests(): SqlDialectTest[*]
 {
-  sqlFunctionRegistry()->values()->map(f | functionSdtTests($f));
+  sqlFunctionRegistry()->values()->map(f | functionSdtTests($f->eval()));
 }
 
 function meta::external::store::relational::sdt::suite::functions::functionSdtTests(function:SqlFunction[1]): SqlDialectTest[*]
