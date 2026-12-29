@@ -580,7 +580,9 @@ function meta::pure::mapping::modelToModel::graphFetch::executionPlan::generateI
                nodeIndex         = $orderedPaths->indexOf($currentPath),
                parentIndex       = $orderedPaths->indexOf($parentPath),
                graphFetchTree    = $st,
-               children          = $st->generateInMemoryChildGraphNodes($currentPath, $orderedPaths, $debug)
+               // A node with no property mapping returns no objects (its Java returns Stream.empty()), so nodes below it
+               // never run; routing would still give them class mappings the source tree never visited.
+               children          = if($st->isUnmappedM2MPropertyNode($tree.sets), | [], | $st->generateInMemoryChildGraphNodes($currentPath, $orderedPaths, $debug))
             );
          },
          {|
@@ -588,6 +590,14 @@ function meta::pure::mapping::modelToModel::graphFetch::executionPlan::generateI
          }
       )
    })
+}
+
+function <<access.private>> meta::pure::mapping::modelToModel::graphFetch::executionPlan::isUnmappedM2MPropertyNode(pgft:RoutedPropertyGraphFetchTree[1], parentSets: SetImplementation[*]): Boolean[1]
+{
+  $pgft.property->instanceOf(Property)
+    && $pgft.propertyMapping->isEmpty()
+    && $parentSets->isNotEmpty()
+    && $parentSets->forAll(s | $s->instanceOf(PureInstanceSetImplementation));
 }
 
 function meta::pure::mapping::modelToModel::graphFetch::executionPlan::generatePropertyNodeForComplexProperty(pgft:RoutedPropertyGraphFetchTree[1], sets: SetImplementation[*]): Boolean[1]

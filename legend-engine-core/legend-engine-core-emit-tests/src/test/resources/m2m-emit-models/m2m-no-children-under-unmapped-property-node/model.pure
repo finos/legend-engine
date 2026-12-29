@@ -1,0 +1,177 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+###Pure
+Class demo::m2m::unmappedPropertyNode::SrcFixing
+{
+  fixingDate: String[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::SrcSettle
+{
+  currency: String[0..1];
+  fixing: demo::m2m::unmappedPropertyNode::SrcFixing[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Src
+{
+  kind: String[0..1];
+  settle: demo::m2m::unmappedPropertyNode::SrcSettle[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Fixing
+{
+  fixingDate: String[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Settle
+{
+  currency: String[0..1];
+  fixing: demo::m2m::unmappedPropertyNode::Fixing[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Terms
+{
+  b: String[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Sub extends demo::m2m::unmappedPropertyNode::Terms
+{
+  settle: demo::m2m::unmappedPropertyNode::Settle[0..1];
+}
+
+Class demo::m2m::unmappedPropertyNode::Out
+{
+  terms: demo::m2m::unmappedPropertyNode::Terms[0..1];
+}
+
+###Mapping
+Mapping demo::m2m::unmappedPropertyNode::SubFromA
+(
+  demo::m2m::unmappedPropertyNode::Sub[subA]: Pure
+  {
+    ~src demo::m2m::unmappedPropertyNode::Src
+    b: 'fromA',
+    settle[settleA]: $src.settle
+  }
+  demo::m2m::unmappedPropertyNode::Settle[settleA]: Pure
+  {
+    ~src demo::m2m::unmappedPropertyNode::SrcSettle
+    currency: $src.currency,
+    fixing[fixingA]: $src.fixing
+  }
+  demo::m2m::unmappedPropertyNode::Fixing[fixingA]: Pure
+  {
+    ~src demo::m2m::unmappedPropertyNode::SrcFixing
+    fixingDate: $src.fixingDate
+  }
+)
+
+Mapping demo::m2m::unmappedPropertyNode::SubFromB
+(
+  demo::m2m::unmappedPropertyNode::Sub[subB]: Pure
+  {
+    ~src demo::m2m::unmappedPropertyNode::Src
+    b: 'fromB'
+  }
+)
+
+Mapping demo::m2m::unmappedPropertyNode::SubTypeKeepsB
+(
+  include demo::m2m::unmappedPropertyNode::SubFromA
+  include demo::m2m::unmappedPropertyNode::SubFromB
+
+  demo::m2m::unmappedPropertyNode::Out: Pure
+  {
+    ~src demo::m2m::unmappedPropertyNode::Src
+    terms[subA]: if($src.kind == 'A', | $src, | []),
+    terms[subB]: if($src.kind == 'B', | $src, | [])
+  }
+)
+
+###Runtime
+Runtime demo::m2m::unmappedPropertyNode::SubTypeKeepsBRuntime
+{
+  mappings:
+  [
+    demo::m2m::unmappedPropertyNode::SubTypeKeepsB
+  ];
+  connections:
+  [
+    ModelStore:
+    [
+      json:
+      #{
+        JsonModelConnection
+        {
+          class: demo::m2m::unmappedPropertyNode::Src;
+          url: 'executor:default';
+        }
+      }#
+    ]
+  ];
+}
+
+###Service
+Service demo::m2m::unmappedPropertyNode::SubTypeKeepsBService
+{
+  pattern: '/m2m-no-children-under-unmapped-property-node';
+  documentation: 'The subType node keeps subB, which does not map settle, and the tree fetches objects below settle';
+  autoActivateUpdates: true;
+  execution: Single
+  {
+    query: |demo::m2m::unmappedPropertyNode::Out.all()->graphFetch(#{demo::m2m::unmappedPropertyNode::Out{terms->subType(@demo::m2m::unmappedPropertyNode::Sub){b,settle{currency,fixing{fixingDate}}}}}#)->serialize(#{demo::m2m::unmappedPropertyNode::Out{terms->subType(@demo::m2m::unmappedPropertyNode::Sub){b,settle{currency,fixing{fixingDate}}}}}#);
+    mapping: demo::m2m::unmappedPropertyNode::SubTypeKeepsB;
+    runtime: demo::m2m::unmappedPropertyNode::SubTypeKeepsBRuntime;
+  }
+  testSuites:
+  [
+    suite:
+    {
+      data:
+      [
+        connections:
+        [
+          json:
+            ExternalFormat
+            #{
+              contentType: 'application/json';
+              data: '{"kind":"B"}';
+            }#
+        ]
+      ]
+      tests:
+      [
+        test:
+        {
+          serializationFormat: PURE;
+          asserts:
+          [
+            expected:
+              EqualToJson
+              #{
+                expected:
+                  ExternalFormat
+                  #{
+                    contentType: 'application/json';
+                    data: '{"terms":{"b":"fromB","settle":null}}';
+                  }#;
+              }#
+          ]
+        }
+      ]
+    }
+  ]
+}
