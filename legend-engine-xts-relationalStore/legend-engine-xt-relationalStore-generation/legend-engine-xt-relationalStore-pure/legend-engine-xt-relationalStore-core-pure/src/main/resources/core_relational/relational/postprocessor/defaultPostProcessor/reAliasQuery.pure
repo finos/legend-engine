@@ -75,6 +75,8 @@ function <<access.private>> meta::relational::postProcessor::reAlias::traverse(q
 function <<access.private>> meta::relational::postProcessor::reAlias::traverse(q:RelationalOperationElement[*]): Pair<String,String>[*]
 {
    $q->map(r| $r->match([
+                     c:TableAliasColumn[1]   | [],
+                     l:Literal[1]            | [],
                      v:VarSetPlaceHolder[1]  | pair($v.varName,$v.varName),
                      v:ViewSelectSQLQuery[1] | $v.selectSQLQuery->traverse(),
                      c:CommonTableExpression[1] | $c.sqlQuery->traverse(),
@@ -167,6 +169,11 @@ function <<access.private>> meta::relational::postProcessor::reAlias::transformA
 function <<access.private>> meta::relational::postProcessor::reAlias::transformAliasName(r:RelationalOperationElement[1], m:Map<String,String>[1]):RelationalOperationElement[1]
 {
    $r->match([
+               tac: TableAliasColumn[1]| let new = $m->get($tac.alias.name); 
+                                          assertNotEmpty($new, |$tac.alias.name + ' not found in ' + $m->keys()->joinStrings(', '));
+                                          let alias = $tac.alias; 
+                                          ^$tac(alias = ^$alias(name=$new->toOne()));,
+               l:Literal[1] | $l,
                s:SelectSQLQuery[1] |let transformedData = if($s.data->isEmpty(), | [], |$s.data->toOne()->transformAliasName($m, []));
                                     let transformedCols = $s.columns->map(c | $c->transformAliasName($m));
                                     let transformedExtraFilteringOp = $s.extraFilteringOperation->map(ef | $ef->transformAliasName($m));
@@ -217,10 +224,6 @@ function <<access.private>> meta::relational::postProcessor::reAlias::transformA
 
                 t:CommonTableExpressionReference[1] | $t,
       
-                tac: TableAliasColumn[1]| let new = $m->get($tac.alias.name); 
-                                          assertNotEmpty($new, |$tac.alias.name + ' not found in ' + $m->keys()->joinStrings(', '));
-                                          let alias = $tac.alias; 
-                                          ^$tac(alias = ^$alias(name=$new->toOne()));,
                 tacn: TableAliasColumnName[1]|  let new = $m->get($tacn.alias.name); 
                                                 assertNotEmpty($new); 
                                                 let alias = $tacn.alias; 

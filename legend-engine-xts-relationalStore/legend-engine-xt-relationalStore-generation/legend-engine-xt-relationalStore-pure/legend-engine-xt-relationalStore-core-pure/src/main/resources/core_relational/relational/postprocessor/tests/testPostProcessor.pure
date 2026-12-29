@@ -198,3 +198,38 @@ function <<test.Test>> meta::relational::tests::postProcessor::testPostProcessTr
    let result = meta::relational::functions::sqlstring::toSQL(|Trade.all()->project([x|$x.id, x|$x.initiator.name], ['TradeID', 'Initiator']), simpleRelationalMapping, $runtimeWithPostProcessor, meta::relational::extension::relationalExtensions()).sqlQueries->at(0)->cast(@SelectSQLQuery)->meta::relational::functions::sqlQueryToString::sqlQueryToString(DatabaseType.H2, '', [], meta::relational::extension::relationalExtensions());
    assertSameSQL('select 2 as "TradeID", concat("persontable_0".FIRSTNAME, \' \', "persontable_0".LASTNAME) as "Initiator" from tradeTable as "root" left outer join tradeEventTable as "tradeeventtable_0" on (2 = 2 and "tradeeventtable_0".eventDate = "root".tradeDate) left outer join personTable as "persontable_0" on (2 = 2)', $result);
 }
+
+function <<test.Test>> meta::relational::tests::postProcessor::testElementsRewrittenByLeadingPostProcessors():Boolean[1]
+{
+   let schema       = ^meta::relational::metamodel::Schema(name = 'default', database = db);
+   let variant      = ^Column(name = 'payload', type = ^meta::relational::metamodel::datatype::SemiStructured());
+   let table        = ^Table(name = 'variant_temp_a', schema = $schema, temporaryTable = false, columns = $variant);
+   let variantTable = ^$table(temporaryTable = true);
+   let literals     = [^Literal(value = 'b'), ^Literal(value = 'c')];
+   let in           = ^DynaFunction(name = 'in', parameters = [^Literal(value = 'a'), ^LiteralList(values = $literals)]);
+   let select       = {t:Table[1], filter:RelationalOperationElement[1] | ^SelectSQLQuery(data = ^RootJoinTreeNode(alias = ^TableAlias(name = 'root', relationalElement = $t)), filteringOperation = $filter)};
+   let plain        = $select->eval($table, $in);
+   let withCte      = ^$plain(commonTableExpressions = ^CommonTableExpression(name = 'cte', sqlQuery = $plain));
+   let isRewritten  = {q:SelectSQLQuery[1], limit:Integer[0..1] | $q->transformReaches(elementRewrittenByLeadingPostProcessors($limit))};
+
+   assertFalse($isRewritten->eval($plain, 2));
+   assertFalse($isRewritten->eval($plain, []));
+   assert($isRewritten->eval($plain, 1));
+   assert($isRewritten->eval($select->eval($variantTable, $in), 2));
+   assert($isRewritten->eval($select->eval($table, ^DynaFunction(name = 'objectReferenceIn', parameters = $literals)), 2));
+   assert($isRewritten->eval($withCte, 2));
+}
+
+function <<test.Test>> meta::relational::tests::postProcessor::testTransformReachesElementsInJoinedSubQueries():Boolean[1]
+{
+   let inFilter  = ^DynaFunction(name = 'in', parameters = [^Literal(value = 'a'), ^LiteralList(values = ^Literal(value = 'b'))]);
+   let table     = ^Table(name = 'inner', schema = ^meta::relational::metamodel::Schema(name = 'default', database = db), temporaryTable = false);
+   let subQuery  = ^SelectSQLQuery(data = ^RootJoinTreeNode(alias = ^TableAlias(name = 'inner_0', relationalElement = $table)), filteringOperation = $inFilter);
+   let union     = ^UnionAll(queries = [$subQuery, $subQuery]);
+   let query     = ^SelectSQLQuery(data = ^RootJoinTreeNode(alias = ^TableAlias(name = 'union_0', relationalElement = $union)));
+   let isNamed   = {r:RelationalOperationElement[1], name:String[1] | $r->instanceOf(DynaFunction) && $r->cast(@DynaFunction).name == $name};
+
+   assert($query->transformReaches(r | $isNamed->eval($r, 'in')));
+   assert($query->transformReaches(r | $r == $table));
+   assertFalse($query->transformReaches(r | $isNamed->eval($r, 'objectReferenceIn')));
+}

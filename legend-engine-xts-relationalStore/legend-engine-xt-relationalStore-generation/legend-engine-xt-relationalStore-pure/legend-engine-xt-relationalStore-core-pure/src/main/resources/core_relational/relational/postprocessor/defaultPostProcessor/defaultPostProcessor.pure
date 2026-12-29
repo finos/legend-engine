@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import meta::relational::mapping::*;
+import meta::relational::postProcessor::*;
 import meta::relational::metamodel::join::*;
 import meta::external::store::relational::runtime::*;
 import meta::relational::runtime::*;
@@ -26,12 +27,37 @@ import meta::relational::metamodel::*;
 
 function meta::relational::mapping::defaultPlanPostProcessors(query: SQLQuery[1], runtime:Runtime[1], ext:RoutedValueSpecification[0..1], m:Mapping[0..1],store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]): PostProcessorResult[1]
 {
-   let postProcessors = postProcessorList();
+   let postProcessors = if($store->isNotEmpty() && !$query->transformReaches(elementRewrittenByLeadingPostProcessors($runtime->collectionThresholdLimit($store->toOne(), $extensions))),
+                            | postProcessorsAfterLeadingRewrites(),
+                            | postProcessorList());
    let result = $postProcessors->fold({pp,queryHolder| let result = $pp->eval($queryHolder.query,$runtime->toOne(),$store,$exeCtx,$extensions);
                                                                          ^$queryHolder(query = $result.query,resultPostProcessor =$result.resultPostProcessor , executionNodes += $result.executionNodes, finallyExecutionNodes += $result.finallyExecutionNodes, postExecutionNodes +=$result.postExecutionNodes, templateFunctions +=$result.templateFunctions);},
                                                        ^PostProcessorResult(query =$query,resultPostProcessor = { result:Result<Any|*>[1] | $result},executionNodes = [])
                                     );
 
+}
+
+// The first four rewrites of a plan's query, up to collectCommonTableExpressionReferences, run back to back and each scans the whole
+// query for the few elements it rewrites. One scan for all of them lets a query that has none skip the four.
+function meta::relational::mapping::elementRewrittenByLeadingPostProcessors(collectionThresholdLimit:Integer[0..1]):meta::pure::metamodel::function::Function<{RelationalOperationElement[1]->Boolean[1]}>[1]
+{
+   {r:RelationalOperationElement[1] | $r->match([
+      c:TableAliasColumn[1]           | false,
+      l:Literal[1]                    | false,
+      d:DynaFunction[1]               | $d->isObjectReferenceInOperation() || ($collectionThresholdLimit->isNotEmpty() && $d->isInOperationToProcess($collectionThresholdLimit->toOne())),
+      s:SelectSQLQuery[1]             | $s->meta::relational::postProcessor::cte::hasCommonTableExpressions(),
+      t:Table[1]                      | $t->meta::relational::mutation::executionPlan::isVariantTempTable(),
+      e:RelationalOperationElement[1] | false
+   ])};
+}
+
+function <<access.private>> meta::relational::mapping::postProcessorsAfterLeadingRewrites():meta::pure::metamodel::function::Function<{SQLQuery[1], Runtime[1], Database[0..1], meta::pure::runtime::ExecutionContext[1], Extension[*]->PostProcessorResult[1]}>[*]
+{
+   [
+      meta::relational::mapping::defaultProcessorsAfterLeadingRewrites_SQLQuery_1__Runtime_1__Database_$0_1$__ExecutionContext_1__Extension_MANY__PostProcessorResult_1_,
+      meta::relational::mapping::connectionAwareProcessors_SQLQuery_1__Runtime_1__Database_$0_1$__ExecutionContext_1__Extension_MANY__PostProcessorResult_1_,
+      meta::relational::mapping::dbSpecificProcessor_SQLQuery_1__Runtime_1__Database_$0_1$__ExecutionContext_1__Extension_MANY__PostProcessorResult_1_
+   ]
 }
 
 function meta::relational::mapping::postProcessorList():meta::pure::metamodel::function::Function<{SQLQuery[1], Runtime[1], Database[0..1], meta::pure::runtime::ExecutionContext[1], Extension[*]->PostProcessorResult[1]}>[*]
@@ -48,10 +74,20 @@ function meta::relational::mapping::postProcessorList():meta::pure::metamodel::f
 
 function meta::relational::mapping::defaultProcessors(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]): PostProcessorResult[1]
 {
+   $query->defaultProcessors(sqlQueryDefaultPostProcessors(), $runtime, $store, $exeCtx, $extensions);
+}
+
+function meta::relational::mapping::defaultProcessorsAfterLeadingRewrites(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]): PostProcessorResult[1]
+{
+   $query->defaultProcessors(sqlQueryDefaultPostProcessorsAfterLeadingRewrites(), $runtime, $store, $exeCtx, $extensions);
+}
+
+function <<access.private>> meta::relational::mapping::defaultProcessors(query:SQLQuery[1], sqlQueryProcessors:meta::pure::metamodel::function::Function<{SelectSQLQuery[1], meta::external::store::relational::runtime::DatabaseConnection[0..1], meta::pure::runtime::ExecutionContext[1], Extension[*]->Result<SelectSQLQuery|1>[1]}>[*], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]): PostProcessorResult[1]
+{
    let connection = if($store->isNotEmpty(),|let connection =$runtime->connectionByElement($store->toOne()),|$runtime.connectionStores.connection->at(0));
    let connectionProcessors =  if($connection->instanceOf(DatabaseConnection), | $connection->cast(@DatabaseConnection).sqlQueryPostProcessors, | []);
 
-   let defaultPostProcessorOutput = sqlQueryDefaultPostProcessors()->fold({pp,q|$pp->eval($q, $connection->match([dbc:DatabaseConnection[1] | $dbc, a:Any[*] | []]), $exeCtx, $extensions).values->toOne()}, $query->cast(@SelectSQLQuery));
+   let defaultPostProcessorOutput = $sqlQueryProcessors->fold({pp,q|$pp->eval($q, $connection->match([dbc:DatabaseConnection[1] | $dbc, a:Any[*] | []]), $exeCtx, $extensions).values->toOne()}, $query->cast(@SelectSQLQuery));
    let connectionPostProcessorOutput = $connectionProcessors->fold({pp,q|$pp->eval($q).values->toOne()}, $defaultPostProcessorOutput->cast(@SelectSQLQuery));
    ^PostProcessorResult(query = $connectionPostProcessorOutput,resultPostProcessor = {result:Result<Any|*>[1] | $result});
 }
@@ -59,7 +95,13 @@ function meta::relational::mapping::defaultProcessors(query:SQLQuery[1], runtime
 function meta::relational::mapping::sqlQueryDefaultPostProcessors():meta::pure::metamodel::function::Function<{SelectSQLQuery[1], meta::external::store::relational::runtime::DatabaseConnection[0..1], meta::pure::runtime::ExecutionContext[1], Extension[*]->Result<SelectSQLQuery|1>[1]}>[*]
 {
    [
-      meta::relational::postProcessor::cte::collectCommonTableExpressionReferences_SelectSQLQuery_1__DatabaseConnection_$0_1$__ExecutionContext_1__Extension_MANY__Result_1_,
+      meta::relational::postProcessor::cte::collectCommonTableExpressionReferences_SelectSQLQuery_1__DatabaseConnection_$0_1$__ExecutionContext_1__Extension_MANY__Result_1_
+   ]->concatenate(sqlQueryDefaultPostProcessorsAfterLeadingRewrites())
+}
+
+function <<access.private>> meta::relational::mapping::sqlQueryDefaultPostProcessorsAfterLeadingRewrites():meta::pure::metamodel::function::Function<{SelectSQLQuery[1], meta::external::store::relational::runtime::DatabaseConnection[0..1], meta::pure::runtime::ExecutionContext[1], Extension[*]->Result<SelectSQLQuery|1>[1]}>[*]
+{
+   [
       meta::relational::postProcessor::legacy::pushFiltersDownToJoinsIfLegacy_SelectSQLQuery_1__DatabaseConnection_$0_1$__ExecutionContext_1__Extension_MANY__Result_1_,
       meta::relational::postProcessor::removeUnionOrJoins::removeUnionOrJoins_SelectSQLQuery_1__DatabaseConnection_$0_1$__ExecutionContext_1__Extension_MANY__Result_1_,
       meta::relational::postProcessor::reAlias::replaceAliasName_SelectSQLQuery_1__DatabaseConnection_$0_1$__ExecutionContext_1__Extension_MANY__Result_1_,

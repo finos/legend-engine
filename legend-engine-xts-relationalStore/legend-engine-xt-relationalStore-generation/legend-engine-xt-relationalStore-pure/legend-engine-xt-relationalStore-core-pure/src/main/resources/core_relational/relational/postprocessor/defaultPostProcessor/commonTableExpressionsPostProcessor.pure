@@ -13,13 +13,26 @@
 // limitations under the License.
 
 import meta::relational::postProcessor::*;
+import meta::relational::postProcessor::cte::*;
 import meta::relational::metamodel::*;
 import meta::pure::mapping::*;
 import meta::pure::extension::*;
 import meta::relational::metamodel::relation::*;
 
 
+function meta::relational::postProcessor::cte::hasCommonTableExpressions(r:RelationalOperationElement[1]):Boolean[1]
+{
+   $r->instanceOf(SelectSQLQuery) && $r->cast(@SelectSQLQuery).commonTableExpressions->isNotEmpty();
+}
+
 function meta::relational::postProcessor::cte::collectCommonTableExpressionReferences(selectSQLQuery:SelectSQLQuery[1], dbConnection: meta::external::store::relational::runtime::DatabaseConnection[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):Result<SelectSQLQuery|1>[1]
+{
+   if($selectSQLQuery->transformReaches(r | $r->hasCommonTableExpressions()),
+      | $selectSQLQuery->hoistCommonTableExpressions(),
+      | ^Result<SelectSQLQuery|1>(values = $selectSQLQuery));
+}
+
+function <<access.private>> meta::relational::postProcessor::cte::hoistCommonTableExpressions(selectSQLQuery:SelectSQLQuery[1]):Result<SelectSQLQuery|1>[1]
 {
    let transformations =  {r: RelationalOperationElement[1]|
                                                    $r->match([

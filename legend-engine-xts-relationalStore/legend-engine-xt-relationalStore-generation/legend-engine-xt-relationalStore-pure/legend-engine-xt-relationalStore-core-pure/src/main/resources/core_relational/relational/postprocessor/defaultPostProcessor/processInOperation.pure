@@ -38,6 +38,18 @@ function meta::relational::postProcessor::getCollectionThresholdLimitForDatabase
    if($isTestRun, | $thresholdForTests, | $dbType->createDbConfig([]).dbExtension.collectionThresholdLimit);
 }
 
+function meta::relational::postProcessor::collectionThresholdLimit(runtime:Runtime[1], store:Database[1], extensions:Extension[*]):Integer[0..1]
+{
+   let connection = $runtime->connectionByElement($store)->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection);
+   $connection.type->getCollectionThresholdLimitForDatabaseType($connection->isTestRun());
+}
+
+function <<access.private>> meta::relational::postProcessor::isTestRun(connection:meta::external::store::relational::runtime::DatabaseConnection[1]):Boolean[1]
+{
+   $connection->instanceOf(meta::external::store::relational::runtime::TestDatabaseConnection)
+   || ($connection->instanceOf(RelationalDatabaseConnection) && $connection->cast(@RelationalDatabaseConnection).datasourceSpecification->instanceOf(LocalH2DatasourceSpecification));
+}
+
 function meta::relational::postProcessor::getDbSpecificTempTableCreationLogicSupplierForDatabaseType(dbType:DatabaseType[1], isTestRun:Boolean[1]):Function<{String[1]->String[1]}>[0..1]
 {
    if($isTestRun,
@@ -58,12 +70,11 @@ function <<access.private>> meta::relational::postProcessor::processedTempTableN
 function meta::relational::postProcessor::processInOperation(query:SQLQuery[1], runtime:Runtime[1], store:Database[0..1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
 {
    let connection = $runtime->connectionByElement($store->toOne())->meta::relational::mapping::updateConnection($extensions)->cast(@meta::external::store::relational::runtime::DatabaseConnection);
-   let isTestRun  = $connection->instanceOf(meta::external::store::relational::runtime::TestDatabaseConnection)
-                    || ($connection->instanceOf(RelationalDatabaseConnection) && $connection->cast(@RelationalDatabaseConnection).datasourceSpecification->instanceOf(LocalH2DatasourceSpecification));
+   let isTestRun  = $connection->isTestRun();
    let dbThreshold = $connection.type->getCollectionThresholdLimitForDatabaseType($isTestRun);
    let dbSpecificTempTableCreationLogicSupplier = $connection.type->getDbSpecificTempTableCreationLogicSupplierForDatabaseType($isTestRun);
 
-   if($dbThreshold->isEmpty(),
+   if($dbThreshold->isEmpty() || !$query->transformReaches(r | $r->isInOperationToProcess($dbThreshold->toOne())),
       |^meta::relational::mapping::PostProcessorResult(query = $query),
       |
       let transformNotRequiringConditionNode  =  {r: RelationalOperationElement[1], uniqueId: Integer[1] |
@@ -102,6 +113,17 @@ function meta::relational::postProcessor::processInOperation(query:SQLQuery[1], 
 
       $changedFunctionsNotRequiringConditionNode->concatenate($changedFunctionsRequiringConditionNode)->sortBy(p | $p.first->buildUniqueName(true, $extensions))->generatePostProcessorResult($transformedQueryRequiringConditionNode.first->cast(@SQLQuery), $connection, $dbThreshold->toOne(), $dbSpecificTempTableCreationLogicSupplier, $runtime, $store->toOne(), $exeCtx, $extensions);
    );
+}
+
+function meta::relational::postProcessor::isInOperationToProcess(r:RelationalOperationElement[1], dbThreshold:Integer[1]):Boolean[1]
+{
+   $r->match([
+      d:DynaFunction[1]               | $d.name == 'in' && $d.parameters->at(1)->match([
+                                                              l:LiteralList[1] | $l.values->size() > $dbThreshold || $l.values->exists(v | $v.value->instanceOf(VarPlaceHolder)),
+                                                              p:RelationalOperationElement[1] | false
+                                                           ]);,
+      e:RelationalOperationElement[1] | false
+   ]);
 }
 
 function meta::relational::postProcessor::generatePostProcessorResult(changedFunctions:Pair<RelationalOperationElement, RelationalOperationElement>[*], query:SQLQuery[1], connection:meta::external::store::relational::runtime::DatabaseConnection[1], dbThreshold:Integer[1], dbSpecificTempTableCreationLogicSupplier:Function<{String[1]->String[1]}>[0..1], runtime:Runtime[1], store:Database[1], exeCtx:meta::pure::runtime::ExecutionContext[1], extensions:Extension[*]):PostProcessorResult[1]
