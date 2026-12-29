@@ -1011,6 +1011,129 @@ public class TestDataSpaceGrammarRoundtrip extends TestGrammarRoundtrip.TestGram
     }
 
     @Test
+    public void testDataSpaceWithOwner()
+    {
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace owner(prod=12345)\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "}\n");
+
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace owner(dev=67890)\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testDataSpaceWithMcpServer()
+    {
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "  mcpServer: {\n" +
+                "    id: my_mcp_server;\n" +
+                "    sampleQuestions:\n" +
+                "    [\n" +
+                "      'What is the total revenue?',\n" +
+                "      'Who are the top customers?'\n" +
+                "    ];\n" +
+                "  };\n" +
+                "}\n");
+
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "  mcpServer: {\n" +
+                "    sampleQuestions: [];\n" +
+                "  };\n" +
+                "}\n");
+    }
+
+    @Test
+    public void testDataSpaceWithMcpServerUseLatestActivatedGeneration()
+    {
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "  mcpServer: {\n" +
+                "    id: my_mcp_server;\n" +
+                "    sampleQuestions:\n" +
+                "    [\n" +
+                "      'What is the total revenue?'\n" +
+                "    ];\n" +
+                "    useLatestActivatedGeneration: true;\n" +
+                "  };\n" +
+                "}\n");
+
+        test("###DataSpace\n" +
+                "DataSpace model::dataSpace\n" +
+                "{\n" +
+                "  executionContexts:\n" +
+                "  [\n" +
+                "    {\n" +
+                "      name: 'Context 1';\n" +
+                "      mapping: model::String;\n" +
+                "      defaultRuntime: model::Runtime;\n" +
+                "    }\n" +
+                "  ];\n" +
+                "  defaultExecutionContext: 'Context 1';\n" +
+                "  mcpServer: {\n" +
+                "    id: my_mcp_server;\n" +
+                "    sampleQuestions:\n" +
+                "    [\n" +
+                "      'What is the total revenue?'\n" +
+                "    ];\n" +
+                "    useLatestActivatedGeneration: false;\n" +
+                "  };\n" +
+                "}\n");
+    }
+
+    @Test
     public void testDataSpaceWithFullSupportInfo()
     {
         test("###DataSpace\n" +

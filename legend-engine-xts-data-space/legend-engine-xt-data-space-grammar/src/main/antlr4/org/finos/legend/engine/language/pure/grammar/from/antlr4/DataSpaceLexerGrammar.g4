@@ -57,6 +57,10 @@ DATA_SPACE_OPERATIONAL_METADATA:            'operationalMetadata';
 DATA_SPACE_OM_COVERAGE_REGIONS:             'coverageRegions';
 DATA_SPACE_OM_UPDATE_FREQUENCY:             'updateFrequency';
 
+DATA_SPACE_MCP_SERVER:                      'mcpServer';
+DATA_SPACE_SAMPLE_QUESTIONS:                'sampleQuestions';
+DATA_SPACE_MCP_USE_LATEST_ACTIVATED_GENERATION: 'useLatestActivatedGeneration';
+
 
 // ------------------------------------ DEPRECATED --------------------------------------
 
