@@ -592,6 +592,7 @@ function <<meta::pure::profiles::test.Test>> meta::pure::graphFetch::tests::prop
 
 
 ###Pure
+import meta::pure::graphFetch::tests::propertyTreeConversion::order::*;
 import meta::pure::graphFetch::tests::utils::*;
 import meta::pure::graphFetch::*;
 import meta::pure::lineage::scanProperties::*;
@@ -640,6 +641,76 @@ function <<meta::pure::profiles::test.Test>> meta::pure::graphFetch::tests::prop
       ')';
   assertEquals($expectedWithSubClassOwner, $actualWithSubClassOwner->sortTree()->meta::pure::graphFetch::treeToString());
 
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Holder
+{
+  item: Item[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item
+{
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item1 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item2 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item3 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item4 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item5 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item6 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item7 extends Item
+{
+  v: String[1];
+}
+
+Class meta::pure::graphFetch::tests::propertyTreeConversion::order::Item8 extends Item
+{
+  v: String[1];
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::graphFetch::tests::propertyTreeConversion::order::testRootClassesKeepFirstSeenOrder():Boolean[1]
+{
+  let classes = [Item5, Item2, Item8, Item1, Item7, Item4, Item6, Item3];
+  let tree    = $classes->map(c | list(pNode($c, 'v')))->buildPropertyTree();
+  assertEquals($classes.name, $tree.children.display);
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::graphFetch::tests::propertyTreeConversion::order::testSameNamedPropertiesKeepFirstSeenOrder():Boolean[1]
+{
+  let classes = [Item5, Item2, Item8, Item1, Item7, Item4, Item6, Item3];
+  let tree    = $classes->map(c | list([pNode(Holder, 'item'), pNode($c, 'v')]))->buildPropertyTree();
+  assertEquals($classes.name, $tree.children.children.children.value->cast(@PropertyPathNode).class.name);
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::graphFetch::tests::propertyTreeConversion::order::testSubTypedSubTreesKeepFirstSeenOrder():Boolean[1]
+{
+  let classes = [Item5, Item2, Item8, Item1, Item7, Item4, Item6, Item3];
+  let tree    = pTree('root', pTree(Holder, pTree(pNode(Holder, 'item'), $classes->map(c | pTreeN($c, 'v')))));
+  assertEquals($classes.name, $tree->propertyTreeToGraphFetchTree(Holder).subTrees->cast(@PropertyGraphFetchTree).subType.name);
 }
 
 function meta::pure::graphFetch::tests::utils::pTreeN(clazz:Class<Any>[1], propertyName:String[1]):PropertyPathTree[1]

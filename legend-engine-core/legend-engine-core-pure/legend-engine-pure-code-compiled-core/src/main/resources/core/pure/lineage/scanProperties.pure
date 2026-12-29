@@ -961,9 +961,11 @@ function meta::pure::lineage::scanProperties::printPropertyNodeLists(properyList
 
 function <<access.private>> meta::pure::lineage::scanProperties::propertyTree::recurseBuildTree(list:List<PropertyPathNode>[*]):PropertyPathTree[*]
 {
-   let m = $list->filter(l|!$l.values->isEmpty())->groupBy(l|$l.values->at(0));
+   let nonEmpty = $list->filter(l|!$l.values->isEmpty());
+   let m        = $nonEmpty->groupBy(l|$l.values->at(0));
 
-   $m->keys()->sortBy(v | $v.property.name->toOne())->map(
+   // Not $m->keys(): that is in identity hash order, which changes from run to run
+   $nonEmpty->map(l|$l.values->at(0))->removeDuplicates()->sortBy(v | $v.property.name->toOne())->map(
                   k|^PropertyPathTree(display = $k.property->match([p:Property<Nil,Any|*>[1]|'',q:QualifiedProperty<Any>[1]|'(Q)'])+$k.property.name->toOne(),
                                       value = $k,
                                       children = $m->get($k).values->map(l|^$l(values=$l.values->slice(1, $l.values->size())))->recurseBuildTree(),
@@ -992,9 +994,10 @@ function meta::pure::lineage::scanProperties::propertyTree::buildPropertyTree(pr
 
    let grpByClass = $filteredPropertyLists->groupBy(v|$v.values->at(0).class);
 
+   // Not $grpByClass->keys(): that is in identity hash order, which changes from run to run
    let propertyTree = ^PropertyPathTree(display='root',
                                         value='root',
-                                        children = $grpByClass->keys()->map(c|^PropertyPathTree(display=$c.name->toOne(), value=$c, children=$grpByClass->get($c).values->recurseBuildTree()))//filteredPropertyLists->recurse()
+                                        children = $filteredPropertyLists->map(v|$v.values->at(0).class)->removeDuplicates()->map(c|^PropertyPathTree(display=$c.name->toOne(), value=$c, children=$grpByClass->get($c).values->recurseBuildTree()))//filteredPropertyLists->recurse()
                                        );
 }
 
