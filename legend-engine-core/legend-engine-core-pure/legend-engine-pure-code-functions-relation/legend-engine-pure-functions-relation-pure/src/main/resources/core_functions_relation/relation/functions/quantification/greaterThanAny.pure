@@ -85,11 +85,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -111,10 +114,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_EmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -134,10 +140,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 // A column of nothing but nulls is the empty relation as far as the comparison is concerned.
@@ -160,10 +168,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_NullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -184,10 +194,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_NullValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -207,10 +220,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_NullValueAndNullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -231,10 +247,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 // The predicate column is deliberately left out of the projection: that is the shape a NOT IN (subquery)
@@ -258,10 +277,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productName\n'+
-                 '   gadget\n'+
-                 '#', $res->sort(~productName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productName
+            gadget
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_String<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -282,10 +304,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   codeId,code\n'+
-                 '   2,delta\n'+
-                 '#', $res->sort(~codeId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            codeId,code
+            2,delta
+        #,
+        $res
+    );
 }
 
 // select outer_customer.id, outer_customer.name from customers as outer_customer
@@ -312,10 +337,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,name\n'+
-                 '   1,Alice\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,name
+            1,Alice
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_InExtend<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -337,11 +365,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productName,beatsSome\n'+
-                 '   gadget,false\n'+
-                 '   widget,true\n'+
-                 '#', $res->sort(~productName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productName,beatsSome
+            gadget,false
+            widget,true
+        #,
+        $res
+    );
 }
 
 // The searched column is a grouping key, so the null has to be excluded through HAVING rather than WHERE.
@@ -368,10 +399,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::testGreaterThanAny_DerivedRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -393,8 +427,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAny::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            3,400
+        #,
+        $res
+    );
 }

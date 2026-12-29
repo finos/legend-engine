@@ -150,11 +150,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,A,B,C\n'+
-                  '   2,X,Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'A,B,C'
+            2,'X,Y'
+        #,
+        $res
+    );
 }
 
 // Filtering on the aggregated column forces the groupBy into a sub-select, where column references get
@@ -175,10 +178,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,A,B,C\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'A,B,C'
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_Descending<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -196,11 +202,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,C,B,A\n'+
-                  '   2,Y,X\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'C,B,A'
+            2,'Y,X'
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_MultipleSortColumns<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -217,10 +226,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,B,A,D,C\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'B,A,D,C'
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_SortColumnNotAggregated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -236,10 +248,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,C|B|A\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,C|B|A
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_Unordered<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -258,11 +273,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
     let res = $f->eval($expr);
     let resSorted = $res->extend(~namesSorted : c | $c.names->toOne()->chunk(1)->sort()->meta::pure::functions::string::joinStrings(''));
 
-    assertEquals( '#TDS\n'+
-                  '   grp,namesSorted\n'+
-                  '   1,ABC\n'+
-                  '   2,XY\n'+
-                  '#', $resSorted->sort(~grp->ascending())->select(~[grp, namesSorted])->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,namesSorted
+            1,ABC
+            2,XY
+        #,
+        $resSorted->select(~[grp, namesSorted])
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_Aggregate_Ascending<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -278,10 +296,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   names\n'+
-                  '   A,B,C\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            names
+            'A,B,C'
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_Aggregate_EmptyLast<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -298,10 +319,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   names\n'+
-                 '   A,B,C,N\n'+
-                 '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            names
+            'A,B,C,N'
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_EmptyFirst<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -318,11 +342,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   grp,names\n'+
-                 '   1,N,A,B\n'+
-                 '   2,C\n'+
-                 '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'N,A,B'
+            2,C
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_RowFunction<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -338,11 +365,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,Ada Zed,Bo Yan\n'+
-                  '   2,Cy Xu\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'Ada Zed,Bo Yan'
+            2,Cy Xu
+        #,
+        $res
+    );
 }
 
 // Filtering the group before aggregating is the ordered-aggregate sibling of a sort spec: it narrows what the
@@ -363,11 +393,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,B,C\n'+
-                  '   2,Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'B,C'
+            2,Y
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_GroupBy_FilteredDescending<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -385,11 +418,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,C,B\n'+
-                  '   2,Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'C,B'
+            2,Y
+        #,
+        $res
+    );
 }
 
 // Chained filters must combine rather than the last one winning.
@@ -408,11 +444,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,C\n'+
-                  '   2,Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,C
+            2,Y
+        #,
+        $res
+    );
 }
 
 // The predicate column is neither aggregated nor a group key nor a sort key, so nothing else in the query
@@ -432,11 +471,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,names\n'+
-                  '   1,B,C\n'+
-                  '   2,Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,names
+            1,'B,C'
+            2,Y
+        #,
+        $res
+    );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::relation::tests::joinStrings::testJoinStrings_Aggregate_Filtered<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -452,10 +494,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   names\n'+
-                  '   B,C\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            names
+            'B,C'
+        #,
+        $res
+    );
 }
 
 // A filtered and an unfiltered aggregate in one groupBy: the predicate must scope to its own column only.
@@ -475,9 +520,12 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res = $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,big,all\n'+
-                  '   1,B|C,A|B|C\n'+
-                  '   2,Y,X|Y\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,big,all
+            1,B|C,A|B|C
+            2,Y,X|Y
+        #,
+        $res
+    );
 }

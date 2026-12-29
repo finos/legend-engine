@@ -94,11 +94,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   1,E\n'+
-                  '   2,H\n'+
-                  '#', $res->sort(~grp->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            1,E
+            2,H
+        #,
+        $res
+    );
 }
 
 function <<PCTRelationQualifier.relation, PCTRelationQualifier.aggregation>> meta::pure::functions::math::tests::maxBy::testSimpleGroupByMaxByVariant<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]

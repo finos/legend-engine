@@ -72,24 +72,30 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testSimpleJo
   let expr = {|$tds->join($tds2, JoinKind.INNER, {x,y| $x.id == $y.id2})};
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   4,David,4,More David,1\n'+
-                '#', $res->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          4,David,4,More David,1
+      #,
+      $res
+  );
 
   let expr2 = {|$tds->join($tds2, JoinKind.LEFT, {x,y| $x.id == $y.id2})};
   let res2 =  $f->eval($expr2);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   2,Pierre,null,null,null\n'+
-                '   3,Sachin,null,null,null\n'+
-                '   4,David,4,More David,1\n'+
-                '#', $res2->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          2,Pierre,null,null,null
+          3,Sachin,null,null,null
+          4,David,4,More David,1
+      #,
+      $res2
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::join::testSimpleJoin_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -112,12 +118,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testSimpleJo
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   4,David,4,More David,1\n'+
-                '#', $res->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          4,David,4,More David,1
+      #,
+      $res
+  );
 
   let expr2 = {|
     let t1 = #TDS
@@ -137,14 +146,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testSimpleJo
   };
   let res2 =  $f->eval($expr2);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   2,Pierre,null,null,null\n'+
-                '   3,Sachin,null,null,null\n'+
-                '   4,David,4,More David,1\n'+
-                '#', $res2->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          2,Pierre,null,null,null
+          3,Sachin,null,null,null
+          4,David,4,More David,1
+      #,
+      $res2
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::join::testJoin_forFailedJoinWhenNoRowsMatchJoinCondition<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -163,11 +175,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testJoin_for
   };
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,col,other,id2,name\n'+
-                '   1,More Test 1,1,null,null\n'+
-                '   2,More Test 2,2,null,null\n'+
-                '#', $res->sort([~id->ascending(),~col->ascending()])->toString());             
+  assertTdsEquivalent(
+      #TDS
+          id,col,other,id2,name
+          1,More Test 1,1,null,null
+          2,More Test 2,2,null,null
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::join::testFullJoin<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -192,16 +207,19 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testFullJoin
   let expr = {|$tds->join($tds2, JoinKind.FULL, {x,y| $x.id == $y.id2})};
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   2,Pierre,null,null,null\n'+
-                '   3,Sachin,null,null,null\n'+
-                '   4,David,4,More David,1\n'+
-                '   5,James,null,null,null\n'+
-                '   null,null,6,John,3\n'+
-                '#', $res->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          2,Pierre,null,null,null
+          3,Sachin,null,null,null
+          4,David,4,More David,1
+          5,James,null,null,null
+          null,null,6,John,3
+      #,
+      $res
+  );
 
 }
 
@@ -227,11 +245,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::join::testRightJoi
   let expr = {|$tds->join($tds2, JoinKind.RIGHT, {x,y| $x.id == $y.id2})};
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,id2,col,other\n'+
-                '   1,George,1,More George 1,1\n'+
-                '   1,George,1,More George 2,2\n'+
-                '   4,David,4,More David,1\n'+
-                '   null,null,6,John,3\n'+
-                '#', $res->sort([~id->ascending(),~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,id2,col,other
+          1,George,1,More George 1,1
+          1,George,1,More George 2,2
+          4,David,4,More David,1
+          null,null,6,John,3
+      #,
+      $res
+  );
 }

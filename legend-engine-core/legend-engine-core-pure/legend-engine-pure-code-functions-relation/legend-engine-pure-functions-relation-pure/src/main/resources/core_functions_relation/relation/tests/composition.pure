@@ -74,10 +74,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testE
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str,newCol\n'+
-                  '   4,qw,qw4\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            val,str,newCol
+            4,qw,qw4
+        #,
+        $res
+    );
 }
 
 '''
@@ -115,13 +118,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testF
 
         let res =  $f->eval($expr);
 
-        assertEquals( '#TDS\n' +
-                      '   legalName,firstName\n' +
-                      '   Firm X,Anthony\n' +
-                      '   Firm X,John\n' +
-                      '   Firm X,John\n' +
-                      '   Firm X,Peter\n' +
-                      '#', $res->sort(~firstName->ascending())->toString());
+        assertTdsEquivalent(
+            #TDS
+                legalName,firstName
+                Firm X,Anthony
+                Firm X,John
+                Firm X,John
+                Firm X,Peter
+            #,
+            $res
+        );
 }
 
 
@@ -144,12 +150,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str,newCol\n'+
-                  '   a,5\n'+
-                  '   qw,9\n'+
-                  '   weq,2\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            str,newCol
+            a,5
+            qw,9
+            weq,2
+        #,
+        $res
+    );
 }
 
 '''
@@ -170,12 +179,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::test_
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   3,a\n'+
-                  '   4,qw\n'+
-                  '   5,qw\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            val,str
+            3,a
+            4,qw
+            5,qw
+        #,
+        $res
+    );
 }
 
 '''
@@ -196,12 +208,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str,newCol2\n'+
-                  '   a,5\n'+
-                  '   qw,9\n'+
-                  '   weq,2\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            str,newCol2
+            a,5
+            qw,9
+            weq,2
+        #,
+        $res
+    );
 }
 
 '''
@@ -223,12 +238,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str\n'+
-                  '   a\n'+
-                  '   qw\n'+
-                  '   weq\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            str
+            a
+            qw
+            weq
+        #,
+        $res
+    );
 }
 
 '''
@@ -256,10 +274,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   city,country,\'2000__|__newCol\',\'2011__|__newCol\',\'2012__|__newCol\'\n' +
-                  '   NYC,USA,15000,5000,15200\n' +
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            city,country,'\'2000__|__newCol\'','\'2011__|__newCol\'','\'2012__|__newCol\''
+            NYC,USA,15000,5000,15200
+        #,
+        $res
+    );
 }
 
 '''
@@ -293,12 +314,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   city,country,\'2011__|__newCol\',\'4022__|__newCol\',\'6035__|__newCol\'\n' +
-                  '   LDN,UK,3000,null,null\n' +
-                  '   NYC,USA,null,null,20200\n' +
-                  '   SAN,USA,null,2600,null\n' +
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            city,country,'\'2011__|__newCol\'','\'4022__|__newCol\'','\'6035__|__newCol\''
+            LDN,UK,3000,null,null
+            NYC,USA,null,null,20200
+            SAN,USA,null,2600,null
+        #,
+        $res
+    );
 }
 
 '''
@@ -333,12 +357,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   city,country,\'2011__|__newCol\',\'2012__|__newCol\',newCol\n' +
-                  '   LDN,UK,3000,null,LDN_0\n' +
-                  '   NYC,USA,5000,15200,NYC_0\n' +
-                  '   SAN,USA,2600,null,SAN_0\n' +
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            city,country,'\'2011__|__newCol\'','\'2012__|__newCol\'',newCol
+            LDN,UK,3000,null,LDN_0
+            NYC,USA,5000,15200,NYC_0
+            SAN,USA,2600,null,SAN_0
+        #,
+        $res
+    );
 }
 
 '''
@@ -371,11 +398,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   country,\'2011__|__newCol\',\'2012__|__newCol\',newCol\n' +
-                  '   UK,3000,null,UK_0\n' +
-                  '   USA,7600,15200,USA_0\n' +
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            country,'\'2011__|__newCol\'','\'2012__|__newCol\'',newCol
+            UK,3000,null,UK_0
+            USA,7600,15200,USA_0
+        #,
+        $res
+    );
 }
 
 // ------------------------------------- TO FIX -------------------------------------
@@ -399,11 +429,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str,newCol\n'+
-                  '   a,5\n'+
-                  '   qw,9\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            str,newCol
+            a,5
+            qw,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -425,12 +458,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str,newCol\n'+
-                  '   a,4\n'+
-                  '   qw,4\n'+
-                  '   qw,5\n'+
-                  '#', $res->sort([~str->ascending(), ~newCol->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            str,newCol
+            a,4
+            qw,4
+            qw,5
+        #,
+        $res
+    );
 }
 
 '''
@@ -452,10 +488,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   str,newCol\n'+
-                  '   qw,9\n'+
-                  '#', $res->sort(~str->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            str,newCol
+            qw,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -481,14 +520,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   first,last,leadLast,lagLast\n'+
-                  '   Anthony,Allen,Roberts,null\n'+
-                  '   Anthony,Roberts,null,Allen\n'+
-                  '   Peter,Hill,Johnson,null\n'+
-                  '   Peter,Johnson,Smith,Hill\n'+
-                  '   Peter,Smith,null,Johnson\n'+
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            first,last,leadLast,lagLast
+            Anthony,Allen,Roberts,null
+            Anthony,Roberts,null,Allen
+            Peter,Hill,Johnson,null
+            Peter,Johnson,Smith,Hill
+            Peter,Smith,null,Johnson
+        #,
+        $res
+    );
 }
 
 '''
@@ -514,15 +556,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   grp,newCol\n'+
-                '   0,10\n'+
-                '   1,16\n'+
-                '   2,6\n'+
-                '   3,10\n'+
-                '   4,4\n'+
-                '   5,9\n'+
-                '#', $res->sort(~grp->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          grp,newCol
+          0,10
+          1,16
+          2,6
+          3,10
+          4,4
+          5,9
+      #,
+      $res
+  );
 }
 
 '''
@@ -547,15 +592,18 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   grp,newCol\n'+
-                '   0,10\n'+
-                '   1,16\n'+
-                '   2,6\n'+
-                '   3,10\n'+
-                '   4,4\n'+
-                '   5,9\n'+
-                '#', $res->sort(~grp->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          grp,newCol
+          0,10
+          1,16
+          2,6
+          3,10
+          4,4
+          5,9
+      #,
+      $res
+  );
 }
 
 '''
@@ -583,19 +631,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n'+
-                  '   1,2,A,6\n'+
-                  '   5,2,E,6\n'+
-                  '   3,3,C,10\n'+
-                  '   7,3,G,10\n'+
-                  '   4,4,D,4\n'+
-                  '   9,5,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            2,1,B,16
+            6,1,F,16
+            8,1,H,16
+            1,2,A,6
+            5,2,E,6
+            3,3,C,10
+            7,3,G,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -622,19 +673,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n' +
-                  '   1,2,A,6\n' +
-                  '   5,2,E,6\n' +
-                  '   3,3,C,10\n' +
-                  '   7,3,G,10\n' +
-                  '   4,4,D,4\n' +
-                  '   9,5,I,9\n' +
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            2,1,B,16
+            6,1,F,16
+            8,1,H,16
+            1,2,A,6
+            5,2,E,6
+            3,3,C,10
+            7,3,G,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -661,19 +715,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n' +
-                  '   1,2,A,6\n' +
-                  '   5,2,E,6\n' +
-                  '   3,3,C,10\n' +
-                  '   7,3,G,10\n' +
-                  '   4,4,D,4\n' +
-                  '   9,5,I,9\n' +
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            2,1,B,16
+            6,1,F,16
+            8,1,H,16
+            1,2,A,6
+            5,2,E,6
+            3,3,C,10
+            7,3,G,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -700,19 +757,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n' +
-                  '   1,2,A,6\n' +
-                  '   5,2,E,6\n' +
-                  '   3,3,C,10\n' +
-                  '   7,3,G,10\n' +
-                  '   4,4,D,4\n' +
-                  '   9,5,I,9\n' +
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            2,1,B,16
+            6,1,F,16
+            8,1,H,16
+            1,2,A,6
+            5,2,E,6
+            3,3,C,10
+            7,3,G,10
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -738,12 +798,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testP
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,name\n'+
-                  '   1,george\n'+
-                  '   1,sachin\n'+
-                  '   2,david\n'+
-                  '#', $res->sort([~id->ascending(), ~name->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,name
+            1,george
+            1,sachin
+            2,david
+        #,
+        $res
+    );
 }
 
 '''
@@ -770,12 +833,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testP
   let expr = {|$tds->project(~[id1 : x | $x.id, name1 : x | $x.name])->join($tds2->project(~[id2 : x | $x.id, col : x | $x.col, other : x | $x.other]), JoinKind.INNER, {x,y| $x.id1 == $y.id2})->project(~[id : x | $x.id1, name : x | $x.col])};
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name\n'+
-                '   1,More George 1\n'+
-                '   1,More George 2\n'+
-                '   4,More David\n'+
-                '#', $res->sort([~id->ascending(),~name->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name
+          1,More George 1
+          1,More George 2
+          4,More David
+      #,
+      $res
+  );
 }
 
 '''
@@ -809,14 +875,17 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,name,col\n'+
-                '   1,George,More George\n'+
-                '   null,Null Left 1,Null Right 1\n'+
-                '   null,Null Left 1,Null Right 2\n'+
-                '   null,Null Left 2,Null Right 1\n'+
-                '   null,Null Left 2,Null Right 2\n'+
-                '#', $res->sort([~name->ascending(), ~col->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,name,col
+          1,George,More George
+          null,Null Left 1,Null Right 1
+          null,Null Left 1,Null Right 2
+          null,Null Left 2,Null Right 1
+          null,Null Left 2,Null Right 2
+      #,
+      $res
+  );
 }
 
 '''
@@ -839,11 +908,14 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,id2,name\n'+
-                '   null,null,BothNull\n'+
-                '   1,1,BothOne\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,id2,name
+          null,null,BothNull
+          1,1,BothOne
+      #,
+      $res
+  );
 }
 
 '''
@@ -866,12 +938,15 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,id2,name\n'+
-                '   2,3,Diff\n'+
-                '   4,null,LeftNull\n'+
-                '   null,5,RightNull\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,id2,name
+          2,3,Diff
+          4,null,LeftNull
+          null,5,RightNull
+      #,
+      $res
+  );
 }
 
 '''
@@ -894,11 +969,14 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,grp,name\n'+
-                '   3,A,AThree\n'+
-                '   4,B,BFour\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,grp,name
+          3,A,AThree
+          4,B,BFour
+      #,
+      $res
+  );
 }
 
 '''
@@ -920,11 +998,14 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,grp,name\n'+
-                '   1,A,AOne\n'+
-                '   3,A,AThree\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,grp,name
+          1,A,AOne
+          3,A,AThree
+      #,
+      $res
+  );
 }
 
 '''
@@ -947,10 +1028,13 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,grp,name\n'+
-                '   3,A,AThree\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,grp,name
+          3,A,AThree
+      #,
+      $res
+  );
 }
 
 '''
@@ -968,31 +1052,43 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
             #;
 
   let isTrue = {|$tds->filter(x | $x.flag == true)};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   1,true\n'+
-                '   3,true\n'+
-                '#', $f->eval($isTrue)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          1,true
+          3,true
+      #,
+      $f->eval($isTrue)
+  );
 
   let isFalse = {|$tds->filter(x | $x.flag == false)};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   2,false\n'+
-                '#', $f->eval($isFalse)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          2,false
+      #,
+      $f->eval($isFalse)
+  );
 
   let isNotTrue = {|$tds->filter(x | !($x.flag == true))};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   2,false\n'+
-                '   4,null\n'+
-                '#', $f->eval($isNotTrue)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          2,false
+          4,null
+      #,
+      $f->eval($isNotTrue)
+  );
 
   let isMissing = {|$tds->filter(x | $x.flag->isEmpty() || $x.id == 1)};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   1,true\n'+
-                '   4,null\n'+
-                '#', $f->eval($isMissing)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          1,true
+          4,null
+      #,
+      $f->eval($isMissing)
+  );
 
 }
 
@@ -1011,11 +1107,14 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let expr = {|$tds->filter(x | if($x.flag == true, |$x.id > 1, |$x.id > 3))};
 
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   3,true\n'+
-                '   4,null\n'+
-                '#', $f->eval($expr)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          3,true
+          4,null
+      #,
+      $f->eval($expr)
+  );
 }
 
 '''
@@ -1031,23 +1130,32 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
             #;
 
   let bare = {|$tds->filter(x | $x.flag)};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   1,true\n'+
-                '   3,true\n'+
-                '#', $f->eval($bare)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          1,true
+          3,true
+      #,
+      $f->eval($bare)
+  );
 
   let negated = {|$tds->filter(x | !$x.flag)};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   2,false\n'+
-                '#', $f->eval($negated)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          2,false
+      #,
+      $f->eval($negated)
+  );
 
   let composed = {|$tds->filter(x | $x.flag && ($x.id > 1))};
-  assertEquals( '#TDS\n'+
-                '   id,flag\n'+
-                '   3,true\n'+
-                '#', $f->eval($composed)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,flag
+          3,true
+      #,
+      $f->eval($composed)
+  );
 }
 
 '''
@@ -1064,25 +1172,34 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testF
   ];
 
   let bare = {|$flags->filter(x | $x.enabled)->project(~[id : x | $x.id, enabled : x | $x.enabled])};
-  assertEquals( '#TDS\n'+
-                '   id,enabled\n'+
-                '   1,true\n'+
-                '   3,true\n'+
-                '#', $f->eval($bare)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,enabled
+          1,true
+          3,true
+      #,
+      $f->eval($bare)
+  );
 
   let isFalse = {|$flags->filter(x | $x.enabled == false)->project(~[id : x | $x.id, enabled : x | $x.enabled])};
-  assertEquals( '#TDS\n'+
-                '   id,enabled\n'+
-                '   2,false\n'+
-                '   4,false\n'+
-                '#', $f->eval($isFalse)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,enabled
+          2,false
+          4,false
+      #,
+      $f->eval($isFalse)
+  );
 
   let negated = {|$flags->filter(x | !$x.enabled)->project(~[id : x | $x.id, enabled : x | $x.enabled])};
-  assertEquals( '#TDS\n'+
-                '   id,enabled\n'+
-                '   2,false\n'+
-                '   4,false\n'+
-                '#', $f->eval($negated)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,enabled
+          2,false
+          4,false
+      #,
+      $f->eval($negated)
+  );
 
 }
 
@@ -1100,11 +1217,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testF
 
   let expr = {|$flags->filter(x | if($x.enabled, |$x.id > 1, |$x.id > 3))->project(~[id : x | $x.id, enabled : x | $x.enabled])};
 
-  assertEquals( '#TDS\n'+
-                '   id,enabled\n'+
-                '   3,true\n'+
-                '   4,false\n'+
-                '#', $f->eval($expr)->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,enabled
+          3,true
+          4,false
+      #,
+      $f->eval($expr)
+  );
 }
 
 '''
@@ -1127,14 +1247,17 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   name,eq\n'+
-                '   BothNull,true\n'+
-                '   BothOne,true\n'+
-                '   Diff,false\n'+
-                '   LeftNull,false\n'+
-                '   RightNull,false\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          name,eq
+          BothNull,true
+          BothOne,true
+          Diff,false
+          LeftNull,false
+          RightNull,false
+      #,
+      $res
+  );
 }
 
 '''
@@ -1157,14 +1280,17 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   name,neq\n'+
-                '   BothNull,false\n'+
-                '   BothOne,false\n'+
-                '   Diff,true\n'+
-                '   LeftNull,true\n'+
-                '   RightNull,true\n'+
-                '#', $res->sort(~name->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          name,neq
+          BothNull,false
+          BothOne,false
+          Diff,true
+          LeftNull,true
+          RightNull,true
+      #,
+      $res
+  );
 }
 
 '''
@@ -1188,14 +1314,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,sorted\n'+
-                '   1,\'[2,1,3]\',\'[1,2,3]\'\n'+
-                '   2,\'[5,6,4]\',\'[4,5,6]\'\n'+
-                '   3,\'[9,8,7]\',\'[7,8,9]\'\n'+
-                '   4,\'[10,11,12]\',\'[10,11,12]\'\n'+
-                '   5,\'[15,13,14]\',\'[13,14,15]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,sorted:meta::pure::metamodel::variant::Variant
+           1,'[2,1,3]','[1,2,3]'
+           2,'[5,6,4]','[4,5,6]'
+           3,'[9,8,7]','[7,8,9]'
+           4,'[10,11,12]','[10,11,12]'
+           5,'[15,13,14]','[13,14,15]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1218,14 +1347,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,reversed\n'+
-                '   1,\'[1,2,3]\',\'[3,2,1]\'\n'+
-                '   2,\'[4,5,6]\',\'[6,5,4]\'\n'+
-                '   3,\'[7,8,9]\',\'[9,8,7]\'\n'+
-                '   4,\'[10,11,12]\',\'[12,11,10]\'\n'+
-                '   5,\'[13,14,15]\',\'[15,14,13]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,reversed:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','[3,2,1]'
+           2,'[4,5,6]','[6,5,4]'
+           3,'[7,8,9]','[9,8,7]'
+           4,'[10,11,12]','[12,11,10]'
+           5,'[13,14,15]','[15,14,13]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1249,11 +1381,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,atCol0\n'+
-                '   1,\'[1,2,3]\',1\n'+
-                '   2,\'[4,5,6]\',4\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,atCol0
+           1,'[1,2,3]',1
+           2,'[4,5,6]',4
+       #,
+       $res
+   );
 }
 
 '''
@@ -1277,11 +1412,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   2,\'[4,5,6]\'\n'+
-                '   4,\'[10,11,12]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           2,'[4,5,6]'
+           4,'[10,11,12]'
+       #,
+       $res
+   );
 }
 
 function meta::pure::functions::relation::tests::composition::testVariantColumn_functionComposition_filterValues(val: Integer[*]):Boolean[1]
@@ -1312,12 +1450,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   2,1,B,16\n'+
-                  '   6,1,F,16\n'+
-                  '   8,1,H,16\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,grp,name,newCol
+          2,1,B,16
+          6,1,F,16
+          8,1,H,16
+      #,
+      $res
+  );
 }
 
 '''
@@ -1347,11 +1488,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,rank,sumId,sumRank\n'+
-                  '   A,1,9,3\n'+
-                  '   A,2,8,3\n'+
-                  '#', $res->sort([~rank->ascending(), ~grp->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,rank,sumId,sumRank
+            A,1,9,3
+            A,2,8,3
+        #,
+        $res
+    );
 }
 
 '''
@@ -1377,13 +1521,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,band,s,lbl\n'+
-                  '   A,high,60,X\n'+
-                  '   A,low,30,O\n'+
-                  '   B,high,70,O\n'+
-                  '   C,high,50,O\n'+
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            grp,band,s,lbl
+            A,high,60,X
+            A,low,30,O
+            B,high,70,O
+            C,high,50,O
+        #,
+        $res
+    );
 }
 
 '''
@@ -1408,10 +1555,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,band,s,lbl\n'+
-                  '   A,high,60,X\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,band,s,lbl
+            A,high,60,X
+        #,
+        $res
+    );
 }
 
 '''
@@ -1437,11 +1587,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   lbl,t\n'+
-                  '   B,180\n'+
-                  '   S,30\n'+
-                  '#', $res->toString());
+    assertTdsEqual(
+        #TDS
+            lbl,t
+            B,180
+            S,30
+        #,
+        $res
+    );
 }
 
 '''
@@ -1473,10 +1626,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testM
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   _col_one_num,colTwoLetter,_Col_3mix_\n'+
-                  '   9,C,3\n'+
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            _col_one_num,colTwoLetter,_Col_3mix_
+            9,C,3
+        #,
+        $res
+    );
 }
 
 '''
@@ -1510,13 +1666,16 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   col_one_num,colTwoLetter,Result\n'+
-                  '   1,A,1A1\n'+
-                  '   2,A,2A1\n'+
-                  '   6,A,6A1\n'+
-                  '   8,A,8A2\n'+
-                  '#', $res->sort(~col_one_num->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            col_one_num,colTwoLetter,Result
+            1,A,1A1
+            2,A,2A1
+            6,A,6A1
+            8,A,8A2
+        #,
+        $res
+    );
 }
 
 '''
@@ -1552,20 +1711,23 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   p,o,i,newCol\n'+
-                  '   300,2,20,30\n'+
-                  '   300,1,10,30\n'+
-                  '   200,3,30,80\n'+
-                  '   200,3,30,80\n'+
-                  '   200,1,10,80\n'+
-                  '   200,1,10,80\n'+
-                  '   100,3,30,60\n'+
-                  '   100,2,20,60\n'+
-                  '   100,1,10,60\n'+
-                  '   0,1,10,20\n'+
-                  '   0,1,10,20\n'+
-                  '#', $res->sort([~p->descending(), ~o->descending(), ~i->descending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            p,o,i,newCol
+            300,2,20,30
+            300,1,10,30
+            200,3,30,80
+            200,3,30,80
+            200,1,10,80
+            200,1,10,80
+            100,3,30,60
+            100,2,20,60
+            100,1,10,60
+            0,1,10,20
+            0,1,10,20
+        #,
+        $res
+    );
 }
 
 '''
@@ -1593,19 +1755,22 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr)->extend(~newColSorted:r|$r.newCol->toOne()->split(':')->sort()->joinStrings(''))->select(~[id, grp, name, newColSorted]);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newColSorted\n'+
-                  '   10,0,J,J\n'+
-                  '   2,1,null,F\n'+
-                  '   6,1,F,F\n'+
-                  '   8,1,null,F\n'+
-                  '   1,2,A,AE\n'+
-                  '   5,2,E,AE\n'+
-                  '   3,3,C,CG\n'+
-                  '   7,3,G,CG\n'+
-                  '   4,4,V,V\n'+
-                  '   9,5,I,I\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,name,newColSorted
+            10,0,J,J
+            2,1,null,F
+            6,1,F,F
+            8,1,null,F
+            1,2,A,AE
+            5,2,E,AE
+            3,3,C,CG
+            7,3,G,CG
+            4,4,V,V
+            9,5,I,I
+        #,
+        $res
+    );
 }
 
 '''
@@ -1631,19 +1796,22 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,newCol\n'+
-                  '   null,0,null\n'+
-                  '   8,1,8\n'+
-                  '   null,1,8\n'+
-                  '   null,1,8\n'+
-                  '   1,2,6\n'+
-                  '   5,2,6\n'+
-                  '   3,3,10\n'+
-                  '   7,3,10\n'+
-                  '   4,4,4\n'+
-                  '   9,5,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,grp,newCol
+            null,0,null
+            8,1,8
+            null,1,8
+            null,1,8
+            1,2,6
+            5,2,6
+            3,3,10
+            7,3,10
+            4,4,4
+            9,5,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -1668,13 +1836,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testG
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   grp,newCol\n'+
-                  '   0,2\n'+
-                  '   2,6\n'+
-                  '   4,9\n'+
-                  '   null,12\n'+
-                  '#', $res->sort([~grp->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            grp,newCol
+            0,2
+            2,6
+            4,9
+            null,12
+        #,
+        $res
+    );
 }
 
 '''
@@ -1697,14 +1868,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,array1,array2,ifOutput\n'+
-                '   1,\'[2,1,3]\',\'[-1,-2,-3]\',\'[-1,-2,-3]\'\n'+
-                '   2,\'[5,6,4]\',\'[-5,-6,-4]\',\'[5,6,4]\'\n'+
-                '   3,\'[9,8,7]\',\'[-9,-8,-7]\',\'[-9,-8,-7]\'\n'+
-                '   4,\'[10,11,12]\',\'[-10,-11,-12]\',\'[10,11,12]\'\n'+
-                '   5,\'[15,13,14]\',\'[-15,-13,-14]\',\'[-15,-13,-14]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,array1:meta::pure::metamodel::variant::Variant,array2:meta::pure::metamodel::variant::Variant,ifOutput:meta::pure::metamodel::variant::Variant
+           1,'[2,1,3]','[-1,-2,-3]','[-1,-2,-3]'
+           2,'[5,6,4]','[-5,-6,-4]','[5,6,4]'
+           3,'[9,8,7]','[-9,-8,-7]','[-9,-8,-7]'
+           4,'[10,11,12]','[-10,-11,-12]','[10,11,12]'
+           5,'[15,13,14]','[-15,-13,-14]','[-15,-13,-14]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1725,13 +1899,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,empty\n'+
-                '   0,\'[]\',true\n'+
-                '   1,\'[1]\',false\n'+
-                '   2,\'[2,3,4]\',false\n'+
-                '   3,\'null\',true\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,empty
+           0,'[]',true
+           1,'[1]',false
+           2,'[2,3,4]',false
+           3,'null',true
+       #,
+       $res
+   );
 }
 
 '''
@@ -1751,13 +1928,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,notEmpty\n'+
-                '   0,\'[]\',false\n'+
-                '   1,\'[1]\',true\n'+
-                '   2,\'[2,3,4]\',true\n'+
-                '   3,\'null\',false\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,notEmpty
+           0,'[]',false
+           1,'[1]',true
+           2,'[2,3,4]',true
+           3,'null',false
+       #,
+       $res
+   );
 }
 
 '''
@@ -1777,13 +1957,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   val,payload,index\n'+
-                '   1,\'[1,2,3]\',0\n'+
-                '   3,\'[1,2,3]\',2\n'+
-                '   4,\'[1,2,3]\',-1\n'+
-                '   5,\'null\',-1\n'+
-                '#', $res->sort(~val->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           val,payload:meta::pure::metamodel::variant::Variant,index
+           1,'[1,2,3]',0
+           3,'[1,2,3]',2
+           4,'[1,2,3]',-1
+           5,'null',-1
+       #,
+       $res
+   );
 }
 
 '''
@@ -1803,13 +1986,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,fromRow,toRow,sliced\n'+
-                '   0,\'null\',1,2,\'null\'\n'+
-                '   1,\'[1,2,3,4,5,6]\',2,3,\'[3]\'\n'+
-                '   2,\'[1,2,3,4,5,6]\',0,4,\'[1,2,3,4]\'\n'+
-                '   3,\'[1,2,3,4,5,6]\',-3,-1,\'[]\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,fromRow,toRow,sliced:meta::pure::metamodel::variant::Variant
+           0,'null',1,2,'null'
+           1,'[1,2,3,4,5,6]',2,3,'[3]'
+           2,'[1,2,3,4,5,6]',0,4,'[1,2,3,4]'
+           3,'[1,2,3,4,5,6]',-3,-1,'[]'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1832,14 +2018,17 @@ function <<PCTRelationQualifier.relation, PCT.test>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val3\n'+
-                  '   3\n'+
-                  '   8\n'+
-                  '   13\n'+
-                  '   19\n'+
-                  '   26\n'+
-                  '#', $res->sort([~val3->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            val3
+            3
+            8
+            13
+            19
+            26
+        #,
+        $res
+    );
 }
 
 '''
@@ -1858,12 +2047,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n' +
-                '   id,payload,val,contains\n' +
-                '   1,\'[1,2,3]\',1,true\n' +
-                '   2,\'[1,2,3]\',4,false\n' +
-                '   3,\'null\',0,false\n' +
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,val,contains
+           1,'[1,2,3]',1,true
+           2,'[1,2,3]',4,false
+           3,'null',0,false
+       #,
+       $res
+   );
 }
 
 '''
@@ -1883,12 +2075,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,distinct,removeDuplicates\n'+
-                '   1,\'[1,2,3]\',\'[1,2,3]\',\'[1,2,3]\'\n'+
-                '   2,\'[1,2,3,4,4,3,2,3,4,1,2]\',\'[1,2,3,4]\',\'[1,2,3,4]\'\n'+
-                '   3,\'null\',\'null\',\'null\'\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,distinct:meta::pure::metamodel::variant::Variant,removeDuplicates:meta::pure::metamodel::variant::Variant
+           1,'[1,2,3]','[1,2,3]','[1,2,3]'
+           2,'[1,2,3,4,4,3,2,3,4,1,2]','[1,2,3,4]','[1,2,3,4]'
+           3,'null','null','null'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1925,14 +2120,17 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
                 #->project(~[name: x | $x.payload->to(@meta::pure::functions::relation::tests::composition::Person).name])
               };
 
-   let res =  $f->eval($expr)->sort(~name->ascending());
+   let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   name\n'+
-                '   Jose\n'+
-                '   Juan\n'+
-                '   Pedro\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           name
+           Jose
+           Juan
+           Pedro
+       #,
+       $res
+   );
 }
 
 Class <<access.private>> meta::pure::functions::relation::tests::composition::Person
@@ -1953,10 +2151,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
  
    let res =  $f->eval($expr);
  
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   2,\'{}\'\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           2,'{}'
+       #,
+       $res
+   );
 }
  
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::composition::testVariantColumn_filterOnIsNotEmptyOfModelConversion<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -1972,11 +2173,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
  
    let res =  $f->eval($expr);
  
-   assertEquals('#TDS\n'+
-                '   id,payload\n'+
-                '   1,\'{"person":{"name":"Jose"}}\'\n'+
-                '   3,\'{"person":{"name":"Pedro"}}\'\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant
+           1,'{"person":{"name":"Jose"}}'
+           3,'{"person":{"name":"Pedro"}}'
+       #,
+       $res
+   );
 }
 
 '''
@@ -1995,12 +2199,15 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
    let res =  $f->eval($expr);
 
-  assertEquals('#TDS\n'+
-                '   id,resA,resB,val\n'+
-                '   1,a,b,a\n'+
-                '   2,aa,bb,bb\n'+
-                '   3,aaa,bbb,bbb\n'+
-                '#', $res->sort([~id->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,resA,resB,val
+          1,a,b,a
+          2,aa,bb,bb
+          3,aaa,bbb,bbb
+      #,
+      $res
+  );
 }
 
 '''
@@ -2029,10 +2236,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   city,country,\'2000__|__newCol\',\'2011__|__newCol\'\n' +
-                  '   NYC,USA,15000,5000\n' +
-                  '#', $res->toString());
+    assertTdsEquivalent(
+        #TDS
+            city,country,'\'2000__|__newCol\'','\'2011__|__newCol\''
+            NYC,USA,15000,5000
+        #,
+        $res
+    );
 }
 
 '''
@@ -2062,10 +2272,13 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n' +
-                '   newCity,newCountry,\'2000__|__newCol\',\'2011__|__newCol\'\n' +
-                '   NYC,USA,15000,5000\n' +
-                '#', $res->toString());
+  assertTdsEquivalent(
+      #TDS
+          newCity,newCountry,'\'2000__|__newCol\'','\'2011__|__newCol\''
+          NYC,USA,15000,5000
+      #,
+      $res
+  );
 }
 
 '''
@@ -2099,13 +2312,16 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   name2,newCol\n'+
-                '   A,1\n'+
-                '   B,2\n'+
-                '   C,1\n'+
-                '   D,1\n'+
-                '#', $res->sort(~name2->ascending())->select(~[name2, newCol])->toString());
+  assertTdsEquivalent(
+      #TDS
+          name2,newCol
+          A,1
+          B,2
+          C,1
+          D,1
+      #,
+      $res->select(~[name2, newCol])
+  );
 }
 
 '''
@@ -2129,11 +2345,14 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,col,user,id2,name\n'+
-                '   1,More Test 1,user1,null,null\n'+
-                '   2,More Test 2,root,null,null\n'+
-                '#', $res->sort(~id->ascending())->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,col,user,id2,name
+          1,More Test 1,user1,null,null
+          2,More Test 2,root,null,null
+      #,
+      $res
+  );
 }
 
 '''
@@ -2154,13 +2373,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testM
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n' +
-                  '   name,firstName\n' +
-                  '   Peter,Peter\n' +
-                  '   Johnson,Empty\n' +
-                  '   Anthony,Anthony\n' +
-                  '   Anonymous,Empty\n' +
-                  '#', $res->sort([~name->descending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            name,firstName
+            Peter,Peter
+            Johnson,Empty
+            Anthony,Anthony
+            Anonymous,Empty
+        #,
+        $res
+    );
 }
 
 '''
@@ -2206,14 +2428,17 @@ function <<PCTRelationQualifier.relation, PCT.test>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   plus,times,minus\n'+
-                  '   3,2,-1\n'+
-                  '   8,15,-2\n'+
-                  '   13,36,-5\n'+
-                  '   19,70,-9\n'+
-                  '   26,120,-14\n'+
-                  '#', $res->sort([~plus->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            plus,times,minus
+            3,2,-1
+            8,15,-2
+            13,36,-5
+            19,70,-9
+            26,120,-14
+        #,
+        $res
+    );
 }
 
 '''
@@ -2247,7 +2472,7 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
          3,176.0,48888.0,-162.0
          4,97.0,1335.0,-87.0
       #,
-      $res->sort(~id->ascending()),
+      $res,
       0.01
     );
 }
@@ -2285,14 +2510,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::test_
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n' +
-                  '   finalId,finalTotalAges,finalFullName\n' +
-                  '   1,25,aaa ttt\n'+
-                  '   2,30,bbb uuu\n'+
-                  '   3,35,ccc vvv\n'+
-                  '   4,40,ddd xxx\n'+
-                  '   5,45,eee yyy\n'+
-                  '#', $res->sort(~finalId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            finalId,finalTotalAges,finalFullName
+            1,25,aaa ttt
+            2,30,bbb uuu
+            3,35,ccc vvv
+            4,40,ddd xxx
+            5,45,eee yyy
+        #,
+        $res
+    );
 }
 
 '''
@@ -2334,14 +2562,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::test_
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n' +
-                  '   finalId,finalFullName,finalTotalAges\n' +
-                  '   1,aaa ttt,25\n'+
-                  '   2,bbb uuu,30\n'+
-                  '   3,ccc vvv,35\n'+
-                  '   4,ddd xxx,40\n'+
-                  '   5,eee yyy,45\n'+
-                  '#', $res->sort(~finalId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            finalId,finalFullName,finalTotalAges
+            1,aaa ttt,25
+            2,bbb uuu,30
+            3,ccc vvv,35
+            4,ddd xxx,40
+            5,eee yyy,45
+        #,
+        $res
+    );
 }
 
 '''
@@ -2370,14 +2601,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::test_
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n' +
-                  '   finalId,finalAge,finalFullName\n' +
-                  '   1,25,aaa ttt\n'+
-                  '   2,30,bbb uuu\n'+
-                  '   3,35,ccc vvv\n'+
-                  '   4,40,ddd xxx\n'+
-                  '   5,45,eee yyy\n'+
-                  '#', $res->sort(~finalId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            finalId,finalAge,finalFullName
+            1,25,aaa ttt
+            2,30,bbb uuu
+            3,35,ccc vvv
+            4,40,ddd xxx
+            5,45,eee yyy
+        #,
+        $res
+    );
 }
 
 '''
@@ -2412,14 +2646,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::test_
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n' +
-                  '   finalId,finalAge,finalFullName\n' +
-                  '   1,25,aaa ttt\n'+
-                  '   2,30,bbb uuu\n'+
-                  '   3,35,ccc vvv\n'+
-                  '   4,40,ddd xxx\n'+
-                  '   5,45,eee yyy\n'+
-                  '#', $res->sort(~finalId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            finalId,finalAge,finalFullName
+            1,25,aaa ttt
+            2,30,bbb uuu
+            3,35,ccc vvv
+            4,40,ddd xxx
+            5,45,eee yyy
+        #,
+        $res
+    );
 }
 
 '''
@@ -2454,29 +2691,32 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   id,val1,val2,order\n'+
-                '   1,-20,8,1\n'+
-                '   1,-19,8,1\n'+
-                '   1,-20,5,2\n'+
-                '   1,-19,5,2\n'+
-                '   1,-20,3,3\n'+
-                '   1,-19,3,3\n'+
-                '   1,2024,null,null\n'+
-                '   2,-21,8,4\n'+
-                '   2,-20,8,4\n'+
-                '   2,-19,8,4\n'+
-                '   2,-21,2,5\n'+
-                '   2,-20,2,5\n'+
-                '   2,-19,2,5\n'+
-                '   2,-21,1,6\n'+
-                '   2,-20,1,6\n'+
-                '   2,-19,1,6\n'+
-                '   3,-20,8,7\n'+
-                '   3,-19,8,7\n'+
-                '   3,-20,3,8\n'+
-                '   3,-19,3,8\n'+
-                '#', $res->sort([~id->ascending(), ~order->ascending(), ~val1->ascending(), ~val2->ascending()])->toString());
+  assertTdsEquivalent(
+      #TDS
+          id,val1,val2,order
+          1,-20,8,1
+          1,-19,8,1
+          1,-20,5,2
+          1,-19,5,2
+          1,-20,3,3
+          1,-19,3,3
+          1,2024,null,null
+          2,-21,8,4
+          2,-20,8,4
+          2,-19,8,4
+          2,-21,2,5
+          2,-20,2,5
+          2,-19,2,5
+          2,-21,1,6
+          2,-20,1,6
+          2,-19,1,6
+          3,-20,8,7
+          3,-19,8,7
+          3,-20,3,8
+          3,-19,3,8
+      #,
+      $res
+  );
 }
 
 '''
@@ -2497,12 +2737,15 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,val2\n'+
-                  '   1,2\n'+
-                  '   3,5\n'+
-                  '   4,9\n'+
-                  '#', $res->sort([~val->ascending()])->toString());
+    assertTdsEquivalent(
+        #TDS
+            val,val2
+            1,2
+            3,5
+            4,9
+        #,
+        $res
+    );
 }
 
 '''
@@ -2559,7 +2802,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
         1,2026-01-09T00:00:00.000+0000,2026-01-09T00:00:00.000+0000,2026-01-09T00:00:00.000+0000,2026-01-09T00:00:01.000+0000
         1,2026-01-10T00:00:00.000+0000,2026-12-31T00:00:00.000+0000,2026-01-10T00:00:00.000+0000,2026-12-31T00:00:00.000+0000
       #,
-      $res->sort(~dateSeq->ascending()),
+      $res,
       0,
       0
     );
@@ -2607,7 +2850,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
         1,2026-01-08T00:00:00.000+0000,1,2026-01-08T00:00:00.000+0000,2026-01-08T00:00:01.000+0000
         1,2026-01-08T00:00:00.000+0000,2,2026-12-31T00:00:00.000+0000,2026-12-31T00:00:00.000+0000
       #,
-      $res->sort([~fromDate->ascending(), ~seq->ascending()]),
+      $res,
       0,
       0
     );
@@ -2637,13 +2880,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testS
 
    meta::pure::functions::relation::assertTdsEquivalent(
       #TDS
-         id, 'A__|__newCol', 'B__|__newCol'
+         id, '\'A__|__newCol\'', '\'B__|__newCol\''
          1, 100, null
          2, null, 200
          3, 300, null
          4, null, 400
       #,
-      $res->cast(@Relation<(id:Integer, '\'A__|__newCol\'':Number, '\'B__|__newCol\'':Number)>)->sort([ascending(~id)]),
+      $res->cast(@Relation<(id:Integer, '\'A__|__newCol\'':Number, '\'B__|__newCol\'':Number)>),
       0.00001
    );
 }
@@ -2678,13 +2921,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testS
 
    meta::pure::functions::relation::assertTdsEquivalent(
       #TDS
-         id, rnk, 'A__|__newVal', 'B__|__newVal'
+         id, rnk, '\'A__|__newVal\'', '\'B__|__newVal\''
          1, 1, 100, null
          2, 1, 200, null
          3, 1, null, 300
          4, 1, null, 400
       #,
-      $res->cast(@Relation<(id:Integer, rnk:Integer, '\'A__|__newVal\'':Number, '\'B__|__newVal\'':Number)>)->sort([ascending(~id)]),
+      $res->cast(@Relation<(id:Integer, rnk:Integer, '\'A__|__newVal\'':Number, '\'B__|__newVal\'':Number)>),
       0.00001
    );
 }
@@ -2708,13 +2951,23 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,payload,joined\n'+
-                '   1,\'[1,2,3]\',1,2,3\n'+
-                '   2,\'[4,5,6]\',4,5,6\n'+
-                '   3,\'[7,8,9]\',7,8,9\n'+
-                '   4,\'null\',\n'+
-                '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,joined
+           1,'[1,2,3]','1,2,3'
+           2,'[4,5,6]','4,5,6'
+           3,'[7,8,9]','7,8,9'
+       #,
+       $res->filter(r | $r.id != 4)
+   );
+   // A #TDS literal reads an empty cell as absent, so the empty string joined from JSON null is checked as a flag.
+   assertTdsEquivalent(
+       #TDS
+           id,joinedIsEmptyString
+           4,true
+       #,
+       $res->filter(r | $r.id == 4)->extend(~joinedIsEmptyString:r | $r.joined == '')->select(~[id, joinedIsEmptyString])
+   );
 }
 '''
 A `concatenate` whose left arm is a join and whose right arm is not, so the two arms reach the
@@ -2749,14 +3002,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testC
    };
    let res = $f->eval($expr);
 
-   assertEquals( '#TDS\n'+
-                 '   id,firstName\n'+
-                 '   1,Peter\n'+
-                 '   2,John\n'+
-                 '   3,Alice\n'+
-                 '   4,Bob\n'+
-                 '   5,Eve\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,firstName
+           1,Peter
+           2,John
+           3,Alice
+           4,Bob
+           5,Eve
+       #,
+       $res
+   );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::composition::testConcatenateFilterInSubQuery<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -2778,13 +3034,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testC
  
     let res = $f->eval($expr);
  
-    assertEquals('#TDS\n'+
-                 '   accountId,accountName\n'+
-                 '   1,Alice\n'+
-                 '   1,Alice\n'+
-                 '   2,Bob\n'+
-                 '   2,Bob\n'+
-                 '#', $res->sort(~accountId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            accountId,accountName
+            1,Alice
+            1,Alice
+            2,Bob
+            2,Bob
+        #,
+        $res
+    );
 }
 
 // These do not call in() at all. They combine exists()/isEmpty()/== by hand into the pattern
@@ -2816,10 +3075,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
     let res = $f->eval($expr);
 
     //a null in the column poisons every row - SQL's NOT-IN-with-nulls trap - so nothing survives
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+        #,
+        $res
+    );
 }
 
 // No nulls anywhere, so the three-valued and two-valued answers coincide.
@@ -2847,10 +3108,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+        #,
+        $res
+    );
 }
 
 // x NOT IN (<no rows>) is true for any x, including null, so both rows survive.
@@ -2875,11 +3139,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   null,Support\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            null,Support
+        #,
+        $res
+    );
 }
 
 // Only the value is null: that row drops whatever the relation holds.
@@ -2904,10 +3171,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }
 
 // Nulls on both sides; the relation-side null still poisons every row.
@@ -2933,10 +3203,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentName\n'+
-                 '\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentName
+        #,
+        $res
+    );
 }
 
 // Projection position: a computed boolean column rather than a WHERE.
@@ -2963,12 +3235,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentName,notAMember\n'+
-                 '   Engineering,false\n'+
-                 '   Sales,false\n'+
-                 '   Support,true\n'+
-                 '#', $res->sort(~departmentName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentName,notAMember
+            Engineering,false
+            Sales,false
+            Support,true
+        #,
+        $res
+    );
 }
 
 // String-typed column rather than Integer.
@@ -2995,10 +3270,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::composition::testN
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+        #,
+        $res
+    );
 }
 
 '''
@@ -3020,12 +3298,15 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res = $f->eval($expr);
 
-   assertEquals('#TDS\n' +
-                '   id,payload,key\n' +
-                '   1,\'{"a":1,"b":2}\',a\n' +
-                '   1,\'{"a":1,"b":2}\',b\n' +
-                '   2,\'{"c":3}\',c\n' +
-                '#', $res->toString());
+   assertTdsEqual(
+       #TDS
+           id,payload:meta::pure::metamodel::variant::Variant,key
+           1,'{"a":1,"b":2}',a
+           1,'{"a":1,"b":2}',b
+           2,'{"c":3}',c
+       #,
+       $res
+   );
 }
 
 '''
@@ -3051,15 +3332,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res = $f->eval($expr);
 
-    meta::pure::functions::relation::assertTdsEquivalent(
+    meta::pure::functions::relation::assertTdsEqual(
       #TDS
         id, firstName
         1, Jane
         1, John
         2, Juan
       #,
-      $res,
-      0.01
+      $res
     );
 }
 
@@ -3078,11 +3358,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,value\n'+
-                '   1,x1\n'+
-                '   2,y2\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,value
+           1,x1
+           2,y2
+       #,
+       $res
+   );
 }
 
 function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> meta::pure::functions::relation::tests::composition::testStringColumn_fromJson_extend_keyFromColumn<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -3100,11 +3383,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTCoreQualifier.variant>> m
 
    let res =  $f->eval($expr);
 
-   assertEquals('#TDS\n'+
-                '   id,value\n'+
-                '   1,x1\n'+
-                '   2,y2\n'+
-                '#', $res->toString());
+   assertTdsEquivalent(
+       #TDS
+           id,value
+           1,x1
+           2,y2
+       #,
+       $res
+   );
 }
 
 '''
@@ -3124,12 +3410,15 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,amount,quarter\n'+
-                  '   1,20,q2\n' +
-                  '   2,30,q1\n' +
-                  '   2,40,q2\n' +
-                  '#', $res->sort([ascending(~id), ascending(~quarter)])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,20,q2
+            2,30,q1
+            2,40,q2
+        #,
+        $res
+    );
 }
 
 '''
@@ -3149,11 +3438,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   quarter,total\n'+
-                  '   q1,40\n' +
-                  '   q2,60\n' +
-                  '#', $res->sort(~quarter->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            quarter,total
+            q1,40
+            q2,60
+        #,
+        $res
+    );
 }
 
 '''
@@ -3173,13 +3465,16 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,amount,quarter\n'+
-                  '   2,40,q2\n' +
-                  '   2,30,q1\n' +
-                  '   1,20,q2\n' +
-                  '   1,10,q1\n' +
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEqual(
+        #TDS
+            id,amount,quarter
+            2,40,q2
+            2,30,q1
+            1,20,q2
+            1,10,q1
+        #,
+        $res
+    );
 }
 
 '''
@@ -3200,13 +3495,16 @@ function <<PCT.test, PCTRelationQualifier.relation>> meta::pure::functions::rela
 
     let res =  $f->eval($expr)->cast(@Relation<(id:Integer,amount:Integer,quarter:String)>);
 
-    assertEquals( '#TDS\n'+
-                  '   id,amount,quarter\n'+
-                  '   1,10,q1\n' +
-                  '   1,20,q2\n' +
-                  '   3,50,q1\n' +
-                  '   3,60,q2\n' +
-                  '#', $res->sort([ascending(~id), ascending(~quarter)])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,amount,quarter
+            1,10,q1
+            1,20,q2
+            3,50,q1
+            3,60,q2
+        #,
+        $res
+    );
 }
 
 '''
@@ -3229,9 +3527,12 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.aggrega
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,\'q1__|__amount\',\'q2__|__amount\'\n'+
-                  '   1,10,20\n' +
-                  '   2,30,40\n' +
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEqual(
+        #TDS
+            id,'\'q1__|__amount\'','\'q2__|__amount\''
+            1,10,20
+            2,30,40
+        #,
+        $res
+    );
 }

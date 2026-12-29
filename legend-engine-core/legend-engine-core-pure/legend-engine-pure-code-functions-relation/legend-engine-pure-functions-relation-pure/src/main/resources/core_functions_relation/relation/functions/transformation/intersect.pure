@@ -65,11 +65,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::intersect::testInt
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,c\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,c
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::intersect::testIntersect_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -99,11 +102,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::intersect::testInt
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   2,b\n'+
-                  '   3,c\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            2,b
+            3,c
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::intersect::testIntersectPartialRowMatchIsNotAMatch<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -127,8 +133,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::intersect::testInt
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   2,b\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            2,b
+        #,
+        $res
+    );
 }

@@ -83,10 +83,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::testLessThanEqualAll_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -108,11 +111,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::testLessThanEqualAll_EmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -132,11 +138,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::testLessThanEqualAll_NullValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -156,10 +165,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::testLessThanEqualAll_NullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -180,8 +192,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::lessThanEqualAll::
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }

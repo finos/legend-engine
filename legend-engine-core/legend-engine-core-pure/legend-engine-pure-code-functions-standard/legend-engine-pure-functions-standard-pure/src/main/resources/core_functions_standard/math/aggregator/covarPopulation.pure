@@ -106,11 +106,14 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,valA,valB,newCol\n'+
-                  '   1,1,10,2.5\n'+
-                  '   1,2,20,2.5\n'+
-                  '   2,2,40,-12.5\n'+
-                  '   2,4,15,-12.5\n'+
-                  '#', $res->sort([~id->ascending(), ~valA->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,valA,valB,newCol
+            1,1,10,2.5
+            1,2,20,2.5
+            2,2,40,-12.5
+            2,4,15,-12.5
+        #,
+        $res
+    );
 }

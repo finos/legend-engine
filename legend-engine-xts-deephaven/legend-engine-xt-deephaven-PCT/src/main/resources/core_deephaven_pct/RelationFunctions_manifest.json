@@ -2,16 +2,16 @@
   "adapter" : "meta::external::store::deephaven::tests::pct::testAdapterForDeephavenExecution_Function_1__X_o_",
   "exclusions" : [ {
     "test" : "meta::pure::functions::relation::tests::sort::testSortCanonicalNullOrdering_Function_1__Boolean_1_",
-    "expectedError" : "actual:   '#TDS\\n   id,name\\n   null,Pierre\\n   1,Sachin\\n   2,George\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1]\n   1,Sachin\n   2,George\n   null,Pierre\n#\n is not equivalent to:\n#TDS\n   id:Integer[0..1],name:String[0..1]\n   null,Pierre\n   1,Sachin\n   2,George\n#\nrow 1 differs"
   }, {
     "test" : "meta::pure::functions::relation::tests::sort::testSortEmptyLastTwoArg_Function_1__Boolean_1_",
-    "expectedError" : "actual:   '#TDS\\n   id,name\\n   null,Pierre\\n   1,Sachin\\n   2,George\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1]\n   1,Sachin\n   2,George\n   null,Pierre\n#\n is not equivalent to:\n#TDS\n   id:Integer[0..1],name:String[0..1]\n   null,Pierre\n   1,Sachin\n   2,George\n#\nrow 1 differs"
   }, {
     "test" : "meta::pure::functions::relation::tests::sort::testSortEmptyLast_Function_1__Boolean_1_",
-    "expectedError" : "actual:   '#TDS\\n   id,name\\n   null,Neema\\n   null,Pierre\\n   1,Sachin\\n   2,George\\n   3,David\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1]\n   1,Sachin\n   2,George\n   3,David\n   null,Neema\n   null,Pierre\n#\n is not equivalent to:\n#TDS\n   id:Integer[0..1],name:String[0..1]\n   null,Neema\n   null,Pierre\n   1,Sachin\n   2,George\n   3,David\n#\nrow 1 differs"
   }, {
     "test" : "meta::pure::functions::relation::tests::sort::testSortMultipleColumnsMixedNullOrder_Function_1__Boolean_1_",
-    "expectedError" : "actual:"
+    "expectedError" : "#TDS\n   grp:String[0..1],id:Integer[0..1]\n   A,null\n   A,2\n   A,1\n   B,null\n   B,3\n   null,null\n   null,5\n#\n is not equivalent to:\n#TDS\n   grp:String[0..1],id:Integer[0..1]\n   null,5\n   null,null\n   A,2\n   A,1\n   A,null\n   B,3\n   B,null\n#\nrow 1 differs"
   }, {
     "test" : "meta::pure::functions::relation::tests::aggregate::testSimpleAggregate_AggColSpecArray_Function_1__Boolean_1_",
     "expectedError" : "function not supported yet: meta::pure::functions::relation::aggregate_Relation_1__AggColSpecArray_1__Relation_1_"
@@ -827,16 +827,16 @@
     "expectedError" : "Match failure: LambdaFunctionObject instanceOf LambdaFunction"
   }, {
     "test" : "meta::pure::functions::relation::tests::join::testFullJoin_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,name,id2,col,other\\n   1,George,1,More George 1,1\\n   1,George,1,More George 2,2\\n   2,Pierre,null,null,null\\n   3,Sachin,null,null,null\\n   4,David,4,More David,1\\n   5,James,null,null,null\\n   null,null,6,John,3\\n#'\nactual:   '#TDS\\n   id,name,id2,col,other\\n   1,George,null,null,null\\n   2,Pierre,null,null,null\\n   3,Sachin,null,null,null\\n   4,David,null,null,null\\n   5,James,null,null,null\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1],id2:Integer[0..1],col:String[0..1],other:Integer[0..1]\n   1,George,1,More George 1,1\n   1,George,1,More George 2,2\n   2,Pierre,null,null,null\n   3,Sachin,null,null,null\n   4,David,4,More David,1\n   5,James,null,null,null\n   null,null,6,John,3\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::join::testJoin_forFailedJoinWhenNoRowsMatchJoinCondition_Function_1__Boolean_1_",
     "expectedError" : "Match failure: LambdaFunctionObject instanceOf LambdaFunction"
   }, {
     "test" : "meta::pure::functions::relation::tests::join::testRightJoin_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,name,id2,col,other\\n   1,George,1,More George 1,1\\n   1,George,1,More George 2,2\\n   4,David,4,More David,1\\n   null,null,6,John,3\\n#'\nactual:   '#TDS\\n   id,name,id2,col,other\\n   1,George,null,null,null\\n   2,Pierre,null,null,null\\n   3,Sachin,null,null,null\\n   4,David,null,null,null\\n   5,Foo,null,null,null\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1],id2:Integer[0..1],col:String[0..1],other:Integer[0..1]\n   1,George,1,More George 1,1\n   1,George,1,More George 2,2\n   4,David,4,More David,1\n   null,null,6,John,3\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::join::testSimpleJoinShared_Function_1__Boolean_1_",
-    "expectedError" : "\nexpected: '#TDS\\n   id,name,id2,col,other\\n   1,George,1,More George 1,1\\n   1,George,1,More George 2,2\\n   4,David,4,More David,1\\n#'\nactual:   '#TDS\\n   id,name,id2,col,other\\n   1,George,null,null,null\\n   2,Pierre,null,null,null\\n   3,Sachin,null,null,null\\n   4,David,null,null,null\\n#'"
+    "expectedError" : "#TDS\n   id:Integer[0..1],name:String[0..1],id2:Integer[0..1],col:String[0..1],other:Integer[0..1]\n   1,George,1,More George 1,1\n   1,George,1,More George 2,2\n   4,David,4,More David,1\n#\n is not equivalent to:\n"
   }, {
     "test" : "meta::pure::functions::relation::tests::join::testSimpleJoin_MultipleExpressions_Function_1__Boolean_1_",
     "expectedError" : "Match failure: LambdaFunctionObject instanceOf LambdaFunction"

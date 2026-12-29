@@ -62,15 +62,18 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testS
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   4,qw\n'+
-                  '   5,qwea\n'+
-                  '   6,eeewe\n'+
-                  '   7,qqwew\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            4,qw
+            5,qwea
+            6,eeewe
+            7,qqwew
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testSimpleConcatenate_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -95,29 +98,32 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testS
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   4,qw\n'+
-                  '   5,qwea\n'+
-                  '   5,qwea\n'+
-                  '   6,eeewe\n'+
-                  '   6,eeewe\n'+
-                  '   7,qqwew\n'+
-                  '   7,qqwew\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            4,qw
+            5,qwea
+            5,qwea
+            6,eeewe
+            6,eeewe
+            7,qqwew
+            7,qqwew
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testConcatenateOfSortedRelations<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
 {
-    let expected = '#TDS\n'+
-                   '   val,str\n'+
-                   '   1,a\n'+
-                   '   3,ewe\n'+
-                   '   5,qwea\n'+
-                   '   6,eeewe\n'+
-                   '#';
+    let expected = #TDS
+            val,str
+            1,a
+            3,ewe
+            5,qwea
+            6,eeewe
+        #;
 
     let expr = {
                | #TDS
@@ -135,7 +141,10 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
               };
 
     let res =  $f->eval($expr);
-    assertEquals($expected, $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        $expected,
+        $res
+    );
 
     let expr2 = {
                 | #TDS
@@ -153,7 +162,10 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
                };
 
     let res2 =  $f->eval($expr2);
-    assertEquals($expected, $res2->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        $expected,
+        $res2
+    );
 
     let expr3 = {
                 | #TDS
@@ -171,7 +183,10 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
                };
 
     let res3 =  $f->eval($expr3);
-    assertEquals($expected, $res3->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        $expected,
+        $res3
+    );
 
     let expr4 = {
                 | #TDS
@@ -196,14 +211,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
 
     let res4 =  $f->eval($expr4);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   5,qwea\n'+
-                  '   6,eeewe\n'+
-                  '   7,zz\n'+
-                  '#', $res4->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            5,qwea
+            6,eeewe
+            7,zz
+        #,
+        $res4
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testSortOfConcatenateOfSortedRelations<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -226,13 +244,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testS
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   2,b\n'+
-                  '   3,c\n'+
-                  '   4,d\n'+
-                  '#', $res->toString());
+    meta::pure::functions::relation::assertTdsEqual(
+        #TDS
+            val,str
+            1,a
+            2,b
+            3,c
+            4,d
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testConcatenateOfSortedLimitedRelations<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -255,12 +276,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   3,ewe\n'+
-                  '   6,eeewe\n'+
-                  '#', $res->sort(~val->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            3,ewe
+            6,eeewe
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testConcatenateOfDistinctRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -283,11 +307,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::concatenate::testC
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   val,str\n'+
-                  '   1,a\n'+
-                  '   1,a\n'+
-                  '   2,b\n'+
-                  '   3,c\n'+
-                  '#', $res->sort([~val->ascending(), ~str->ascending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            val,str
+            1,a
+            1,a
+            2,b
+            3,c
+        #,
+        $res
+    );
 }

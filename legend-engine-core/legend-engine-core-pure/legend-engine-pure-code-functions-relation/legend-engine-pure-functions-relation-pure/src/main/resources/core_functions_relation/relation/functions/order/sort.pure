@@ -79,16 +79,19 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSimpleSo
 
   let res2 =  $f->eval($expr2);
 
-  assertEquals( '#TDS\n'+
-                '   id,name\n'+
-                '   1,Neema\n'+
-                '   1,Sachin\n'+
-                '   2,George\n'+
-                '   2,Thierry\n'+
-                '   3,Pierre\n'+
-                '   4,Alex\n'+
-                '   5,David\n'+
-                '#', $res2->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          1,Neema
+          1,Sachin
+          2,George
+          2,Thierry
+          3,Pierre
+          4,Alex
+          5,David
+      #,
+      $res2
+  );
 
   let expr3 = {
               | #TDS
@@ -105,16 +108,19 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSimpleSo
 
   let res3 =  $f->eval($expr3);
 
-  assertEquals( '#TDS\n'+
-                '   id,name\n'+
-                '   5,David\n'+
-                '   4,Alex\n'+
-                '   3,Pierre\n'+
-                '   2,George\n'+
-                '   2,Thierry\n'+
-                '   1,Neema\n'+
-                '   1,Sachin\n'+
-                '#', $res3->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          5,David
+          4,Alex
+          3,Pierre
+          2,George
+          2,Thierry
+          1,Neema
+          1,Sachin
+      #,
+      $res3
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmptyLast<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -130,14 +136,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmpt
               #->sort([~id->ascending()->emptyLast(), ~name->ascending()]);
             });
 
-  assertEquals('#TDS\n'+
-               '   id,name\n'+
-               '   1,Sachin\n'+
-               '   2,George\n'+
-               '   3,David\n'+
-               '   null,Neema\n'+
-               '   null,Pierre\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          1,Sachin
+          2,George
+          3,David
+          null,Neema
+          null,Pierre
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmptyFirst<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -152,13 +161,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmpt
               #->sort([~id->ascending()->emptyFirst(), ~name->ascending()]);
             });
 
-  assertEquals('#TDS\n'+
-               '   id,name\n'+
-               '   null,Pierre\n'+
-               '   1,Sachin\n'+
-               '   2,George\n'+
-               '   3,David\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          null,Pierre
+          1,Sachin
+          2,George
+          3,David
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmptyFirstTwoArg<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -172,12 +184,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmpt
               #->sort(~id->ascending(meta::pure::functions::relation::EmptyOrder.FIRST));
             });
 
-  assertEquals('#TDS\n'+
-               '   id,name\n'+
-               '   null,Pierre\n'+
-               '   1,Sachin\n'+
-               '   2,George\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          null,Pierre
+          1,Sachin
+          2,George
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmptyLastTwoArg<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -191,12 +206,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortEmpt
               #->sort(~id->ascending(meta::pure::functions::relation::EmptyOrder.LAST));
             });
 
-  assertEquals('#TDS\n'+
-               '   id,name\n'+
-               '   1,Sachin\n'+
-               '   2,George\n'+
-               '   null,Pierre\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          1,Sachin
+          2,George
+          null,Pierre
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortCanonicalNullOrdering<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -211,12 +229,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortCano
               #->sort(~id->ascending());
             });
 
-  assertEquals('#TDS\n'+
-               '   id,name\n'+
-               '   1,Sachin\n'+
-               '   2,George\n'+
-               '   null,Pierre\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          1,Sachin
+          2,George
+          null,Pierre
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortMultipleColumnsMixedNullOrder<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -237,16 +258,19 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSortMult
               #->sort([~grp->ascending()->emptyLast(), ~id->descending()->emptyFirst()]);
             });
 
-  assertEquals('#TDS\n'+
-               '   grp,id\n'+
-               '   A,null\n'+
-               '   A,2\n'+
-               '   A,1\n'+
-               '   B,null\n'+
-               '   B,3\n'+
-               '   null,null\n'+
-               '   null,5\n'+
-               '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          grp,id
+          A,null
+          A,2
+          A,1
+          B,null
+          B,3
+          null,null
+          null,5
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSimpleSort_MultipleExpressions<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -287,16 +311,19 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSimpleSo
 
   let res2 =  $f->eval($expr2);
 
-  assertEquals( '#TDS\n'+
-                '   id,name\n'+
-                '   1,Neema\n'+
-                '   1,Sachin\n'+
-                '   2,George\n'+
-                '   2,Thierry\n'+
-                '   3,Pierre\n'+
-                '   4,Alex\n'+
-                '   5,David\n'+
-                '#', $res2->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          1,Neema
+          1,Sachin
+          2,George
+          2,Thierry
+          3,Pierre
+          4,Alex
+          5,David
+      #,
+      $res2
+  );
 
   let expr3 = {| 
                 let t = #TDS
@@ -315,14 +342,17 @@ function <<PCT.test>> meta::pure::functions::relation::tests::sort::testSimpleSo
 
   let res3 =  $f->eval($expr3);
 
-  assertEquals( '#TDS\n'+
-                '   id,name\n'+
-                '   5,David\n'+
-                '   4,Alex\n'+
-                '   3,Pierre\n'+
-                '   2,George\n'+
-                '   2,Thierry\n'+
-                '   1,Neema\n'+
-                '   1,Sachin\n'+
-                '#', $res3->toString());
+  meta::pure::functions::relation::assertTdsEqual(
+      #TDS
+          id,name
+          5,David
+          4,Alex
+          3,Pierre
+          2,George
+          2,Thierry
+          1,Neema
+          1,Sachin
+      #,
+      $res3
+  );
 }

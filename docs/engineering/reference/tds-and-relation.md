@@ -592,7 +592,14 @@ meta::pure::functions::relation::tests::groupBy::testSimpleGroupBy_SingleSingle<
     #->groupBy(~grp, ~newCol : x  $x.name : y  $y->joinStrings(''))
   };
   let res = $f->eval($expr);
-  assertEquals('…', $res->sort(~grp->ascending())->toString());
+  assertTdsEquivalent(
+    #TDS
+      grp, newCol
+      1, B
+      2, A
+    #,
+    $res
+  );
 }
 ```
 

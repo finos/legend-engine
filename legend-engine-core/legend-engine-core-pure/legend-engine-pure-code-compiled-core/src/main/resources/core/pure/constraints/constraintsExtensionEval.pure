@@ -81,9 +81,12 @@ function <<PCT.test>> meta::pure::constraints::functions::tests::pctTestCreateCo
 
   let res = $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   name,ageValid\n'+
-                '   Alex,null\n'+
-                '   Bad Alex,Constraint failed: ageMustBePositive\n'+
-                '#', $res->sort([~name->ascending()])->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(
+      #TDS
+          name,ageValid
+          Alex,null
+          Bad Alex,Constraint failed: ageMustBePositive
+      #,
+      $res
+  );
 }

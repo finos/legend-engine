@@ -481,6 +481,10 @@ function meta::external::query::sql::transformation::queryToPure::functionProces
       json('json_extract_path_text', Variant, {args, fc, expCtx, ctx |
         processVariantCast(^Cast(expression = $fc, type = ^ColumnType(name = 'TEXT')), processJSONExtractPath($args));
       }),
+      json('jsonb_extract_path', Variant, {args, fc, expCtx, ctx | processJSONExtractPath($args)}),
+      json('jsonb_extract_path_text', Variant, {args, fc, expCtx, ctx |
+        processVariantCast(^Cast(expression = $fc, type = ^ColumnType(name = 'TEXT')), processJSONExtractPath($args));
+      }),
       json('json_build_object', Map, {args, fc, expCtx, ctx |
         assertRelation($expCtx.relation, 'json_build_object');
         assert($args->size()->mod(2) == 0, | 'json_build_object requires an even number of arguments (key-value pairs)');

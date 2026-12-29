@@ -23,11 +23,11 @@
     },
     {
       "test": "meta::pure::functions::relation::tests::composition::testExtendWindowFilter_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   id,grp,name,newCol\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n#'\nactual:   '#TDS\\n   id,grp,name,newCol\\n   10,0,J,10\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n   1,2,A,6\\n   5,2,E,6\\n   3,3,C,10\\n   7,3,G,10\\n   4,4,D,4\\n   9,5,I,9\\n#'"
+      "expectedError": "#TDS\n   id:Integer[0..1],grp:Integer[0..1],name:String[0..1],newCol:Integer[0..1]\n   2,1,B,16\n   6,1,F,16\n   8,1,H,16\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::composition::testGroupByFilterExtendFilter_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   A,2,8,3\\n#'\nactual:   '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   D,1,10,1\\n   A,2,8,3\\n   B,2,8,2\\n#'"
+      "expectedError": "#TDS\n   grp:String[0..1],rank:Integer[0..1],sumId:Integer[0..1],sumRank:Integer[0..1]\n   A,1,9,3\n   A,2,8,3\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::composition::testNestedJoinArithmeticComparisonExpression_Function_1__Boolean_1_",
@@ -67,7 +67,7 @@
     },
     {
       "test": "meta::pure::functions::relation::tests::composition::testVariantArrayColumn_joinStrings_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   id,payload,joined\\n   1,\\'[1,2,3]\\',1,2,3\\n   2,\\'[4,5,6]\\',4,5,6\\n   3,\\'[7,8,9]\\',7,8,9\\n   4,\\'null\\',\\n#'\nactual:   '#TDS\\n   id,payload,joined\\n   1,\\'[1,2,3]\\',1,2,3\\n   2,\\'[4,5,6]\\',4,5,6\\n   3,\\'[7,8,9]\\',7,8,9\\n   4,\\'null\\',null\\n#'"
+      "expectedError": "#TDS\n   id:Integer[0..1],joinedIsEmptyString:Boolean[0..1]\n   4,true\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::composition::testVariantColumn_extend_indexExtraction_filter_Function_1__Boolean_1_",
@@ -215,7 +215,7 @@
     },
     {
       "test": "meta::pure::functions::relation::tests::extend::testOLAPAggWithNullableOrderEmptyLast_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   id,value,runningTotal\\n   1,10,10\\n   2,20,30\\n   3,30,60\\n   null,40,100\\n#'\nactual:   '#TDS\\n   id,value,runningTotal\\n   1,10,50\\n   2,20,70\\n   3,30,100\\n   null,40,40\\n#'"
+      "expectedError": "#TDS\n   id:Integer[0..1],value:Integer[0..1],runningTotal:Integer[0..1]\n   1,10,10\n   2,20,30\n   3,30,60\n   null,40,100\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::extend::testVariantColumn_fold_Function_1__Boolean_1_",
@@ -435,7 +435,7 @@
     },
     {
       "test": "meta::pure::functions::relation::tests::joinStrings::testJoinStrings_Aggregate_EmptyLast_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   names\\n   A,B,C,N\\n#'\nactual:   '#TDS\\n   names\\n   N,A,B,C\\n#'"
+      "expectedError": "#TDS\n   names:String[0..1]\n   A,B,C,N\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::lateral::testLateralJoinAreInnerJoins_Function_1__Boolean_1_",
@@ -615,11 +615,11 @@
     },
     {
       "test": "meta::pure::functions::relation::tests::over::testRange_NPreceding_UnboundedFollowing_WithNullValues_WithSinglePartition_WithOrderByASC_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   p,o,i,newCol\\n   0,1,10,50\\n   0,1,10,50\\n   0,null,30,30\\n   100,1,10,110\\n   100,2,20,110\\n   100,3,30,100\\n   100,null,20,50\\n   100,null,30,50\\n   200,1,10,110\\n   200,1,10,110\\n   200,3,30,90\\n   200,3,30,90\\n   200,null,10,30\\n   200,null,20,30\\n   300,1,10,30\\n   300,2,20,30\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   0,1,10,20\\n   0,1,10,20\\n   0,null,30,50\\n   100,1,10,60\\n   100,2,20,60\\n   100,3,30,50\\n   100,null,20,110\\n   100,null,30,110\\n   200,1,10,80\\n   200,1,10,80\\n   200,3,30,60\\n   200,3,30,60\\n   200,null,10,110\\n   200,null,20,110\\n   300,1,10,30\\n   300,2,20,30\\n#'"
+      "expectedError": "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,50\n   0,1,10,50\n   0,null,30,30\n   100,1,10,110\n   100,2,20,110\n   100,3,30,100\n   100,null,20,50\n   100,null,30,50\n   200,1,10,110\n   200,1,10,110\n   200,3,30,90\n   200,3,30,90\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::over::testRange_UnboundedPreceding_NFollowing_WithNullValues_WithSinglePartition_WithOrderByDESC_Function_1__Boolean_1_",
-      "expectedError": "\nexpected: '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,30\\n   200,null,10,30\\n   200,3,30,90\\n   200,3,30,90\\n   200,1,10,110\\n   200,1,10,110\\n   100,null,30,50\\n   100,null,20,50\\n   100,3,30,100\\n   100,2,20,110\\n   100,1,10,110\\n   0,null,30,30\\n   0,1,10,50\\n   0,1,10,50\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   300,2,20,30\\n   300,1,10,30\\n   200,null,20,110\\n   200,null,10,110\\n   200,3,30,60\\n   200,3,30,60\\n   200,1,10,80\\n   200,1,10,80\\n   100,null,30,110\\n   100,null,20,110\\n   100,3,30,50\\n   100,2,20,60\\n   100,1,10,60\\n   0,null,30,50\\n   0,1,10,20\\n   0,1,10,20\\n#'"
+      "expectedError": "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,50\n   0,1,10,50\n   0,null,30,30\n   100,1,10,110\n   100,2,20,110\n   100,3,30,100\n   100,null,20,50\n   100,null,30,50\n   200,1,10,110\n   200,1,10,110\n   200,3,30,90\n   200,3,30,90\n   200,null,10,30\n   200,null,20,30\n   300,1,10,30\n   300,2,20,30\n#\n is not equivalent to:\n"
     },
     {
       "test": "meta::pure::functions::relation::tests::pivot::testPivot_MultipleMultiple_Dynamic_Aggregation_Function_1__Boolean_1_",

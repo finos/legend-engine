@@ -83,10 +83,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -108,11 +111,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 // Vacuous truth: with nothing to compare against, every present value is greater than all of them.
@@ -133,11 +139,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 // A column of nothing but nulls is the empty relation as far as the comparison is concerned.
@@ -160,11 +169,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_NullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -185,10 +197,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_NullValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -208,10 +223,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_NullValueAndNullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -232,10 +250,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 // The predicate column is deliberately left out of the projection: that is the shape a NOT IN (subquery)
@@ -259,10 +280,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productName\n'+
-                 '   gadget\n'+
-                 '#', $res->sort(~productName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productName
+            gadget
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_String<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -283,10 +307,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   codeId,code\n'+
-                 '   2,delta\n'+
-                 '#', $res->sort(~codeId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            codeId,code
+            2,delta
+        #,
+        $res
+    );
 }
 
 // select outer_customer.id, outer_customer.name from customers as outer_customer
@@ -313,10 +340,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,name\n'+
-                 '   1,Alice\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            id,name
+            1,Alice
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_InExtend<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -338,11 +368,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productName,beatsEvery\n'+
-                 '   gadget,false\n'+
-                 '   widget,true\n'+
-                 '#', $res->sort(~productName->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productName,beatsEvery
+            gadget,false
+            widget,true
+        #,
+        $res
+    );
 }
 
 // The searched column is a grouping key, so the null has to be excluded through HAVING rather than WHERE.
@@ -369,10 +402,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            3,400
+        #,
+        $res
+    );
 }
 
 // A limit fixes which rows reach the comparison, so the null cannot be dropped inside the limited query the
@@ -401,10 +437,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::testGreaterThanAll_DerivedRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -426,8 +465,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::greaterThanAll::te
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            3,400
+        #,
+        $res
+    );
 }

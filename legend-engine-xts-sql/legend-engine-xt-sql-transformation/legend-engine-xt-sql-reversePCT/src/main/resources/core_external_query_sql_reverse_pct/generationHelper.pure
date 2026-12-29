@@ -94,6 +94,18 @@ function meta::external::query::sql::reversePCT::generator::n(f:ConcreteFunction
   ^meta::external::query::sql::reversePCT::generator::FunctionInput(func = $f, generateSQL=false);
 }
 
+// A TDS literal keeps only the column names in its csv text, and a csv() source infers every other type
+// from the values, so a Variant column would come back as String
+function <<access.private>> meta::external::query::sql::reversePCT::generator::csvWithVariantColumnTypes(tds:meta::pure::metamodel::relation::TDS<Any>[1]):String[1]
+{
+  let headerEnd = $tds.csv->indexOf('\n');
+  let header = if($headerEnd == -1, | $tds.csv, | $tds.csv->substring(0, $headerEnd));
+  let typedHeader = $header->split(',')->zip($tds->columns())->map(p |
+      $p.first + if($p.second.classifierGenericType.typeArguments->at(1).rawType == meta::pure::metamodel::variant::Variant, | ':meta::pure::metamodel::variant::Variant', | '')
+  )->joinStrings(',');
+  $typedHeader + $tds.csv->substring($header->length());
+}
+
 function meta::external::query::sql::reversePCT::generator::generateTests(funcKind:String[1], filePath:String[1], tests:meta::external::query::sql::reversePCT::generator::FunctionInput[*]):String[1]
 {  
   let resTests = $tests->map(test|
@@ -108,7 +120,7 @@ function meta::external::query::sql::reversePCT::generator::generateTests(funcKi
                                                       let sql = $reprocessed.second.replaced->fold({
                                                                                                       a,b| let table = $a.second.sourceElement->cast(@meta::relational::metamodel::relation::Table);
                                                                                                           let index = $reprocessed.second.replaced->indexOf($a);
-                                                                                                          $b->replace($schema.name+'.'+$table.name->toOne(), 'csv(\''+$a.first.csv->replace('\r','')
+                                                                                                          $b->replace($schema.name+'.'+$table.name->toOne(), 'csv(\''+$a.first->csvWithVariantColumnTypes()->replace('\r','')
                                                                                                             ->replace('\n','\\n')->replace('                  ','')
                                                                                                             ->replace(', ',',')
                                                                                                             // the csv body is embedded in a SQL string literal, whose only escape is quote doubling

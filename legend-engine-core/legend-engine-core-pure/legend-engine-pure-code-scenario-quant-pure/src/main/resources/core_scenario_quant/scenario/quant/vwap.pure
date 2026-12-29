@@ -128,7 +128,7 @@ function <<PCT.test>> meta::external::scenario::quant::vwap::testMonthlyVWAP<T|m
          AAPL,2026-02-01T00:00:00.000+0000,227944933333.33,1097000000,207.79
          AAPL,2026-03-01T00:00:00.000+0000,140986233333.33,637000000,221.33
       #,
-      $res->sort([~symbol->ascending(), ~month->ascending()]),
+      $res,
       0.00001
     );
 }

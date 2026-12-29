@@ -27,7 +27,7 @@
     },
     {
       "test" : "meta::pure::functions::relation::tests::composition::testExtendWindowFilter_Function_1__Boolean_1_",
-      "expectedError" : "\nexpected: '#TDS\\n   id,grp,name,newCol\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n#'\nactual:   '#TDS\\n   id,grp,name,newCol\\n   10,0,J,10\\n   2,1,B,16\\n   6,1,F,16\\n   8,1,H,16\\n   1,2,A,6\\n   5,2,E,6\\n   3,3,C,10\\n   7,3,G,10\\n   4,4,D,4\\n   9,5,I,9\\n#'"
+      "expectedError" : "#TDS\n   id:Integer[0..1],grp:Integer[0..1],name:String[0..1],newCol:Integer[0..1]\n   2,1,B,16\n   6,1,F,16\n   8,1,H,16\n#\n is not equivalent to:\n"
     },
     {
       "test" : "meta::pure::functions::relation::tests::composition::testFilterPostProject_Function_1__Boolean_1_",
@@ -43,7 +43,7 @@
     },
     {
       "test" : "meta::pure::functions::relation::tests::composition::testGroupByFilterExtendFilter_Function_1__Boolean_1_",
-      "expectedError" : "\nexpected: '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   A,2,8,3\\n#'\nactual:   '#TDS\\n   grp,rank,sumId,sumRank\\n   A,1,9,3\\n   D,1,10,1\\n   A,2,8,3\\n   B,2,8,2\\n#'"
+      "expectedError" : "#TDS\n   grp:String[0..1],rank:Integer[0..1],sumId:Integer[0..1],sumRank:Integer[0..1]\n   A,1,9,3\n   A,2,8,3\n#\n is not equivalent to:\n"
     },
     {
       "test" : "meta::pure::functions::relation::tests::composition::testMixColumnNamesRenameExtend_Function_1__Boolean_1_",
@@ -331,7 +331,7 @@
     },
     {
       "test" : "meta::pure::functions::relation::tests::over::testRange_UnboundedPreceding_NPreceding_WithSinglePartition_WithOrderByDESC_Function_1__Boolean_1_",
-      "expectedError" : "\nexpected: '#TDS\\n   p,o,i,newCol\\n   300,2,20,null\\n   300,1,10,20\\n   200,3,30,null\\n   200,3,30,null\\n   200,2,20,60\\n   200,1,10,80\\n   200,1,10,80\\n   200,1,10,80\\n   100,3,30,null\\n   100,3,30,null\\n   100,2,20,60\\n   100,2,20,60\\n   100,1,10,100\\n   0,3,30,null\\n   0,1,10,30\\n   0,1,10,30\\n#'\nactual:   '#TDS\\n   p,o,i,newCol\\n   300,2,20,null\\n   300,1,10,20\\n   200,3,30,null\\n   200,3,30,null\\n   200,2,20,60\\n   200,1,10,null\\n   200,1,10,80\\n   200,1,10,80\\n   100,3,30,null\\n   100,3,30,null\\n   100,2,20,60\\n   100,2,20,60\\n   100,1,10,100\\n   0,3,30,null\\n   0,1,10,30\\n   0,1,10,30\\n#'"
+      "expectedError" : "#TDS\n   p:Integer[0..1],o:Integer[0..1],i:Integer[0..1],newCol:Integer[0..1]\n   0,1,10,30\n   0,1,10,30\n   0,3,30,null\n   100,1,10,100\n   100,2,20,60\n   100,2,20,60\n   100,3,30,null\n   100,3,30,null\n   200,1,10,80\n   200,1,10,80\n   200,1,10,80\n   200,2,20,60\n   200,3,30,null\n   200,3,30,null\n   300,1,10,20\n   300,2,20,null\n#\n is not equivalent to:\n"
     },
     {
       "test" : "meta::pure::functions::relation::tests::pivot::testPivot_MultipleMultiple_Dynamic_Aggregation_Function_1__Boolean_1_",

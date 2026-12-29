@@ -57,8 +57,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::eval::testSimpleEv
 
   let res =  $f->eval($expr)->toOne();
 
-  assertEquals( '#TDS\n'+
-                '   id,code,total\n'+
-                '   -1,-4,-5\n'+
-                '#', $res->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(
+      #TDS
+          id,code,total
+          -1,-4,-5
+      #,
+      $res
+  );
 }

@@ -106,11 +106,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            3,Sales
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsCorrelated_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -133,10 +136,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            2,Support
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsCorrelated_ExtraInnerPredicate<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -159,10 +165,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsOnEmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -182,11 +191,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            2,Support
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsUncorrelated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -206,11 +218,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '   2,Support\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+            2,Support
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsSelfReferencing<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -232,12 +247,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
     // Row 5 is its own parent, so a subquery that lost its correlation degenerates to
     // `p.id == p.parentId` -- true for every outer row, returning all five. That is what
     // distinguishes a lost correlation from a correct self-join here.
-    assertEquals('#TDS\n'+
-                 '   id,parentId\n'+
-                 '   2,1\n'+
-                 '   3,1\n'+
-                 '   5,5\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,parentId
+            2,1
+            3,1
+            5,5
+        #,
+        $res
+    );
 }
 
 // Three relations nested two subqueries deep, all sharing the column name `id`, so each reference has to
@@ -267,11 +285,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   id,name\n'+
-                 '   1,Engineering\n'+
-                 '   3,Sales\n'+
-                 '#', $res->sort(~id->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,name
+            1,Engineering
+            3,Sales
+        #,
+        $res
+    );
 }
 
 // Projected rather than filtered, so the subquery lands in `columns` instead of `filteringOperation`.
@@ -295,12 +316,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName,hasEmployees\n'+
-                 '   1,Engineering,true\n'+
-                 '   2,Support,false\n'+
-                 '   3,Sales,true\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName,hasEmployees
+            1,Engineering,true
+            2,Support,false
+            3,Sales,true
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExistsOnGroupedRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -324,8 +348,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::exists::testExists
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   departmentId,departmentName\n'+
-                 '   1,Engineering\n'+
-                 '#', $res->sort(~departmentId->ascending())->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            departmentId,departmentName
+            1,Engineering
+        #,
+        $res
+    );
 }

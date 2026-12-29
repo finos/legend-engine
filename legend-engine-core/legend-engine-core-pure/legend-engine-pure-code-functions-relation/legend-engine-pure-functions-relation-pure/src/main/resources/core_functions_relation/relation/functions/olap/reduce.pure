@@ -111,7 +111,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,1,0,0
             300,2,0,0
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }
@@ -163,7 +163,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,1,0,0
             300,2,0,0
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }
@@ -215,7 +215,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,1,0,0
             300,2,0,0
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }
@@ -267,7 +267,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,1,10,30
             300,2,20,30
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }
@@ -319,7 +319,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             0,1,10,20
             0,1,10,20
         #,
-        $res->sort([~p->descending(), ~o->descending(), ~i->descending()]),
+        $res,
         0.00001
     );
 }
@@ -371,7 +371,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,1,10,30
             300,2,20,30
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }
@@ -423,7 +423,7 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
             300,2024-01-29T00:32:34.000+0000,10,20
             300,2024-01-30T00:32:34.000+0000,20,null
         #,
-        $res->sort([~p->ascending(), ~o->ascending(), ~i->ascending()]),
+        $res,
         0.00001
     );
 }

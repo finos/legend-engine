@@ -4080,6 +4080,8 @@ function <<access.private>> meta::external::query::sql::transformation::queryToP
       let castName = $c.type.name->toUpper();
 
       [
+        // Postgres casts json to text as its JSON text, quotes included; only ->> and #>> unquote, via processVariantCast
+        pair($type == Variant && $castName->in(['TEXT', 'VARCHAR']), | sfe(toJson_Variant_1__String_1_, $expression)),
         pair($type == Variant, | processVariantCast($c, $expression)),
         pair($castName == 'VARCHAR', | processVarcharCast($c, $expression, $expContext, $context)),
         pair($castName == 'NUMERIC' || $castName == 'DECIMAL', | processNumericCast($c, $expression, $expContext, $context)),
@@ -4247,7 +4249,8 @@ function <<access.private>> meta::external::query::sql::transformation::queryToP
     pair('NUMERIC', Decimal),
     pair('DECIMAL', Decimal),
     pair('TIMESTAMP', DateTime),
-    pair('JSON', Variant)
+    pair('JSON', Variant),
+    pair('JSONB', Variant)
   ]->getValue($name->toUpper());
 }
 

@@ -86,10 +86,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testSimpl
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_Negated<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -110,11 +113,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_EmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -134,10 +140,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -158,10 +166,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NegatedEmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -181,11 +191,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NegatedNullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -206,11 +219,14 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NullValue<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -230,10 +246,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NullValueAgainstEmptyRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -253,10 +272,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NullValueAgainstNullInRelation<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -277,10 +298,12 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_MoreThanOneRow<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -319,10 +342,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   personId,name\n'+
-                 '   2,Bob\n'+
-                 '#', $res->sort(~personId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            personId,name
+            2,Bob
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_CorrelatedSubQuery<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -343,10 +369,13 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NegatedBuriedInAnd<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -367,12 +396,15 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '   2,250\n'+
-                 '   3,400\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+            2,250
+            3,400
+        #,
+        $res
+    );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqualTo_NegatedBuriedInOr<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -393,8 +425,11 @@ function <<PCT.test>> meta::pure::functions::relation::tests::equalTo::testEqual
 
     let res = $f->eval($expr);
 
-    assertEquals('#TDS\n'+
-                 '   productId,price\n'+
-                 '   1,100\n'+
-                 '#', $res->sort(~productId->ascending())->toString());
+    assertTdsEquivalent(
+        #TDS
+            productId,price
+            1,100
+        #,
+        $res
+    );
 }

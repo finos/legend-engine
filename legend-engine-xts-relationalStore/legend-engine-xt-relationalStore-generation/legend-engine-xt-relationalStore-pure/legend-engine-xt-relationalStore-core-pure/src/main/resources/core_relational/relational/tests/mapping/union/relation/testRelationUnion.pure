@@ -32,7 +32,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Anand
@@ -40,8 +40,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Scott
         Taylor
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionOfTwoRelationMappings_FilterAcrossSets():Boolean[1]
@@ -52,13 +52,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Scott
         Taylor
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_FilterWithStartsWith():Boolean[1]
@@ -69,12 +69,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Scott
-     #->toString(),
-     $result.values->at(0)->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_FilterInRelationFunc():Boolean[1]
@@ -86,15 +86,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::relational::extension::relationalExtensions()
    );
    // Roberts is excluded because personSet1FirmXOnlyFunc filters to FirmID = 1.
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Anand
         Scott
         Taylor
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionOfRelationAndRelational_SimpleProject():Boolean[1]
@@ -105,7 +105,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Anand
@@ -113,8 +113,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Scott
         Taylor
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionOfRelationAndRelational_FilterAcrossSets():Boolean[1]
@@ -125,13 +125,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Anand
         Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionOfRelationAndRelational_FilterWithStartsWith():Boolean[1]
@@ -142,12 +142,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Wright
-     #->toString(),
-     $result.values->at(0)->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_FunctionInMappingProject():Boolean[1]
@@ -158,7 +158,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         1Anand
@@ -166,8 +166,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         1Scott
         2Taylor
         2Wright
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_FunctionInMappingQuery():Boolean[1]
@@ -180,13 +180,13 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         1Anand
         2Taylor
-     #->toString(),
-     $result.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_ConstantInMappingProject():Boolean[1]
@@ -197,7 +197,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         first
         Bob
@@ -205,8 +205,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Bob
         George
         George
-     #->toString(),
-     $result.values->at(0)->sort([~first->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_EmbeddedFirmProject():Boolean[1]
@@ -217,7 +217,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    ).values->at(0);
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         lastName, legalName
         Anand, Firm X
@@ -225,8 +225,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Scott, Firm X
         Taylor, Firm X
         Wright, Firm X
-     #->toString(),
-     $result->sort([~lastName->ascending()])->toString());
+     #,
+     $result);
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_EmbeddedFirmFilter():Boolean[1]
@@ -237,15 +237,15 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Anand
         Scott
         Taylor
         Wright
-     #->toString(),
-     $resultFirmX.values->at(0)->sort([~name->ascending()])->toString());
+     #,
+     $resultFirmX.values->at(0));
 
    let resultFirmA = execute(
       |Person.all()->filter(p|$p.firm.legalName == 'Firm A')->project(~[name:p|$p.lastName]),
@@ -253,12 +253,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Roberts
-     #->toString(),
-     $resultFirmA.values->at(0)->toString());
+     #,
+     $resultFirmA.values->at(0));
 }
 
 function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::relation::testUnionTwoRelationMappings_EnumFilter():Boolean[1]
@@ -269,12 +269,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         New York
-     #->toString(),
-     $resultCity.values->at(0)->toString());
+     #,
+     $resultCity.values->at(0));
 
    let resultRegion = execute(
       |Address.all()->filter(a|$a.type == GeographicEntityType.REGION)->project(~[name:a|$a.name]),
@@ -282,12 +282,12 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         name
         Hoboken
-     #->toString(),
-     $resultRegion.values->at(0)->toString());
+     #,
+     $resultRegion.values->at(0));
 }
 
 function <<access.private>> meta::relational::tests::mapping::union::relation::testTds(func: FunctionDefinition<{->TabularDataSet[1]}>[1], mapping: Mapping[1], db: Database[1], expectedRows: String[*]): Boolean[1]
@@ -347,7 +347,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11
         Anand, , Anand, , Anand, , Anand, , Anand, , Anand,
@@ -355,8 +355,8 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Scott, , Scott, , Scott, , Scott, , Scott, , Scott,
         Taylor, , Taylor, , Taylor, , Taylor, , Taylor, , Taylor,
         Wright, , Wright, , Wright, , Wright, , Wright, , Wright,
-     #->toString(),
-     $result.values->at(0)->sort([~c0->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }
 
 // Bounded-growth guarantee: a 2-leg union must compile to exactly one `union all` fragment,
@@ -383,7 +383,7 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
       meta::external::store::relational::tests::testRuntime(myDB),
       meta::relational::extension::relationalExtensions()
    );
-   assertEquals(
+   assertTdsEquivalent(
      #TDS
         c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11
         Anand, , Anand, , Anand, , Anand, , Anand, , Anand,
@@ -391,6 +391,6 @@ function <<test.Test, test.AlloyOnly>> meta::relational::tests::mapping::union::
         Scott, , Scott, , Scott, , Scott, , Scott, , Scott,
         Taylor, , Taylor, , Taylor, , Taylor, , Taylor, , Taylor,
         Wright, , Wright, , Wright, , Wright, , Wright, , Wright,
-     #->toString(),
-     $result.values->at(0)->sort([~c0->ascending()])->toString());
+     #,
+     $result.values->at(0));
 }

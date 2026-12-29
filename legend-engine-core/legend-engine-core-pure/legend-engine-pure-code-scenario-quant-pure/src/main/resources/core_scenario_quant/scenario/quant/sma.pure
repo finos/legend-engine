@@ -179,7 +179,7 @@ function <<PCT.test>> meta::external::scenario::quant::sma::testSimpleMovingAver
          AAPL,2026-02-24T00:00:00.000+0000,143.50,141.12
          AAPL,2026-02-25T00:00:00.000+0000,145.00,142.48
       #,
-      $res->sort([~symbol->ascending(), ~time->ascending()]),
+      $res,
       0.00001
     );
 }

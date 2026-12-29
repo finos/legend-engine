@@ -175,7 +175,7 @@ function <<PCT.test>> meta::external::scenario::quant::gap::testGapAnalysis<T|m>
          AAPL,2026-02-24T09:30:00.000+0000,222.00,223.70,1.44
          AAPL,2026-02-25T09:30:00.000+0000,223.70,224.60,0.0
        #,
-       $res->sort([~symbol->ascending(), ~time->ascending()]),
+       $res,
        0.00001
     );
 }

@@ -72,19 +72,22 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,10\n'+
-                  '   8,1,H,8\n'+
-                  '   6,1,F,8\n'+
-                  '   2,1,B,8\n'+
-                  '   5,2,E,5\n'+
-                  '   1,2,A,5\n'+
-                  '   7,3,G,7\n'+
-                  '   3,3,C,7\n'+
-                  '   4,4,D,4\n'+
-                  '   9,5,I,9\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,10
+            8,1,H,8
+            6,1,F,8
+            2,1,B,8
+            5,2,E,5
+            1,2,A,5
+            7,3,G,7
+            3,3,C,7
+            4,4,D,4
+            9,5,I,9
+        #,
+        $res
+    );
 }
 
 
@@ -108,17 +111,20 @@ function <<PCT.test, PCTRelationQualifier.relation, PCTRelationQualifier.olap>> 
 
     let res =  $f->eval($expr);
 
-    assertEquals( '#TDS\n'+
-                  '   id,grp,name,newCol\n'+
-                  '   10,0,J,null\n'+
-                  '   8,1,H,null\n'+
-                  '   6,1,F,6\n'+
-                  '   2,1,B,6\n'+
-                  '   5,2,E,null\n'+
-                  '   1,2,A,1\n'+
-                  '   7,3,G,null\n'+
-                  '   3,3,C,3\n'+
-                  '   4,4,D,null\n'+
-                  '   9,5,I,null\n'+
-                  '#', $res->sort([~grp->ascending(), ~id->descending()])->toString());
+    meta::pure::functions::relation::assertTdsEquivalent(
+        #TDS
+            id,grp,name,newCol
+            10,0,J,null
+            8,1,H,null
+            6,1,F,6
+            2,1,B,6
+            5,2,E,null
+            1,2,A,1
+            7,3,G,null
+            3,3,C,3
+            4,4,D,null
+            9,5,I,null
+        #,
+        $res
+    );
 }

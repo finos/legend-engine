@@ -87,19 +87,22 @@ function <<PCT.test>> meta::pure::functions::relation::tests::recurse::testFibon
                              )};
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   depth,number,nextNumber\n'+
-                '   0,0,1\n'+
-                '   1,1,1\n'+
-                '   2,1,2\n'+
-                '   3,2,3\n'+
-                '   4,3,5\n'+
-                '   5,5,8\n'+
-                '   6,8,13\n' + 
-                '   7,13,21\n'+
-                '   8,21,34\n'+
-                '   9,34,55\n'+
-                '#', $res->sort([~depth->ascending(),~number->ascending()])->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(
+      #TDS
+          depth,number,nextNumber
+          0,0,1
+          1,1,1
+          2,1,2
+          3,2,3
+          4,3,5
+          5,5,8
+          6,8,13
+          7,13,21
+          8,21,34
+          9,34,55
+      #,
+      $res
+  );
 }
 
 function <<PCT.test>> meta::pure::functions::relation::tests::recurse::testOrgHierarchy_multiStatement<T|m>(f:Function<{Function<{->T[m]}>[1]->T[m]}>[1]):Boolean[1]
@@ -139,13 +142,16 @@ function <<PCT.test>> meta::pure::functions::relation::tests::recurse::testOrgHi
 
   let res =  $f->eval($expr);
 
-  assertEquals( '#TDS\n'+
-                '   title,employeeId,managerId,managerTitle\n'+
-                '   President,1,null,N/A\n'+
-                '   Vice President Engineering,10,1,President\n'+
-                '   Vice President HR,20,1,President\n'+
-                '   Programmer,100,10,Vice President Engineering\n'+
-                '   QA Engineer,101,10,Vice President Engineering\n'+
-                '   Recruitment Analyst,200,20,Vice President HR\n'+
-                '#', $res->sort([~employeeId->ascending()])->toString());
+  meta::pure::functions::relation::assertTdsEquivalent(
+      #TDS
+          title,employeeId,managerId,managerTitle
+          President,1,null,N/A
+          Vice President Engineering,10,1,President
+          Vice President HR,20,1,President
+          Programmer,100,10,Vice President Engineering
+          QA Engineer,101,10,Vice President Engineering
+          Recruitment Analyst,200,20,Vice President HR
+      #,
+      $res
+  );
 }
