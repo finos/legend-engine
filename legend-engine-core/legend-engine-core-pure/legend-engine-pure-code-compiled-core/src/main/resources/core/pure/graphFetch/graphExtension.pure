@@ -1181,7 +1181,17 @@ function <<access.private>> meta::pure::graphFetch::searchBackEdges(search:BackE
 function <<access.private>> meta::pure::graphFetch::preferIntermediateCandidates(candidates:AbstractProperty<Any>[*], target:Class<Any>[1]): AbstractProperty<Any>[*]
 {
    let exact = $candidates->filter(p | $p.genericType.rawType->toOne() == $target);
-   $exact->sortBy(p | $p.name->toOne())->concatenate($candidates->filter(p | !($p.genericType.rawType->toOne() == $target))->sortBy(p | $p.name->toOne()));
+   $exact->sortByNameThenOwner()->concatenate($candidates->filter(p | !($p.genericType.rawType->toOne() == $target))->sortByNameThenOwner());
+}
+
+// Candidates come out of a map keyed by class, whose iteration order varies between JVM runs, so a tie on
+// name has to be broken explicitly.
+function <<access.private>> meta::pure::graphFetch::sortByNameThenOwner(properties:AbstractProperty<Any>[*]): AbstractProperty<Any>[*]
+{
+   $properties->sort({a, b | let byName = $a.name->toOne()->compare($b.name->toOne());
+                             if($byName != 0,
+                                | $byName,
+                                | $a->meta::pure::functions::meta::ownerClass()->elementToPath()->compare($b->meta::pure::functions::meta::ownerClass()->elementToPath()));});
 }
 
 function meta::pure::graphFetch::propertyTreeToGraphFetchTree(pTree:PropertyPathTree[1], ownerClass:Class<Any>[1]): RootGraphFetchTree<Any>[1]

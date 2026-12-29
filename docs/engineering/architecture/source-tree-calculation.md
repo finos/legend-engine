@@ -297,7 +297,7 @@ tree calculation:
 | `lookupIntermediateCandidates` | Finds every property whose return type reaches a target class (equal or subtype). |
 | `buildPropertyPathUptoOwner` | Wraps a subtree with the intermediate-class hops needed to rejoin owner, taking the chain of hops from `searchBackEdges`. |
 | `searchBackEdges` | Depth-first search backwards from a class to owner. Tries candidates in `preferIntermediateCandidates` order and backtracks out of dead ends; a shared `explored` set guards against cycles. See §11.6. |
-| `preferIntermediateCandidates` | Orders candidate back-edge properties: exact-return-type matches first, then the rest, each alphabetically. |
+| `preferIntermediateCandidates` | Orders candidate back-edge properties: exact-return-type matches first, then the rest, each by property name and then by the path of the owning class. |
 | `propertyTreeToGraphFetchTree` | Converts a `PropertyPathTree` to a `RootGraphFetchTree<Any>`. |
 | `addPropertyGraphFetchTrees` (3-arity) | Walks a `PropertyPathTree`, attaching matching properties to a graph-fetch tree. |
 | `addPropertyGraphFetchTrees` (4-arity) | Inner helper. Builds a `SystemGeneratedPropertyGraphFetchTree` and recurses children. |
@@ -1141,7 +1141,8 @@ existed. The classes in `sourceTreeCalc::mutualCycle` have that shape.
 
 **Shipped: depth-first search with backtracking.** `searchBackEdges`
 tries candidates in `preferIntermediateCandidates` order (exact return
-type first, then the rest, each alphabetically) and takes the first
+type first, then the rest, each by property name and then by owning
+class path, so the choice does not vary between runs) and takes the first
 chain that reaches owner. `buildPropertyPathUptoOwner` then folds the
 chain into wrapper nodes around the subtree. The `explored` set is
 shared across sibling branches, not only down the current path, so each

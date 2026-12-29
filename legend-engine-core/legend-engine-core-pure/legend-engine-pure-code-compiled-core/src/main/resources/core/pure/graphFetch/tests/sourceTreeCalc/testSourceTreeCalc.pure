@@ -4079,3 +4079,139 @@ Mapping meta::pure::graphFetch::tests::sourceTreeCalc::constantRef::ConstantRefe
     xOut  : $src.x
   }
 )
+
+###Pure
+import meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::*;
+import meta::pure::graphFetch::*;
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item
+{
+  id : String[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item1 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder1
+{
+  item : Item1[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item2 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder2
+{
+  item : Item2[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item3 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder3
+{
+  item : Item3[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item4 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder4
+{
+  item : Item4[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item5 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder5
+{
+  item : Item5[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item6 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder6
+{
+  item : Item6[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item7 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder7
+{
+  item : Item7[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Item8 extends Item
+{
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::Holder8
+{
+  item : Item8[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactHolder1
+{
+  item : Item[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactHolder2
+{
+  item : Item[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::SubTypeOwner
+{
+  holder8 : Holder8[1];
+  holder7 : Holder7[1];
+  holder6 : Holder6[1];
+  holder5 : Holder5[1];
+  holder4 : Holder4[1];
+  holder3 : Holder3[1];
+  holder2 : Holder2[1];
+  holder1 : Holder1[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::ExactOwner
+{
+  exactHolder2 : ExactHolder2[1];
+  exactHolder1 : ExactHolder1[1];
+  holder1 : Holder1[1];
+}
+
+// Every HolderN.item returns a different subtype of Item, so the candidates tie on name and sit under
+// different keys of the property map. The owning class has to decide which one is used.
+function <<test.Test>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::testSameNamedSubTypeCandidatesAreOrderedByOwner():Boolean[1]
+{
+  assertEquals(['Holder1.item', 'SubTypeOwner.holder1'], SubTypeOwner->backEdgesToItem());
+}
+
+function <<test.Test>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::testSameNamedExactCandidatesAreOrderedByOwner():Boolean[1]
+{
+  assertEquals(['ExactHolder1.item', 'ExactOwner.exactHolder1'], ExactOwner->backEdgesToItem());
+}
+
+function <<access.private>>
+  meta::pure::graphFetch::tests::sourceTreeCalc::backEdgeTie::backEdgesToItem(owner:Class<Any>[1]):String[*]
+{
+  let ownerProperties = $owner->meta::pure::functions::meta::allNestedProperties()
+                              ->filter(p | $p->functionReturnType().rawType->toOne()->instanceOf(Class))
+                              ->groupBy(p | $p.genericType.rawType->toOne());
+  let id = ^meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree(display = 'id', value = ^meta::pure::lineage::scanProperties::PropertyPathNode(class = Item, property = Item->propertyByName('id')->toOne()));
+  let path = $id->buildPropertyPathUptoOwner($owner, $ownerProperties);
+  let hop = $path.children->toOne();
+  [$hop, $path].value->cast(@meta::pure::lineage::scanProperties::PropertyPathNode)->map(n | $n.class.name->toOne() + '.' + $n.property.name->toOne());
+}
