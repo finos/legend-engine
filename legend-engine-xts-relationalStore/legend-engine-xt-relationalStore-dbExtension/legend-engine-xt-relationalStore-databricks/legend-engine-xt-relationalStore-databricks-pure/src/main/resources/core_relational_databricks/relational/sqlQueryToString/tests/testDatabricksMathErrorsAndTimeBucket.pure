@@ -88,6 +88,39 @@ function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks
     simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions())}, 'Cannot divide 7 by zero');
 }
 
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testFailingLiteralInIfBranchIsCheckedAtRunTimeDatabricks():Boolean[1]
+{
+  let sql = toSQLString(|Trade.all()->project(t|if($t.quantity > 1000, |sqrt(-4) + 1, |0.0), 'x'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
+  assertEquals('select case when `root`.quantity > 1000 then (case when -4 < 0 then raise_error(concat(\'Unable to compute sqrt of \', cast(-4 as string))) else sqrt(-4) end + 1) else 0.0 end as `x` from tradeTable as `root`', $sql);
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testFailingLiteralAfterAndIsCheckedAtRunTimeDatabricks():Boolean[1]
+{
+  let sql = toSQLString(|Trade.all()->filter(t|($t.quantity > 1000) && (7->rem(0) == 1))->project(t|$t.quantity, 'q'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
+  assertEquals('select `root`.quantity as `q` from tradeTable as `root` where (`root`.quantity > 1000 and mod(7,0) = 1)', $sql);
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testFailingLiteralAfterOrIsCheckedAtRunTimeDatabricks():Boolean[1]
+{
+  let sql = toSQLString(|Trade.all()->project(t|($t.quantity > 1000) || (1->bitShiftLeft(63) == 1), 'x'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
+  assertEquals('select (`root`.quantity > 1000 or (case when 63 < 0 or 63 > 62 then raise_error(\'Unsupported number of bits to shift - max bits allowed is 62\') else shiftleft(cast(1 as bigint), 63) end) = 1) as `x` from tradeTable as `root`', $sql);
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testFailingLiteralBeforeAndFailsDatabricks():Boolean[1]
+{
+  assertError({|toSQLString(|Trade.all()->filter(t|(7->rem(0) == 1) && ($t.quantity > 1000))->project(t|$t.quantity, 'q'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions())}, 'Cannot divide 7 by zero');
+}
+
+function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testFailingLiteralInIfConditionFailsDatabricks():Boolean[1]
+{
+  assertError({|toSQLString(|Trade.all()->project(t|if(sqrt(-4) > 1, |1, |0), 'x'),
+    simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions())}, 'Unable to compute sqrt of -4');
+}
+
 function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testLagDropsWindowFrameDatabricks():Boolean[1]
 {
   assertEquals('lag(quantity) OVER (Order By settlementDateTime asc nulls last)',

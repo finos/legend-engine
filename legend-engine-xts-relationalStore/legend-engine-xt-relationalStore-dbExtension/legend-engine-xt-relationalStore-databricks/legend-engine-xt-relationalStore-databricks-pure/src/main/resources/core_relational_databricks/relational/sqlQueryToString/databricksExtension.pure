@@ -43,10 +43,9 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
    let reservedWords = databricksReservedWords();
    let literalProcessors = getDefaultLiteralProcessors()->putAll(getLiteralProcessorsForDatabricks());
    let literalProcessor = {type:Type[1]| $literalProcessors->get(if($type->instanceOf(Enumeration), | Enum, | $type))->toOne()};
-   let baseDynaFuncDispatch = getDynaFunctionToSqlDefault($literalProcessor)->groupBy(d| $d.funcName)->putAll(
-     getDynaFunctionToSqlForDatabricks()->groupBy(d| $d.funcName))->getDynaFunctionDispatcher();
+   let baseDynaFuncDispatch = $literalProcessor->baseDynaFuncDispatchForDatabricks();
    // VARIANT array operands need a `cast(... as array<variant>)`; typed arrays stay bare (Snowflake-matching).
-   let dynaFuncDispatch = {func:DynaFunction[1], sgc:SqlGenerationContext[1] | $func->dynaFuncDispatchForDatabricks($sgc, $baseDynaFuncDispatch)};
+   let dynaFuncDispatch = {func:DynaFunction[1], sgc:SqlGenerationContext[1] | $func->dynaFuncDispatchForDatabricks($sgc, $baseDynaFuncDispatch, [])};
 
    ^DbExtension(
       setOperationSupport = standardSetOperationSupport(),
@@ -330,14 +329,20 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
   ];
 }
 
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::baseDynaFuncDispatchForDatabricks(literalProcessor:meta::pure::metamodel::function::Function<{Type[1]->LiteralProcessor[1]}>[1]):meta::pure::metamodel::function::Function<{DynaFunction[1], SqlGenerationContext[1]->DynaFunctionToSql[1]}>[1]
+{
+   getDynaFunctionToSqlDefault($literalProcessor)->groupBy(d| $d.funcName)->putAll(
+     getDynaFunctionToSqlForDatabricks()->groupBy(d| $d.funcName))->getDynaFunctionDispatcher();
+}
+
 // Swaps in the array<variant> codegen when the array operand is relationally VARIANT. The decision
 // needs the operand's relational type (only available on the DynaFunction node, not the rendered SQL),
 // so it is made here rather than inside a `ToSql` transform.
-function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::dynaFuncDispatchForDatabricks(func:DynaFunction[1], sgc:SqlGenerationContext[1], baseDispatch:meta::pure::metamodel::function::Function<{DynaFunction[1], SqlGenerationContext[1]->DynaFunctionToSql[1]}>[1]):DynaFunctionToSql[1]
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::dynaFuncDispatchForDatabricks(func:DynaFunction[1], sgc:SqlGenerationContext[1], baseDispatch:meta::pure::metamodel::function::Function<{DynaFunction[1], SqlGenerationContext[1]->DynaFunctionToSql[1]}>[1], literalFailuresLeftToRunTime:DynaFunction[*]):DynaFunctionToSql[1]
 {
    if($func->isQuantifiedComparisonForDatabricks(),
       | ^DynaFunctionToSql(funcName = $func.name, stateMatch = [], toSql = ^ToSql(format='%s', transform={p:String[*] | [$func->rewriteQuantifiedComparisonForDatabricks($sgc)]})),
-      | let literalFailure = $func->literalFailureMessageForDatabricks();
+      | let literalFailure = if($literalFailuresLeftToRunTime->exists(f | $f->is($func)), | [], | $func->literalFailureMessageForDatabricks());
         assert($literalFailure->isEmpty(), | $literalFailure->toOne());
         if($func.name == 'timeBucket' && $func.parameters->size() == 3,
            | $func->timeBucketDynaFunctionToSqlForDatabricks(),
@@ -417,6 +422,37 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
       | 'The low bound (' + $bounds->at(0)->toString() + ') can\'t be higher than the high bound (' + $bounds->at(1)->toString() + ') in a slice operation',
       | []
    );
+}
+
+// Pure evaluates only the taken branch of an if/case and stops &&/|| once the result is known, so a failing
+// literal call there must not fail plan generation. Its run-time check raises only if Spark evaluates it.
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::literalFailuresInConditionalBranchesForDatabricks(s:SelectSQLQuery[1]):DynaFunction[*]
+{
+   $s.columns->concatenate($s.filteringOperation)->concatenate($s.havingOperation)->concatenate($s.qualifyOperation)
+      ->concatenate($s.groupBy)->concatenate($s.orderBy.column)
+      ->map(op | $op->literalFailuresInConditionalBranchesForDatabricks(false));
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::literalFailuresInConditionalBranchesForDatabricks(op:RelationalOperationElement[1], isConditional:Boolean[1]):DynaFunction[*]
+{
+   $op->match([
+      f:DynaFunction[1] |
+         let alwaysEvaluated = if($f.name->in(['if', 'case', 'and', 'or']), | 1, | $f.parameters->size());
+         let own = if($isConditional && $f->literalFailureMessageForDatabricks()->isNotEmpty(), | $f, | []);
+         $own
+            ->concatenate($f.parameters->take($alwaysEvaluated)->map(p | $p->literalFailuresInConditionalBranchesForDatabricks($isConditional)))
+            ->concatenate($f.parameters->drop($alwaysEvaluated)->map(p | $p->literalFailuresInConditionalBranchesForDatabricks(true)));,
+      a:Alias[1] | $a.relationalElement->literalFailuresInConditionalBranchesForDatabricks($isConditional),
+      w:WindowColumn[1] | $w.func->literalFailuresInConditionalBranchesForDatabricks($isConditional),
+      other:RelationalOperationElement[1] | []
+   ]);
+}
+
+function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::leavingLiteralFailuresToRunTimeForDatabricks(dbConfig:DbConfig[1], literalFailures:DynaFunction[*]):DbConfig[1]
+{
+   let extension = $dbConfig.dbExtension;
+   let baseDispatch = $extension.literalProcessor->baseDynaFuncDispatchForDatabricks();
+   ^$dbConfig(dbExtension = ^$extension(dynaFuncDispatch = {func:DynaFunction[1], sgc:SqlGenerationContext[1] | $func->dynaFuncDispatchForDatabricks($sgc, $baseDispatch, $literalFailures)}));
 }
 
 // The shared router lowers equalAny/equalAll/greaterThanAny/greaterThanAll/lessThanAny/lessThanAll/
@@ -980,7 +1016,9 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::processSelectSQLQueryForDatabricks(s:SelectSQLQuery[1], sgc:SqlGenerationContext[1], isSubSelect:Boolean[1]):String[1]
 {
-   $s->processSelectSQLQueryForDatabricks($sgc.dbConfig, $sgc.format, $sgc.config, $isSubSelect, $sgc.extensions);
+   let conditionalLiteralFailures = $s->literalFailuresInConditionalBranchesForDatabricks();
+   let dbConfig = if($conditionalLiteralFailures->isEmpty(), | $sgc.dbConfig, | $sgc.dbConfig->leavingLiteralFailuresToRunTimeForDatabricks($conditionalLiteralFailures));
+   $s->processSelectSQLQueryForDatabricks($dbConfig, $sgc.format, $sgc.config, $isSubSelect, $sgc.extensions);
 }
 
 function <<access.private>> meta::relational::functions::sqlQueryToString::databricks::processSelectSQLQueryForDatabricks(s:SelectSQLQuery[1], dbConfig : DbConfig[1], format:Format[1], config:Config[1], isSubSelect : Boolean[1], extensions:Extension[*]):String[1]
