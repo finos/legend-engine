@@ -1243,6 +1243,8 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
     // toward zero, from HOUR down. months_between measures elapsed months, so Jan 31 to Feb 1 would be 0, not 1.
     // unix_timestamp drops fractional seconds, so 13:00:00.9 to 14:00:00.1 would be 1 hour, not 0.
     let elapsedMicros = '(unix_micros(' + $p->at(1) + ') - unix_micros(' + $p->at(0) + '))';
+    let fromDaysAfterSunday = 'datediff(cast(' + $p->at(0) + ' as date), DATE \'1970-01-04\')';
+    let toDaysAfterSunday = 'datediff(cast(' + $p->at(1) + ' as date), DATE \'1970-01-04\')';
     let cmd = if ($interval == 'YEAR',
         | 'year('+ $p->at(1) +') - year('+ $p->at(0) +')',
         | if ($interval == 'MONTH',
@@ -1250,12 +1252,12 @@ function <<access.private>> meta::relational::functions::sqlQueryToString::datab
              | if ($interval == 'DAY',
                   | 'datediff('+ $p->at(1) +', '+ $p->at(0) +')',
                   | if ($interval == 'WEEK',
-                       // Counts Sunday week-start boundaries crossed, not days / 7; the epoch fell on a Thursday, four
-                       // days (345600 seconds) after a Sunday. Going backwards uses ceil at both ends so a boundary reached
-                       // from the far side is not counted.
-                       | 'case when ' + $p->at(1) + ' >= ' + $p->at(0) +
-                         ' then cast(floor((unix_timestamp(' + $p->at(1) + ') + 345600) / 604800) - floor((unix_timestamp(' + $p->at(0) + ') + 345600) / 604800) as INT)' +
-                         ' else cast(ceil((unix_timestamp(' + $p->at(1) + ') + 345600) / 604800) - ceil((unix_timestamp(' + $p->at(0) + ') + 345600) / 604800) as INT) end',
+                       // Counts Sunday week-start boundaries crossed, not days / 7, numbering weeks from Sunday 1970-01-04 as
+                       // DateDiff.weeksBetween does. Going backwards both dates move back a day, so a Sunday the range starts on
+                       // is not counted. Calendar dates rather than epoch seconds keep the time of day and session time zone out.
+                       | 'case when cast(' + $p->at(1) + ' as date) >= cast(' + $p->at(0) + ' as date)' +
+                         ' then cast(floor(' + $toDaysAfterSunday + ' / 7) - floor(' + $fromDaysAfterSunday + ' / 7) as INT)' +
+                         ' else cast(floor((' + $toDaysAfterSunday + ' - 1) / 7) - floor((' + $fromDaysAfterSunday + ' - 1) / 7) as INT) end',
                        | if ($interval == 'HOUR',
                             | 'cast(' + $elapsedMicros + ' div 3600000000 AS INT)',
                             | if ($interval == 'MINUTE',

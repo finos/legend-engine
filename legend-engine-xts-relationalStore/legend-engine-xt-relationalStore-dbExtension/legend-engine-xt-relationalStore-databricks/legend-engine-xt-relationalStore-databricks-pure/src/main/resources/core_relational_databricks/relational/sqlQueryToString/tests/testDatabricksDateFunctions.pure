@@ -58,7 +58,7 @@ function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks
 {
   let sql = toSQLString(|Trade.all()->project(t|dateDiff($t.settlementDateTime->toOne(), %2016-02-01T00:00:00+0000, DurationUnit.WEEKS), 'weeks'),
     simpleRelationalMapping, DatabaseType.Databricks, meta::relational::extension::relationalExtensions());
-  assertEquals('select case when to_timestamp(\'2016-02-01 00:00:00\') >= `root`.settlementDateTime then cast(floor((unix_timestamp(to_timestamp(\'2016-02-01 00:00:00\')) + 345600) / 604800) - floor((unix_timestamp(`root`.settlementDateTime) + 345600) / 604800) as INT) else cast(ceil((unix_timestamp(to_timestamp(\'2016-02-01 00:00:00\')) + 345600) / 604800) - ceil((unix_timestamp(`root`.settlementDateTime) + 345600) / 604800) as INT) end as `weeks` from tradeTable as `root`', $sql);
+  assertEquals('select case when cast(to_timestamp(\'2016-02-01 00:00:00\') as date) >= cast(`root`.settlementDateTime as date) then cast(floor(datediff(cast(to_timestamp(\'2016-02-01 00:00:00\') as date), DATE \'1970-01-04\') / 7) - floor(datediff(cast(`root`.settlementDateTime as date), DATE \'1970-01-04\') / 7) as INT) else cast(floor((datediff(cast(to_timestamp(\'2016-02-01 00:00:00\') as date), DATE \'1970-01-04\') - 1) / 7) - floor((datediff(cast(`root`.settlementDateTime as date), DATE \'1970-01-04\') - 1) / 7) as INT) end as `weeks` from tradeTable as `root`', $sql);
 }
 
 function <<test.Test>> meta::relational::tests::functions::sqlstring::databricks::testYearMonthDateLiteralRendersWithoutDayDatabricks():Boolean[1]
