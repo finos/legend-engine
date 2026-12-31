@@ -1,0 +1,176 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import meta::pure::lineage::scanProperties::*;
+import meta::pure::lineage::scanProperties::test::functionValues::*;
+
+Class meta::pure::lineage::scanProperties::test::functionValues::Firm
+{
+  employees : Person[*];
+  useNick : Boolean[1];
+}
+
+Class meta::pure::lineage::scanProperties::test::functionValues::Person
+{
+  name : String[1];
+  nick : String[1];
+  address : Address[1];
+  friends : Person[*];
+}
+
+Class meta::pure::lineage::scanProperties::test::functionValues::Address
+{
+  city : String[1];
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::scan(f:FunctionDefinition<Any>[1]):String[1]
+{
+  $f.expressionSequence->at(0)->evaluateAndDeactivate()->scanProperties().result->printPropertyNodeLists();
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLiteral(p:Person[*]):String[*]
+{
+  $p->map(x | $x.name);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLet(p:Person[*]):String[*]
+{
+  let f = {x:Person[1] | $x.name};
+  $p->map($f);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLetAlias(p:Person[*]):String[*]
+{
+  let f = {x:Person[1] | $x.name};
+  let g = $f;
+  $p->map($g);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLetEval(p:Person[*]):String[*]
+{
+  let f = {x:Person[1] | $x.name};
+  $p->map(y | $f->eval($y));
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaIf(firm:Firm[1]):String[*]
+{
+  $firm.employees->map(if($firm.useNick, |{x:Person[1] | $x.nick}, |{x:Person[1] | $x.name}));
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLetIf(firm:Firm[1]):String[*]
+{
+  let f = if($firm.useNick, |{x:Person[1] | $x.nick}, |{x:Person[1] | $x.name});
+  $firm.employees->map($f);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::viaLetFilter(p:Person[*]):Person[*]
+{
+  let f = {x:Person[1] | $x.address.city == 'NYC'};
+  $p->filter($f);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::read(p:Person[*], f:Function<{Person[1]->String[1]}>[1]):String[*]
+{
+  $p->map($f);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::readTwice(p:Person[*], f:Function<{Person[1]->String[1]}>[1]):String[*]
+{
+  $p->read($f)->concatenate($p.friends->read($f));
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::readRecursively(p:Person[*], f:Function<{Person[1]->String[1]}>[1]):String[*]
+{
+  if($p->isEmpty(), |[], |$p->map($f)->concatenate($p.friends->readRecursively($f)));
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::unusedParameter(p:Person[*], f:Function<{Person[1]->String[1]}>[1]):String[*]
+{
+  $p.nick;
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::passedOn(p:Person[*], f:Function<{Person[1]->String[1]}>[1]):Any[*]
+{
+  $p->groupBy($f)->keys();
+}
+
+function meta::pure::lineage::scanProperties::test::functionValues::nameOf(p:Person[1]):String[1]
+{
+  $p.name;
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLiteralLambda():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | viaLiteral($f.employees)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLetBoundLambda():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | viaLet($f.employees)}));
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | viaLetAlias($f.employees)}));
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | viaLetEval($f.employees)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLetBoundPredicate():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->address\nFirm->employees, Person->address, Address->city\nFirm->employees, Person->nick', scan({f:Firm[1] | viaLetFilter($f.employees).nick}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaChosenByCondition():Boolean[1]
+{
+  let expected = 'Firm->employees\nFirm->employees, Person->name\nFirm->employees, Person->nick\nFirm->useNick';
+  assertEquals($expected, scan({f:Firm[1] | viaIf($f)}));
+  assertEquals($expected, scan({f:Firm[1] | viaLetIf($f)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaPassedAsParameter():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | $f.employees->read(x | $x.name)}));
+  assertEquals('Firm->employees\nFirm->employees, Person->name', scan({f:Firm[1] | $f.employees->read(nameOf_Person_1__String_1_)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaPassedThroughSeveralFunctions():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->friends\nFirm->employees, Person->friends, Person->name\nFirm->employees, Person->name', scan({f:Firm[1] | $f.employees->readTwice(x | $x.name)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testEachCallKeepsItsOwnLambda():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->friends\nFirm->employees, Person->friends, Person->nick\nFirm->employees, Person->name', scan({f:Firm[1] | $f.employees->read(x | $x.name)->concatenate($f.employees.friends->read(x | $x.nick))}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaReadsVariableFromItsDefiningScope():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->friends\nFirm->employees, Person->friends, Person->name\nFirm->employees, Person->nick', scan({f:Firm[1] | $f.employees->map(p | $p.friends->read(x | $x.name + $p.nick))}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaCallingTheFunctionItIsPassedTo():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->friends\nFirm->employees, Person->friends, Person->name', scan({f:Firm[1] | $f.employees->read(x | $x.friends->read(y | $y.name)->joinStrings(','))}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaPassedToRecursiveFunction():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->friends\nFirm->employees, Person->name', scan({f:Firm[1] | $f.employees->readRecursively(x | $x.name)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaThatIsNeverCalledReadsNothing():Boolean[1]
+{
+  assertEquals('Firm->employees\nFirm->employees, Person->nick', scan({f:Firm[1] | $f.employees->unusedParameter(x | $x.name)}));
+}
+
+function <<meta::pure::profiles::test.Test>> meta::pure::lineage::scanProperties::test::functionValues::testLambdaHandedToUnhandledFunctionKeepsItsReads():Boolean[1]
+{
+  assertEquals('Firm->employees\nPerson->name', scan({f:Firm[1] | $f.employees->passedOn(x | $x.name)}));
+}
