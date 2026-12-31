@@ -39,6 +39,7 @@ public class EngineJavaCompiler
     private static final Map<ClassLoader, String> CLASSPATH_CACHE = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final JavaCompiler compiler;
+    private final SharedClassPathFileManager sharedClassPathFileManager;
     private final MemoryFileManager memoryFileManager;
     private final EngineJavaCompiler parent;
     private final JavaVersion javaVersion;
@@ -51,7 +52,8 @@ public class EngineJavaCompiler
         this.parent = parent;
         this.javaVersion = (javaVersion != null) ? javaVersion : ((parent != null) ? parent.javaVersion : JavaVersion.JAVA_7);
         this.filterControl = new FilterControl(filter);
-        this.memoryFileManager = new MemoryFileManager((parent == null) ? this.compiler.getStandardFileManager(null, null, null) : parent.memoryFileManager, this.filterControl);
+        this.sharedClassPathFileManager = (parent == null) ? new SharedClassPathFileManager(this.compiler.getStandardFileManager(null, null, null)) : parent.sharedClassPathFileManager;
+        this.memoryFileManager = new MemoryFileManager((parent == null) ? this.sharedClassPathFileManager : parent.memoryFileManager, this.filterControl);
         this.memoryClassLoader = newClassLoader();
     }
 
@@ -79,7 +81,13 @@ public class EngineJavaCompiler
     {
         MetricsHandler.observeCount("Java compilation");
         MetricsHandler.incrementJavaCompilationCount();
-        compile(this.compiler, javaSources, this.memoryFileManager, this.javaVersion, getClassPath());
+        String classPath = getClassPath();
+        // Java 7 compilations don't set a target, so they read multi-release jars differently from the shared class path
+        if (this.javaVersion == JavaVersion.JAVA_8)
+        {
+            this.sharedClassPathFileManager.setClassPath(classPath);
+        }
+        compile(this.compiler, javaSources, this.memoryFileManager, this.javaVersion, classPath);
         this.memoryClassLoader = newClassLoader();
         return this;
     }
