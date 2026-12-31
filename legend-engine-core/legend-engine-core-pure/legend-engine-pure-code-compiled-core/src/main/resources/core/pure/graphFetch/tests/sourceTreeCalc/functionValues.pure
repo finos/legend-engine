@@ -1,0 +1,97 @@
+// Copyright 2026 Goldman Sachs
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+###Pure
+import meta::pure::graphFetch::*;
+import meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::*;
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::SFirm
+{
+  employees : SPerson[*];
+  useNick : Boolean[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::SPerson
+{
+  name : String[1];
+  nick : String[1];
+  unread : String[1];
+}
+
+Class meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::TFirm
+{
+  names : String[*];
+}
+
+function meta::pure::lineage::scanProperties::test::functionValuesSourceTree::read(p:SPerson[*], f:Function<{SPerson[1]->String[1]}>[1]):String[*]
+{
+  $p->map($f);
+}
+
+function meta::pure::lineage::scanProperties::test::functionValuesSourceTree::names(p:SPerson[*]):String[*]
+{
+  let f = {x:SPerson[1] | $x.name};
+  $p->map($f);
+}
+
+function meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::sourceTree(m:meta::pure::mapping::Mapping[1]):String[1]
+{
+  calculateSourceTree(#{TFirm {names}}#, $m, meta::pure::extension::defaultExtensions())->sortTree()->treeToString();
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::testLambdaPassedAsParameter():Boolean[1]
+{
+  assertEquals(#{SFirm {employees {name}}}#->sortTree()->treeToString(), sourceTree(parameterMapping));
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::testLetBoundLambda():Boolean[1]
+{
+  assertEquals(#{SFirm {employees {name}}}#->sortTree()->treeToString(), sourceTree(letMapping));
+}
+
+function <<test.Test>> meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::testLambdaChosenByCondition():Boolean[1]
+{
+  assertEquals(#{SFirm {employees {name, nick}, useNick}}#->sortTree()->treeToString(), sourceTree(conditionMapping));
+}
+
+###Mapping
+import meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::*;
+import meta::pure::lineage::scanProperties::test::functionValuesSourceTree::*;
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::parameterMapping
+(
+  *TFirm: Pure
+  {
+    ~src SFirm
+    names: $src.employees->read(x | $x.name)
+  }
+)
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::letMapping
+(
+  *TFirm: Pure
+  {
+    ~src SFirm
+    names: $src.employees->names()
+  }
+)
+
+Mapping meta::pure::graphFetch::tests::sourceTreeCalc::functionValues::conditionMapping
+(
+  *TFirm: Pure
+  {
+    ~src SFirm
+    names: $src.employees->map(if($src.useNick, |{x:SPerson[1] | $x.nick}, |{x:SPerson[1] | $x.name}))
+  }
+)

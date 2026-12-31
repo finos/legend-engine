@@ -74,6 +74,22 @@ Class meta::pure::lineage::scanProperties::DummyPropertyPathNode extends Propert
   <<equality.Key>> id : Integer[1];
 }
 
+// Binds a variable to an expression that yields functions, with the scope to run them in.
+// Only ever a variable's value: never part of a current or result path.
+Class meta::pure::lineage::scanProperties::FunctionValuePathNode extends PropertyPathNode
+{
+   expression : ValueSpecification[1];
+   vars       : Map<String, List<PropertyPathNode>>[1];
+   processed  : Function<Any>[*];
+}
+
+Class meta::pure::lineage::scanProperties::ScopedFunction
+{
+   function  : Function<Any>[1];
+   vars      : Map<String, List<PropertyPathNode>>[1];
+   processed : Function<Any>[*];
+}
+
 Class meta::pure::lineage::scanProperties::propertyTree::PropertyPathTree
 {
    display : String[1];
@@ -281,7 +297,7 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                print(if($debug.debug,|$debug.space+'  - param 1\n',|''));
                                                                                let collectionPath = $params->at(1)->internal_scanProperties($processed, $vars, $config, $visitedFunctions,^$debug(space=$debug.space+'    '))->orElseEmptyPath();
                                                                               
-                                                                               $params->at(0)->findFunction()->processFunction($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '))->withoutConditionalTerminalPaths();
+                                                                               $params->at(0)->processFunctionArgument($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '))->withoutConditionalTerminalPaths();
                                                                             },
                                                                             |
                                                                          if($config.resolveConstructedInstances->orElse(false) && $fe.func.name->in(['new_Class_1__String_1__T_1_',
@@ -295,18 +311,18 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                          if($fe.func.name == 'sort_T_m__Function_$0_1$__T_m_',
                                                                             {|
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               let func           = $params->at(1)->findFunction();
-                                                                               let funcResult     = $func->processFunction([$collectionPath, $collectionPath], $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let func           = $params->at(1);
+                                                                               let funcResult     = $func->processFunctionArgument([$collectionPath, $collectionPath], $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                ^$funcResult(current=$collectionPath.current, conditionalTerminalPaths=[], visitedFunctions = $funcResult.visitedFunctions);
                                                                             },
                                                                             |
                                                                          if($fe.func.name == 'sort_T_m__Function_$0_1$__Function_$0_1$__T_m_',
                                                                             {|
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               let keyFunc        = $params->at(1)->findFunction();
-                                                                               let comparator     = $params->at(2)->findFunction();
-                                                                               let keyFuncResult  = $keyFunc->processFunction($collectionPath, $vars, $processed, $config,  $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
-                                                                               let compResult     = $comparator->processFunction([$keyFuncResult, $keyFuncResult], $vars, $processed, $config, $keyFuncResult.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let keyFunc        = $params->at(1);
+                                                                               let comparator     = $params->at(2);
+                                                                               let keyFuncResult  = $keyFunc->processFunctionArgument($collectionPath, $vars, $processed, $config,  $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let compResult     = $comparator->processFunctionArgument([$keyFuncResult, $keyFuncResult], $vars, $processed, $config, $keyFuncResult.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                makeScanPropertiesState(
                                                                                   $collectionPath.current,
                                                                                   $compResult.result->concatenate($keyFuncResult.result),
@@ -317,10 +333,10 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                          if($fe.func.name == 'removeDuplicates_T_MANY__Function_$0_1$__Function_$0_1$__T_MANY_',
                                                                             {|
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               let keyFunc        = $params->at(1)->findFunction();
-                                                                               let predicate      = $params->at(2)->findFunction();
-                                                                               let keyFuncResult  = $keyFunc->processFunction($collectionPath, $vars, $processed, $config,  $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
-                                                                               let predResult     = $predicate->processFunction($keyFuncResult, $vars, $processed, $config, $keyFuncResult.visitedFunctions,^$debug(space=$debug.space+'    '));
+                                                                               let keyFunc        = $params->at(1);
+                                                                               let predicate      = $params->at(2);
+                                                                               let keyFuncResult  = $keyFunc->processFunctionArgument($collectionPath, $vars, $processed, $config,  $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let predResult     = $predicate->processFunctionArgument($keyFuncResult, $vars, $processed, $config, $keyFuncResult.visitedFunctions,^$debug(space=$debug.space+'    '));
                                                                                makeScanPropertiesState(
                                                                                   $collectionPath.current,
                                                                                   $predResult.result->concatenate($keyFuncResult.result),
@@ -339,9 +355,9 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                print(if($debug.debug,|$debug.space+'  - param 0\n',|''));
                                                                                let testPath = $params->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
                                                                                print(if($debug.debug,|$debug.space+'  - param 1\n',|''));
-                                                                               let thenPath = $params->at(1)->findFunction()->processFunction([], $vars, $processed,  $config, $testPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let thenPath = $params->at(1)->processFunctionArgument([], $vars, $processed,  $config, $testPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                print(if($debug.debug,|$debug.space+'  - param 2\n',|''));
-                                                                               let elsePath = $params->at(2)->findFunction()->processFunction([], $vars, $processed,  $config, $thenPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let elsePath = $params->at(2)->processFunctionArgument([], $vars, $processed,  $config, $thenPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                makeScanPropertiesState(
                                                                                   $thenPath.current->concatenate($elsePath.current)->firstMeaningfulCurrent(),  // TODO handle when both paths are relevant 
                                                                                   // Keep legacy current unchanged and expose all terminals separately only to opted-in consumers.
@@ -366,9 +382,9 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                 let addMatchConditionClasses = $config.scanClasses;
 
                                                                                 print(if(!$debug.debug,|'', |^$debug(space=$debug.space+'    ').space+'processing match conditions: \n'));  
-                                                                                let matchLambdas= $params->at(1)->findFunctions();
+                                                                                let matchLambdas= $params->at(1)->scopedFunctions($vars, $processed);
                                                                                 let funcResults = $matchLambdas->fold({f, r| 
-                                                                                                                            let res = $f->processFunction($inputPath, $vars, $processed, $config, $r.visitedFunctions, ^$debug(space=$debug.space+'    '+'    '), $addMatchConditionClasses);
+                                                                                                                            let res = $f.function->processFunction($inputPath, $f.vars, $f.processed, $config, $r.visitedFunctions, ^$debug(space=$debug.space+'    '+'    '), $addMatchConditionClasses);
                                                                                                                             makeScanPropertiesState($r.current->concatenate($res.current)->firstMeaningfulCurrent(),
                                                                                                                                                     $r.result->concatenate($res.result),
                                                                                                                                                     $res.visitedFunctions
@@ -386,7 +402,7 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                // Unary function, result is primitive
                                                                                print(if($debug.debug,|$debug.space+'  - param 0\n',|''));
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               let funcResult     = $params->at(1)->findFunction()->processFunction($collectionPath, $vars, $processed,  $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let funcResult     = $params->at(1)->processFunctionArgument($collectionPath, $vars, $processed,  $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                ^$funcResult(current=emptyPath(), conditionalTerminalPaths=[]);
                                                                             },
                                                                             |
@@ -398,7 +414,7 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                // Unary function, return is that function's return
                                                                                print(if($debug.debug,|$debug.space+'  - param 0\n',|''));
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config,  $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               $params->at(1)->findFunction()->processFunction($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '))->withoutConditionalTerminalPaths();
+                                                                               $params->at(1)->processFunctionArgument($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '))->withoutConditionalTerminalPaths();
                                                                             },
                                                                             |
                                                                          if($fe.func.name->in(['filter_T_MANY__Function_1__T_MANY_',
@@ -410,8 +426,8 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                             {|
                                                                                // Unary function, return is same as collection in
                                                                                let collectionPath = $params->at(0)->internal_scanProperties($processed, $vars, $config,  $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath();
-                                                                               let func           = $params->at(1)->findFunction();
-                                                                               let funcResult     = $func->processFunction($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                               let func           = $params->at(1);
+                                                                               let funcResult     = $func->processFunctionArgument($collectionPath, $vars, $processed, $config, $collectionPath.visitedFunctions, ^$debug(space=$debug.space+'    '));
                                                                                ^$funcResult(current=$collectionPath.current, conditionalTerminalPaths=[]);
                                                                             },
                                                                             |
@@ -465,11 +481,17 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                                                                print(if($debug.debug,|$debug.space+'processing params \n',|''));
                                                                             
 
-                                                                              let pp = $params->map(v|$v->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath());
-                                                                               
-                                                                               print(if($debug.debug,|$debug.space+'checking if func should be processed further \n',|''));
-                                                                               let func = $fe.func->filter(f| $f->shouldBeProcessed($processed))->first();
-                                                                               $func->processFunction($pp, $vars, $processed,  $config, $visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                              print(if($debug.debug,|$debug.space+'checking if func should be processed further \n',|''));
+                                                                              let func = $fe.func->filter(f| $f->shouldBeProcessed($processed))->first();
+                                                                              // The cache holds one body per function, but a body that calls its argument depends on the function passed.
+                                                                              if($func->isNotEmpty() && $func->toOne()->instanceOf(FunctionDefinition) && $params->exists(v| $v->scopedFunctions($vars, $processed)->isNotEmpty()),
+                                                                                 | let pp = $params->map(v| $v->scanArgument($vars, $processed, $config, $visitedFunctions, ^$debug(space=$debug.space+'    ')));
+                                                                                   $func->toOne()->processLambdaFunction($pp, $vars, $processed, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '), false);,
+                                                                                 | // A recursive call is not followed again, and the outer call already covers a function it passes on.
+                                                                                   let isRecursive = $fe.func->isPackageOk() && $processed->contains($fe.func);
+                                                                                   let pp = $params->filter(v| !($isRecursive && $v->isFunctionVariable($vars)))->map(v|$v->internal_scanProperties($processed, $vars, $config, $visitedFunctions, ^$debug(space=$debug.space+'    '))->orElseEmptyPath());
+                                                                                   $func->processFunction($pp, $vars, $processed,  $config, $visitedFunctions, ^$debug(space=$debug.space+'    '));
+                                                                              );
                                                                             }
                                                                          )))))))))))));
                                                           ]);,
@@ -500,7 +522,12 @@ function <<access.private>> meta::pure::lineage::scanProperties::internal_scanPr
                                     );,
                ve:VariableExpression[1] | print(if($debug.debug,|$debug.space+'Processing Variable '+$ve.name+'\n',|''));
                                           let v = $vars->get($ve.name)->orElseEmptyPath();
-                                          makeScanPropertiesState($v, $v, $visitedFunctions);,
+                                          let functionValue = $v->functionValueOf();
+                                          if($functionValue->isNotEmpty(),
+                                             | // Not called through a function this scan handles, so keep the reads of its body.
+                                               $functionValue.expression->toOne()->internal_scanProperties($functionValue.processed, $functionValue.vars->toOne(), $config, $visitedFunctions, ^$debug(space=$debug.space+'    '));,
+                                             | makeScanPropertiesState($v, $v, $visitedFunctions)
+                                          );,
                ervs:ExtendedRoutedValueSpecification[1] | print(if($debug.debug,|$debug.space+'Bypassing ExtendedRoutedValueSpecification\n',|''));
                                                           $ervs.value->internal_scanProperties($processed, $vars, $config,$visitedFunctions, ^$debug(space=$debug.space+'    '));,
                frvs:FunctionRoutedValueSpecification[1] | print(if($debug.debug,|$debug.space+'Bypassing FunctionRoutedValueSpecification\n',|''));
@@ -649,14 +676,14 @@ function <<access.private>> meta::pure::lineage::scanProperties::processLambdaFu
   let fromParams = makeScanPropertiesState(emptyPath(), $paramPaths.result, $visitedFunctions);
 
   let funcParamNodes=   if($addFunctionParamClasses,
-    |  let funcParamClasses = $fn->functionType().parameters.genericType.rawType ->cast(@Class<Any>);
+    |  let funcParamClasses = $fn->functionType().parameters->evaluateAndDeactivate().genericType.rawType ->cast(@Class<Any>);
         list($funcParamClasses -> map(c|$c->dummyNodeForClass()));,
     | [] 
     );
 
-  let newVars     = $fn->functionType().parameters.name->zip($paramPaths.current)->newMap();
+  let newVars     = $fn->functionType().parameters->evaluateAndDeactivate().name->zip($paramPaths.current)->newMap();
   let allVars     = $vars->putAll($newVars);
-  let expressions = $fn->match([l:FunctionDefinition<Any>[1]| $l.expressionSequence, n:NativeFunction<Any>[1]| []]);
+  let expressions = $fn->match([l:FunctionDefinition<Any>[1]| $l.expressionSequence->evaluateAndDeactivate(), n:NativeFunction<Any>[1]| []]);
 
   let body = $expressions->processExpressionSequence($allVars, $processed->concatenate($fn), $config, $visitedFunctions, $debug);
   ^$body(result=$fromParams.result->concatenate($body.result)->concatenate($funcParamNodes));
@@ -672,7 +699,7 @@ function <<access.private>> meta::pure::lineage::scanProperties::processFunction
     f:Function<Any>[1]    | if($f.name->isEmpty() || !isPackageOk($f),
                               | processLambdaFunction($f, $paramPaths, $vars, $processed, $config, $visitedFunctions, $debug, $addFunctionParamClasses);,
                               | let funcParamNodes = if($addFunctionParamClasses,
-                                  |  let funcParamClasses = $f->functionType().parameters.genericType.rawType ->cast(@Class<Any>);
+                                  |  let funcParamClasses = $f->functionType().parameters->evaluateAndDeactivate().genericType.rawType ->cast(@Class<Any>);
                                      list($funcParamClasses -> map(c|$c->dummyNodeForClass()));,
                                   | [] 
                                 );
@@ -686,10 +713,10 @@ function <<access.private>> meta::pure::lineage::scanProperties::processFunction
                                     let dummyPaths = range($paramPaths->size())->map(ind | list(^DummyPropertyPathNode(id = $ind, class = meta::pure::lineage::scanProperties::DummyClass, property = getDummyProperty())->cast(@PropertyPathNode)));
                                     let newVars = if($f->instanceOf(Column),
                                       | $f.classifierGenericType->toOne().typeArguments->at(0).rawType->toOne()->cast(@RelationType<Any>).columns.name->zip($dummyPaths)->newMap(),
-                                      | $f->functionType().parameters.name->zip($dummyPaths)->newMap()
+                                      | $f->functionType().parameters->evaluateAndDeactivate().name->zip($dummyPaths)->newMap()
                                     );
                                     let allVars     = $vars->putAll($newVars)->cast(@Map<String, List<PropertyPathNode>>);
-                                    let expressions = $f->match([l:FunctionDefinition<Any>[1]| $l.expressionSequence, n:NativeFunction<Any>[1]| []]);
+                                    let expressions = $f->match([l:FunctionDefinition<Any>[1]| $l.expressionSequence->evaluateAndDeactivate(), n:NativeFunction<Any>[1]| []]);
 
                     let body = $expressions->processExpressionSequence($allVars, $processed->concatenate($f), $config, $visitedFunctions, $debug);
                     let updatedMap = $body.visitedFunctions->put($f->meta::pure::functions::meta::elementToPath(), ^$body(visitedFunctions = ^Map<String,ScanPropertiesState>()));
@@ -741,8 +768,12 @@ function <<access.private>> meta::pure::lineage::scanProperties::processExpressi
          let r = $p.first;
          let v = $p.second;
 
-         let ePaths  = $e->internal_scanProperties($processed, $v, $config, $r.visitedFunctions, ^$debug(space=$debug.space+'    '));
-         let newVars = if($e->instanceOf(FunctionExpression) && $e->cast(@FunctionExpression).func == letFunction_String_1__T_m__T_m_,
+         let isLet   = $e->instanceOf(FunctionExpression) && $e->cast(@FunctionExpression).func == letFunction_String_1__T_m__T_m_;
+         let ePaths  = if($isLet && $e != $expressions->last(),
+                          | $e->cast(@FunctionExpression).parametersValues->evaluateAndDeactivate()->at(1)->scanLetValue($v, $processed, $config, $r.visitedFunctions, ^$debug(space=$debug.space+'    ')),
+                          | $e->internal_scanProperties($processed, $v, $config, $r.visitedFunctions, ^$debug(space=$debug.space+'    '))
+                       );
+         let newVars = if($isLet,
                           {|
                              let varName  = $e->cast(@FunctionExpression).parametersValues->evaluateAndDeactivate()->at(0)->cast(@InstanceValue).values->at(0)->cast(@String);
                              let varValue = $ePaths.current->orElseEmptyPath();
@@ -898,19 +929,105 @@ function <<access.private>> meta::pure::lineage::scanProperties::scanGraphFetchT
   });
 }
 
-function <<access.private>> meta::pure::lineage::scanProperties::findFunction(vs:ValueSpecification[1]):Function<Any>[0..1]
+function <<access.private>> meta::pure::lineage::scanProperties::functionValueOf(path:List<PropertyPathNode>[1]):FunctionValuePathNode[0..1]
 {
-   $vs->findFunctions()->first();
+   $path.values->filter(n | $n->instanceOf(FunctionValuePathNode))->cast(@FunctionValuePathNode)->first();
 }
 
-function <<access.private>> meta::pure::lineage::scanProperties::findFunctions(vs:ValueSpecification[1]):Function<Any>[*]
+function <<access.private>> meta::pure::lineage::scanProperties::isFunctionVariable(vs:ValueSpecification[1], vars:Map<String,List<PropertyPathNode>>[1]):Boolean[1]
 {
    $vs->match([
-      ervs:ExtendedRoutedValueSpecification[1] | $ervs.value->findFunction(),
-      frvs:FunctionRoutedValueSpecification[1] | $frvs.value->findFunction(),
-      iv  :InstanceValue[1] | $iv.values->map(v | $v->match([f:Function<Any>[1]|$f, a:Any[*]|[]])),
-      a   :Any[*]           | []
+      ve:VariableExpression[1] | $vars->get($ve.name)->map(path | $path->functionValueOf())->isNotEmpty(),
+      a :ValueSpecification[1] | false
    ]);
+}
+
+function <<access.private>> meta::pure::lineage::scanProperties::scopedFunctions(vs:ValueSpecification[1], vars:Map<String,List<PropertyPathNode>>[1], processed:Function<Any>[*]):ScopedFunction[*]
+{
+   $vs->match([
+      ervs:ExtendedRoutedValueSpecification[1] | $ervs.value->scopedFunctions($vars, $processed),
+      frvs:FunctionRoutedValueSpecification[1] | $frvs.value->scopedFunctions($vars, $processed),
+      iv  :InstanceValue[1]      | $iv.values->evaluateAndDeactivate()->map(v | $v->match([
+                                      f:Function<Any>[1]        | ^ScopedFunction(function = $f, vars = $vars, processed = $processed),
+                                      n:ValueSpecification[1]   | $n->scopedFunctions($vars, $processed),
+                                      a:Any[1]                  | []
+                                   ])),
+      ve  :VariableExpression[1] | $vars->get($ve.name)->map(path | $path->functionValueOf())->map(n | $n.expression->scopedFunctions($n.vars, $n.processed)),
+      fe  :FunctionExpression[1] | $fe->functionChoices()->map(choice | $choice->scopedFunctions($vars, $processed)),
+      a   :Any[*]                | []
+   ]);
+}
+
+// The expressions an if or toOne can yield as its value.
+function <<access.private>> meta::pure::lineage::scanProperties::functionChoices(fe:FunctionExpression[1]):ValueSpecification[*]
+{
+   let params = $fe.parametersValues->evaluateAndDeactivate();
+   if($fe.func.name == 'if_Boolean_1__Function_1__Function_1__T_m_',
+      | $params->tail()->filter(p | $p->instanceOf(InstanceValue))->cast(@InstanceValue).values->evaluateAndDeactivate()
+           ->filter(b | $b->instanceOf(LambdaFunction))->cast(@LambdaFunction<Any>)
+           ->filter(b | $b.expressionSequence->size() == 1).expressionSequence->evaluateAndDeactivate(),
+      | if($fe.func.name == 'toOne_T_MANY__T_1_', |$params->at(0), |[])
+   );
+}
+
+// Choosing between functions reads the condition, even though the bodies are only read where they are called.
+function <<access.private>> meta::pure::lineage::scanProperties::scanFunctionChoice(vs:ValueSpecification[1], vars:Map<String,List<PropertyPathNode>>[1], processed:Function<Any>[*], config:ScanConfig[1], visitedFunctions:Map<String,ScanPropertiesState>[1], debug:DebugContext[1]):ScanPropertiesState[1]
+{
+   let scanned = $vs->match([
+      ervs:ExtendedRoutedValueSpecification[1] | $ervs.value->scanFunctionChoice($vars, $processed, $config, $visitedFunctions, $debug),
+      frvs:FunctionRoutedValueSpecification[1] | $frvs.value->scanFunctionChoice($vars, $processed, $config, $visitedFunctions, $debug),
+      fe  :FunctionExpression[1] | let condition = if($fe.func.name == 'if_Boolean_1__Function_1__Function_1__T_m_',
+                                                      | $fe.parametersValues->evaluateAndDeactivate()->at(0)->internal_scanProperties($processed, $vars, $config, $visitedFunctions, $debug),
+                                                      | []
+                                                   )->orElseEmptyPath();
+                                   $fe->functionChoices()->fold({choice, acc |
+                                                                   let res = $choice->scanFunctionChoice($vars, $processed, $config, $acc.visitedFunctions, $debug);
+                                                                   makeScanPropertiesState(emptyPath(), $acc.result->concatenate($res.result), $res.visitedFunctions);
+                                                                }, makeScanPropertiesState(emptyPath(), $condition.result, if($condition.visitedFunctions->keys()->isEmpty(), |$visitedFunctions, |$condition.visitedFunctions)));,
+      a   :ValueSpecification[1] | []
+   ]);
+   if($scanned->isEmpty(), |makeScanPropertiesState(emptyPath(), [], $visitedFunctions), |$scanned->toOne());
+}
+
+function <<access.private>> meta::pure::lineage::scanProperties::scanLetValue(vs:ValueSpecification[1], vars:Map<String,List<PropertyPathNode>>[1], processed:Function<Any>[*], config:ScanConfig[1], visitedFunctions:Map<String,ScanPropertiesState>[1], debug:DebugContext[1]):ScanPropertiesState[0..1]
+{
+   if($vs->scopedFunctions($vars, $processed)->isEmpty(),
+      | $vs->internal_scanProperties($processed, $vars, $config, $visitedFunctions, $debug)->map(s | $s->withoutConditionalTerminalPaths()),
+      | $vs->scanArgument($vars, $processed, $config, $visitedFunctions, $debug)
+   );
+}
+
+function <<access.private>> meta::pure::lineage::scanProperties::scanArgument(vs:ValueSpecification[1], vars:Map<String,List<PropertyPathNode>>[1], processed:Function<Any>[*], config:ScanConfig[1], visitedFunctions:Map<String,ScanPropertiesState>[1], debug:DebugContext[1]):ScanPropertiesState[1]
+{
+   if($vs->scopedFunctions($vars, $processed)->isEmpty(),
+      | $vs->internal_scanProperties($processed, $vars, $config, $visitedFunctions, $debug)->orElseEmptyPath(),
+      | let node = ^FunctionValuePathNode(class = DummyClass, property = getDummyProperty(), expression = $vs, vars = $vars, processed = $processed);
+        let choice = $vs->scanFunctionChoice($vars, $processed, $config, $visitedFunctions, $debug);
+        makeScanPropertiesState(list($node->cast(@PropertyPathNode)), $choice.result, $choice.visitedFunctions);
+   );
+}
+
+function <<access.private>> meta::pure::lineage::scanProperties::processFunctionArgument(vs:ValueSpecification[1], paramPaths:ScanPropertiesState[*], vars:Map<String,List<PropertyPathNode>>[1], processed:Function<Any>[*], config:ScanConfig[1], visitedFunctions:Map<String,ScanPropertiesState>[1], debug:DebugContext[1]):ScanPropertiesState[1]
+{
+   let functions = $vs->scopedFunctions($vars, $processed);
+   let choice    = $vs->scanFunctionChoice($vars, $processed, $config, $visitedFunctions, $debug);
+   if($functions->size() <= 1,
+      | let res = $functions.function->first()->processFunction($paramPaths, if($functions->isEmpty(), |$vars, |$functions->at(0).vars), $functions.processed, $config, $choice.visitedFunctions, $debug);
+        if($choice.result->isEmpty(), |$res, |^$res(result = $choice.result->concatenate($res.result)));,
+      | let states = $functions->fold({f, acc |
+                                        let visited = if($acc.values->isEmpty(), |$choice, |$acc.values->last()->toOne()).visitedFunctions;
+                                        list($acc.values->concatenate($f.function->processFunction($paramPaths, $f.vars, $f.processed, $config, $visited, $debug)));
+                                     }, ^List<ScanPropertiesState>()).values;
+        makeScanPropertiesState(
+           $states.current->firstMeaningfulCurrent(),
+           if($config.captureConditionalTerminals->orElse(false),
+              |^ConditionalTerminalPaths(paths=$states->map(s | $s->conditionalTerminalPathsOrCurrent())->removeDuplicates()),
+              |[]
+           ),
+           $choice.result->concatenate($states.result),
+           $states->last()->toOne().visitedFunctions
+        );
+   );
 }
 
 function <<access.private>> meta::pure::lineage::scanProperties::noVars():Map<String,List<PropertyPathNode>>[1]
