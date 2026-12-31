@@ -45,52 +45,61 @@ import meta::pure::functions::multiplicity::*;
 
 /*
 
- traverseValue() -> processObjectFields() -> operator processor() -> traverseValue()
+ traverseValue() -> traverseObjectFields() -> OperatorConfig.objectFieldToNodes() -> operator function -> traverseValue()
 
 */
 
-function meta::external::query::graphQL::transformation::queryToPure::dynamic::getOperatorMap(): Map<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>[1]
+Class meta::external::query::graphQL::transformation::queryToPure::dynamic::OperatorConfig
 {
-  newMap(
-    [
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_and',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::expressions::and::objectFieldToAndExpression_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_or',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::expressions::or::objectFieldToOrExpression_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_eq',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eq::objectFieldToEqOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_exists',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::exists::objectFieldToExistsOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_in',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::in::objectFieldToInOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_contains',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::contains::objectFieldToContainsOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_lt',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::lt::objectFieldToLtOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_lte',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::lte::objectFieldToLteOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_gt',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::gt::objectFieldToGtOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_gte',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::gte::objectFieldToGteOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_),
-      ^Pair<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>(first='_eqIgnoreCase',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eqIgnoreCase::objectFieldToEqIgnoreCaseOperator_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_)      
-    ]
-  );
+  operators: Map<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>[1];
+
+  // a name that is not an operator is the name of a field
+  objectFieldToNodes(o: ObjectField[1], prefix: String[1], debug: DebugContext[1])
+  {
+    let operator = $this.operators->get($o.name);
+    if($operator->isEmpty(),
+      | $o->objectFieldToFieldExpression($prefix, $this, $debug),
+      | $operator->toOne()->eval($o, $prefix, $this, $debug)
+    );
+  }: Node[*];
 }
 
-function meta::external::query::graphQL::transformation::queryToPure::dynamic::traverseValue(v: Value[1], prefix: String[1], m: Map<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>[1], debug: DebugContext[1]): Node[*]
+function meta::external::query::graphQL::transformation::queryToPure::dynamic::getOperatorConfig(): OperatorConfig[1]
+{
+  ^OperatorConfig(operators=newMap(
+    [
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_and',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::expressions::and::objectFieldToAndExpression_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_or',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::expressions::or::objectFieldToOrExpression_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_eq',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eq::objectFieldToEqOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_exists',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::exists::objectFieldToExistsOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_in',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::in::objectFieldToInOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_contains',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::contains::objectFieldToContainsOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_lt',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::lt::objectFieldToLtOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_lte',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::lte::objectFieldToLteOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_gt',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::gt::objectFieldToGtOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_gte',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::gte::objectFieldToGteOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_),
+      ^Pair<String,Function<{ObjectField[1], String[1], OperatorConfig[1], DebugContext[1]->Node[*]}>>(first='_eqIgnoreCase',second=meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eqIgnoreCase::objectFieldToEqIgnoreCaseOperator_ObjectField_1__String_1__OperatorConfig_1__DebugContext_1__Node_MANY_)
+    ]
+  ));
+}
+
+function meta::external::query::graphQL::transformation::queryToPure::dynamic::traverseValue(v: Value[1], prefix: String[1], config: OperatorConfig[1], debug: DebugContext[1]): Node[*]
 {
   $v->match([
-    o : ObjectValue[1]  |   $o.fields->traverseObjectFields($prefix, $m, ^$debug(space=$debug.space + ' ')),
+    o : ObjectValue[1]  |   $o.fields->traverseObjectFields($prefix, $config, ^$debug(space=$debug.space + ' ')),
     i : IntValue[1]     |   ^Literal(name = $prefix, type = Integer),
     s : StringValue[1]  |   ^Literal(name = $prefix, type = String),
     b : BooleanValue[1] |   ^Literal(name = $prefix, type = Boolean),
     f : FloatValue[1]   |   ^Literal(name = $prefix, type = Float),
-    l : ListValue[1]    |   $l.values->fold({a,b | $b->concatenate($a->traverseValue($prefix + $b->size()->toString(), $m, ^$debug(space = $debug.space + ' ')))}, []);,
+    l : ListValue[1]    |   $l.values->fold({a,b | $b->concatenate($a->traverseValue($prefix + $b->size()->toString(), $config, ^$debug(space = $debug.space + ' ')))}, []);,
     e:  EnumValue[1]    |   ^Literal(name = $prefix, type = Enum),
     a : Any[1]          |   fail('Value of type ' + $a->type()->toOne()->toString() + ' not supported'); [];
   ]);
 }
 
-function meta::external::query::graphQL::transformation::queryToPure::dynamic::traverseObjectFields(obj: ObjectField[*], prefix: String[1], m: Map<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>[1], debug: DebugContext[1]): Node[*]
+function meta::external::query::graphQL::transformation::queryToPure::dynamic::traverseObjectFields(obj: ObjectField[*], prefix: String[1], config: OperatorConfig[1], debug: DebugContext[1]): Node[*]
 {
-  $obj->fold({a,b | 
-    $b->concatenate(
-      $m->get($a.name)
-        ->orElse(meta::external::query::graphQL::transformation::queryToPure::dynamic::expressions::field::objectFieldToFieldExpression_ObjectField_1__String_1__Map_1__DebugContext_1__Node_MANY_)
-        ->eval($a, $prefix, $m, $debug)
-    )}, []
-  );
+  $obj->fold({a,b | $b->concatenate($config.objectFieldToNodes($a, $prefix, $debug))}, []);
 }
 
 /*

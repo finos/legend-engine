@@ -28,10 +28,10 @@ Class meta::external::query::graphQL::transformation::queryToPure::dynamic::meta
 {
   value: Literal[1];
 }
-function meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eqIgnoreCase::objectFieldToEqIgnoreCaseOperator(o: ObjectField[1], prefix: String[1], m: Map<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>[1], debug: DebugContext[1]): Node[*]
+function meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::eqIgnoreCase::objectFieldToEqIgnoreCaseOperator(o: ObjectField[1], prefix: String[1], config: OperatorConfig[1], debug: DebugContext[1]): Node[*]
 {
   if($debug.debug, | println($debug.space + 'EqIgnoreCaseOperator'), |[]);
-  let value = $o.value->traverseValue($prefix + '__eqIgnoreCase', $m, ^$debug(space=$debug.space + ' '));
+  let value = $o.value->traverseValue($prefix + '__eqIgnoreCase', $config, ^$debug(space=$debug.space + ' '));
   
   assert($value->size() == 1, '_eqIgnoreCase should contain only one value');
   assert($value->toOne()->instanceOf(Literal), '_eqIgnoreCase value should be a literal');
