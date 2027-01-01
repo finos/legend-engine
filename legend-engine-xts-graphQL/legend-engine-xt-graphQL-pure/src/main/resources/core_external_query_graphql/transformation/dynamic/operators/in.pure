@@ -31,11 +31,11 @@ Class meta::external::query::graphQL::transformation::queryToPure::dynamic::meta
   value: Literal[*];
 }
 
-function meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::in::objectFieldToInOperator(o: ObjectField[1], prefix: String[1], m: Map<String,Function<{ObjectField[1], String[1], Map<Any,Any>[1], DebugContext[1]->Node[*]}>>[1], debug: DebugContext[1]): Node[*]
+function meta::external::query::graphQL::transformation::queryToPure::dynamic::operators::in::objectFieldToInOperator(o: ObjectField[1], prefix: String[1], config: OperatorConfig[1], debug: DebugContext[1]): Node[*]
 {
   if($debug.debug, | println($debug.space + 'InOperator'), |[]);
   assert($o.value->instanceOf(ListValue), '_in should have a list value');
-  let value = $o.value->traverseValue($prefix + '__in', $m, ^$debug(space=$debug.space + ' '));
+  let value = $o.value->traverseValue($prefix + '__in', $config, ^$debug(space=$debug.space + ' '));
   
   assert($value->size() >= 1, '_in list should have atleast one value');
   assert($value->filter(v|!$v->instanceOf(Literal))->size() == 0, '_in values should be literals');
